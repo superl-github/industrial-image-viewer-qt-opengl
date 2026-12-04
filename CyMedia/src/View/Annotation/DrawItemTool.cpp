@@ -85,6 +85,9 @@ namespace CyDisDrawItem {
                     }
                     //m_mode = ItemType::Invalid;
                     m_isDragging = false; // 重置拖拽状态
+                    // 必须同时复位绘制标志：否则 isDrawing() 一直为 true，
+                    // 灰度测量面板会认为"仍在绘制"而停止刷新，直到下一次绘制完成。
+                    m_bIsDrawing = false;
                 }
                 event->accept();
                 return true;
