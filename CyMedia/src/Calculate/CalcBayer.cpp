@@ -199,9 +199,11 @@ bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data, st
     if (!data) return false;if (info.bit >= 32) return false;
 
     int32_t bitMax = (1U << info.bit) - 1;
+    // 桶数 = 最大灰度值 + 1。原来按 bitMax 分配，饱和像素（灰度 == bitMax）会写到末尾之外。
+    const size_t binCount = static_cast<size_t>(bitMax) + 1;
     int32_t pixelCount = info.width * info.height;
     //初始化容器
-    Rhistogram.assign(bitMax, 0.0);
+    Rhistogram.assign(binCount, 0.0);
     double* pRhi = Rhistogram.data();
     // ---- 并行阈值判断 ----
     static int32_t cpuCores = []() {
@@ -219,7 +221,7 @@ bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data, st
 #if defined _MSC_VER
                 // ---- PPL 并行 ----
                 concurrency::combinable<std::vector<double>> localHist(
-                    [&]() { return std::vector<double>(bitMax, 0.0); }
+                    [&]() { return std::vector<double>(binCount, 0.0); }
                 );
                 concurrency::parallel_for(0, info.height, [&](int y) {
                     auto& local = localHist.local();
@@ -230,7 +232,7 @@ bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data, st
                     }
                     });
                 localHist.combine_each([&](std::vector<double>& local) {
-                    for (int i = 0; i < bitMax; ++i)
+                    for (size_t i = 0; i < binCount; ++i)
                         pRhi[i] += local[i];
                     });
             }
@@ -238,7 +240,7 @@ bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data, st
                 // ---- OpenMP 并行 ----
                 int numThreads = omp_get_max_threads();
                 std::vector<std::vector<double>> localHists(
-                    numThreads, std::vector<double>(bitMax, 0.0)
+                    numThreads, std::vector<double>(binCount, 0.0)
                 );
 #pragma omp parallel for
                 for (int y = 0; y < info.height; ++y) {
@@ -251,7 +253,7 @@ bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data, st
                     }
                 }
                 for (int t = 0; t < numThreads; ++t) {
-                    for (int i = 0; i < bitMax; ++i)
+                    for (size_t i = 0; i < binCount; ++i)
                         pRhi[i] += localHists[t][i];
                 }
 #else
