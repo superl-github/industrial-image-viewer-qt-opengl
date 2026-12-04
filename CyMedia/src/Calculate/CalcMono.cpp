@@ -78,13 +78,9 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
     }
 
     size_t pixelCount = static_cast<size_t>(info.width) * info.height;
-    size_t calcCount = pixelCount;
-    if (useMask) {
-        calcCount = 0;
-        for (auto& onePixel : *mask) {
-            calcCount += onePixel;
-        }
-        calcCount /= 255;
+    // 调用方可能"声明有掩码却没给"（useMask=true, mask=nullptr），按整幅图像统计，避免空指针遍历。
+    if (useMask && mask == nullptr) {
+        useMask = false;
     }
 
     // 确定最大灰度值（决定直方图 bins 数）
@@ -173,8 +169,14 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
     localMin.combine_each([&](uint32_t m) { if (m < tMin) tMin = m; });
 
     tAve = validCount ? totalSum / validCount : 0.0;
+    if (validCount == 0) {
+        // 空集：极值也归 0，避免把"初始值"当成有效测量结果。
+        tMax = 0;
+        tMin = 0;
+    }
 #else
     // 遍历所有像素
+    size_t validCount = 0;
     if (useMask && mask) {
         for (size_t i = 0; i < pixelCount; ++i) {
             if ((*mask)[i]) {
@@ -184,6 +186,7 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
                 histogram[gray]++;
 
                 tAve += gray;
+                validCount++;
                 if (tMax < gray) {
                     tMax = gray;
                 }
@@ -201,6 +204,7 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
             histogram[gray]++;
 
             tAve += gray;
+            validCount++;
             if (tMax < gray) {
                 tMax = gray;
             }
@@ -209,7 +213,15 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
             }
         }
     }
-    tAve /= calcCount;
+    // 空集（ROI 不在图像内等）时不能除零：均值/极值都归 0。
+    if (validCount == 0) {
+        tAve = 0.0;
+        tMax = 0;
+        tMin = 0;
+    }
+    else {
+        tAve /= static_cast<double>(validCount);
+    }
 #endif
     if (avePixel) *avePixel = tAve;
     if (maxPixel) *maxPixel = tMax;
