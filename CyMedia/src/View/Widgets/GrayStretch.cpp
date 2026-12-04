@@ -71,7 +71,8 @@ CyMediaDisGrayStretch::CyMediaDisGrayStretch(QWidget* parent /*= nullptr*/)
 }
 
 CyMediaDisGrayStretch::~CyMediaDisGrayStretch() {
-
+    delete d;
+    d = nullptr;
 }
 
 void CyMediaDisGrayStretch::flushTrans() {

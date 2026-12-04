@@ -131,7 +131,8 @@ CyMediaDisGrayTest::CyMediaDisGrayTest(QWidget* parent /*= nullptr*/)
 }
 
 CyMediaDisGrayTest::~CyMediaDisGrayTest() {
-
+    delete d;
+    d = nullptr;
 }
 
 void CyMediaDisGrayTest::setItemProvider(CyDisDrawItem::IItemProvider* provider) {
