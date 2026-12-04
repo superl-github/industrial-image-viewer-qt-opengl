@@ -25,17 +25,18 @@ namespace CyMediaCalc {
      */
     RgbPixel  RGBPixel2rgb2Gray(RgbPixel pixel, uint32_t bitMax);
     /**
-     * @brief 将 RGB 像素转换为灰度值（RgbPixel 三个通道均设为灰度值）。
-     * @param pixel   输入 RGB 像素（0~bitMax-1）。
+     * @brief 将 RGB 像素转换为 HSV（H/S 归一化后映射到位深范围，V 保持位深量纲）。
+     * @param pixel   输入 RGB 像素（0~bitMax）。
      * @param bitMax  通道最大值（通常为 2^bit - 1）。
-     * @return 灰度像素（RGB 相等）。
+     * @return r=H、g=S（均为 0~bitMax），b=V（0~bitMax）。
      */
     RgbPixel  RGBPixel2rgb2hsv(RgbPixel pixel, uint32_t bitMax);
     /**
-     * @brief 将 RGB 像素转换为 CIELAB 颜色空间（L, a, b 分量存储为 uint32_t）。
+     * @brief 将 RGB 像素转换为 CIELAB 颜色空间，三个分量统一量化到 [0, bitMax]。
      * @param pixel   输入 RGB 像素。
-     * @param bitMax  量化最大值（用于归一化 a, b 分量）。
-     * @return Lab 像素（r=L, g=a, b=b，L 范围 0~100，a,b 被缩放到 0~bitMax-1）。
+     * @param bitMax  量化最大值。
+     * @return Lab 像素（r=L 由 0~100 映射，g=a、b=b 由 -128~127 映射），
+     *         均可直接作为 [0, bitMax] 的直方图索引。
      */
     RgbPixel  RGBPixel2LAB(RgbPixel pixel, uint32_t bitMax);
     /**
