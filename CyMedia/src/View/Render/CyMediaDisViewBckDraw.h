@@ -140,7 +140,6 @@ private:
         QOpenGLTexture* glTexture = nullptr;// 若为 YUV，用为 Y 纹理或 Packed 纹理
         QOpenGLTexture* glTextureU = nullptr; // U 平面 或 UV 平面（SP 格式时使用）
         QOpenGLTexture* glTextureV = nullptr; // V 平面（仅平面格式）
-        GLsync syncFence = nullptr;// 同步对象可共用，或每个纹理单独使用（可选）
         //图像信息及OpenGL对应信息
         CyMedia::ImageShowInfo showInfo;//图像信息
         float bitMul = 1.0;

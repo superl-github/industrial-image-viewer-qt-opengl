@@ -1115,7 +1115,6 @@ void CyMediaDisViewBckDraw::clearGL() {
             if (m_textureInfo[i].glTexture) { delete m_textureInfo[i].glTexture; m_textureInfo[i].glTexture = nullptr; }
             //if (m_textureInfo[i].glTextureU) { m_textureInfo[i].glTextureU->destroy(); delete m_textureInfo[i].glTextureU; m_textureInfo[i].glTextureU = nullptr; }
             //if (m_textureInfo[i].glTextureV) { m_textureInfo[i].glTextureV->destroy(); delete m_textureInfo[i].glTextureV; m_textureInfo[i].glTextureV = nullptr; }
-            if (m_textureInfo[i].syncFence) f->glDeleteSync(m_textureInfo[i].syncFence); m_textureInfo[i].syncFence = nullptr;
         }
         delete pTexture_ColorMap; pTexture_ColorMap = nullptr;
         m_ctx_main->doneCurrent();
@@ -1363,33 +1362,12 @@ bool CyMediaDisViewBckDraw::upBackGround(CyMedia::ImageShowInfo info, uint8_t* d
     bool upTextRe = upTexture(f, backIdx, info, data);//upTexture内部多次提前退出，在外部恢复4字节对齐，避免冗余代码
     f->glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     if (false == upTextRe) return false;
-    
-    //同步
-    if (pTex->syncFence) f->glDeleteSync(pTex->syncFence);
-    pTex->syncFence = f->glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-    const GLuint64 timeoutNs = 5 * 1000 * 1000; // 5,000,000 ns
-    const GLuint64 waitStepNs = 100 * 1000;     // 每次等待 0.1ms
-    GLuint64 elapsed = 0;
-    GLenum result = GL_UNSIGNALED;
-    while (elapsed < timeoutNs) {
-        result = f->glClientWaitSync(pTex->syncFence, GL_SYNC_FLUSH_COMMANDS_BIT, waitStepNs);
-        if (result == GL_ALREADY_SIGNALED || result == GL_CONDITION_SATISFIED) {
-            break; // 更新完毕
-        }
-        elapsed += waitStepNs + 100;
-        QThread::usleep(100);
-    }
 
-    if (result != GL_ALREADY_SIGNALED && result != GL_CONDITION_SATISFIED) {
-        CyMediaLog::instance().log_printf_Warning(
-            "[Render] glClientWaitSync timeout after %llu ns, fallback to glFinish()",
-            static_cast<unsigned long long>(elapsed));
-        // 回退：强制完成所有命令，确保纹理上传完毕
-        f->glFinish();
-    }
-
-    f->glDeleteSync(pTex->syncFence);
-    pTex->syncFence = nullptr;
+    // 同一次 GL 提交内部的命令本就保序；跨上下文（上传上下文 -> 视图上下文）只要求
+    // 命令已经提交，由驱动保证共享纹理的可见性，所以这里 flush 一次即可。
+    // 原先在这里插 fence 并轮询等待 GPU 完成（最长 5ms + usleep），等完立刻 deleteSync，
+    // 消费端从未真正等待过——纯属给上传线程加延迟。
+    f->glFlush();
 
     f->glBindTexture(GL_TEXTURE_2D, 0);
     //f->glFlush();
