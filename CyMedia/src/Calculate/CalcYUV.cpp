@@ -412,10 +412,6 @@ bool YUV2RGBConver(const ImageShowInfo& info, const uint8_t* __restrict data,
         }
         };
 
-    for (int idx = 0; idx < h; ++idx) {
-        convert_pixel(idx);
-    }
-    return true;
     // 并行选择
 #if defined _MSC_VER
     // Windows 平台使用 PPL
