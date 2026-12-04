@@ -130,8 +130,18 @@ double determineYAxisMax(std::vector<double>& his, int max_clipped_bins /*= 5*/,
 
 bool computeGrayHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& histogramVec,
     double* maxPixel, double* minPixel, double* avePixel) {
-    if (false == imageinfo.isMono() && false == imageinfo.isMono())
+    // 单色，或 Bayer 在“跳过马赛克”模式下按原始单通道统计（数据布局与 MONO 一致）。
+    if (false == imageinfo.isMono() && false == imageinfo.isBayer())
         return false;
+
+    if (imageinfo.isBayer()) {
+        // 只把格式换成 MONO 视图交给单色统计，避免被 Mono 的格式检查挡掉。
+        ImageShowInfo monoView = imageinfo;
+        monoView.format = MONO;
+        return CyMediaCalc_Mono::computeHistogram(monoView, pData, calcMask, useMask, histogramVec,
+            maxPixel, minPixel, avePixel);
+    }
+
     return CyMediaCalc_Mono::computeHistogram(imageinfo, pData, calcMask, useMask, histogramVec,
         maxPixel, minPixel, avePixel);
 }
@@ -160,8 +170,9 @@ bool computeBayerHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector
 
     // 不去马赛克直接处理原始单通道数据
     if (func == DEMOSAIC_NONE) {
+        // 原来直接把 Bayer 的 info 传给只接受 MONO 的单色统计，恒返回 false。
         double max, min, ave;
-        return CyMediaCalc_Mono::computeHistogram(imageinfo, pData, 0, false, histogram, &max, &min, &ave);
+        return computeGrayHistogram(pData, imageinfo, nullptr, false, histogram, &max, &min, &ave);
     }
     return CyMediaCalc_Bayer::computeHistogram_Stretch(imageinfo, pData, histogram, func, type);
 }
