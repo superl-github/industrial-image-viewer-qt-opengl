@@ -57,6 +57,12 @@ void CyMediaDisView::MyViewPrivateData::zoom(double zoomValue) {
     zoomValue = (int(zoomValue * 1000) / 2 * 2) / 1000.0;
     if (zoomValue > 25.0)
         zoomValue = int(zoomValue);
+    // 缩放到 0 会让变换矩阵奇异，并且后面 zoomValue / xZoomValue 除零得到 inf/NaN
+    // （超宽图自适应时 viewport/图像宽度 会落到 0.001 以下）。
+    if (zoomValue < 1e-4)
+        zoomValue = 1e-4;
+    if (xZoomValue <= 0.0f)
+        xZoomValue = 1.0f;
     if (xZoomValue == zoomValue) return;
     QTransform transform(pView->transform());
     transform.scale(zoomValue / xZoomValue, zoomValue / xZoomValue);
