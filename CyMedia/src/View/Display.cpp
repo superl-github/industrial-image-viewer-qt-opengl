@@ -105,7 +105,7 @@ CyMediaDis::CyMediaDis(QWidget* parent /* = nullptr */)
     setContentsMargins(0, 0, 0, 0);
     setMouseTracking(true);
 
-    qRegisterMetaType<CyMedia::ImageShowInfo>("CyMedia::ImageShowInfo");
+    // 元类型注册已下移到 CyMediaDisSession::initSession()，独立装配会话时同样生效。
 }
 
 CyMediaDis::~CyMediaDis() {

@@ -101,6 +101,10 @@ CyMediaDisSession::CyMediaDisSession(QObject* parent /*= nullptr*/)
 }
 
 void CyMediaDisSession::initSession() {
+    // 队列信号需要注册元类型。放在会话里而不是门面构造，保证只用 CyMediaDisSession
+    // 独立装配时 imageInfoChange / imageDataDone 的 queued 连接也能真正投递。
+    qRegisterMetaType<CyMedia::ImageShowInfo>("CyMedia::ImageShowInfo");
+
     d->pipeline = new ImagePipeline(this);
     CyMediaI18n::instance()->setTranslatorPath(":/resources/translate/");
     CyMediaI18n::instance()->setLanguage(CyMedia::CHINESE);
