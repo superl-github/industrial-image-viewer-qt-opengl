@@ -13,7 +13,16 @@
  *  - **图像增强**：ColorMap、灰度拉伸（Gray/HSV/Lab）、Bayer 去马赛克、YUV→RGB。
  *  - **交互视图**：缩放、平移、旋转、水平/垂直翻转、自适应、缩略图导航。
  *  - **图形标注**：点、矩形、线、椭圆、多边形；支持编辑、删除、ROI 统计。
- *  - **辅助面板**：灰度拉伸面板、灰度测试/直方图面板、录像计时器（可选显示）。
+ *  - **辅助面板**：灰度拉伸面板、灰度测试/直方图面板、录像计时器（**默认不创建**，
+ *    首次访问或调用 `setXxxVisible(true)` 时才创建，也可由调用方注入自己的实例）。
+ *
+ *  ## 可选 UI
+ *  本控件为开箱即用默认会带工具栏；两个辅助面板是"按需创建"的独立窗口：
+ *  - 只想要画面：什么都不用做，不会创建面板；
+ *  - 想要内置面板：`setGrayStretchVisible(true)` / `setGrayTestVisible(true)`；
+ *  - 想自己摆位置：`stretchWidget()` / `grayTestWidget()` 拿到 `QWidget*` 自行入布局，
+ *    或用 `setStretchPanel()` / `setGrayTestPanel()` 注入自己创建的实例；
+ *  - 不想要工具栏：`setToolBarVisible(false)`，或用 `toolBar()` 把它移进自己的布局。
  *
  *  ## 最小用法
  *  @code{.cpp}
@@ -72,6 +81,10 @@ namespace CyDisDrawItem {
     class BaseItem;
 }
 
+// 辅助面板：默认不创建，按需创建或由调用方注入（见 setStretchPanel/setGrayTestPanel）。
+class CyMediaDisGrayStretch;
+class CyMediaDisGrayTest;
+
 namespace CyMedia {
 
     /**
@@ -80,7 +93,9 @@ namespace CyMedia {
      *
      * @details
      *  对外只暴露"输入图像 / 设置显示 / 操作视图 / 管理标注"四类能力。
-     *  内部由 `privateData` 组合渲染层、图像管线、标注层和辅助面板。
+     *  内部 `privateData` 继承 `CyMediaDisSession`（帧服务、拉伸状态、面板喂养），
+     *  自己只新增"场景 + 视图 + 工具栏 + 标注交互 + 布局"的装配。
+     *  不需要本门面提供的 UI 时，可单独使用 `CyMediaDisSession` + `CyMediaDisView`。
      * @threadsafety
      *  upImageData / setDirectUpImage / registerImageCallBack：任意线程
      *  其余所有 API：必须从对象所属线程（通常 UI）调用
@@ -196,6 +211,30 @@ namespace CyMedia {
         /// 注册处理完成回调（工作线程调用，禁止耗时操作）。
         void registerImageCallBack(CyMedia::ImageFrameCallback func, void* pUser);
 
+        //==================== 外部帧源（v1.4.1） ====================
+        /**
+         * @brief 外部帧源模式：不启动内部帧队列/处理线程/原始帧缓存。
+         * @details upImageData() 在调用线程同步上传纹理，返回后 data 即可释放。
+         *          必须在开始推流前调用；默认 false。
+         * @note 关闭前必须先停止所有外部推流线程并调用 releaseUploadContext()。
+         */
+        void setExternalSource(bool enable);
+        bool isExternalSource() const;
+
+        /// OpenGL 渲染器是否已初始化（View 的 showEvent 中初始化）。
+        bool isRendererReady() const;
+
+        /**
+         * @brief 释放当前线程创建的上传上下文。
+         * @details 必须由创建它的线程调用（通常是 DisplayChannel 的工作线程）；
+         *          在 Display 销毁前调用，避免跨线程 delete QOpenGLContext。
+         */
+        void releaseUploadContext();
+
+        /// 多窗口布局时禁用缩放/平移/滚轮（双击仍可用）。
+        void setInteractionEnabled(bool enable);
+        bool isInteractionEnabled() const;
+
         /// 是否已有有效图像。
         bool hasImage(void) const;
         /// 清空图像与标注交互状态。
@@ -260,6 +299,8 @@ namespace CyMedia {
 
         bool toolBarVisible(void);
         void setToolBarVisible(bool show);
+        /// 顶部工具栏指针；可 reparent 进调用方自己的布局，或直接不用它。
+        QWidget* toolBar() const;
 
         bool zoomScrollBarVisible(void);
         void setZoomScrollBarVisible(bool show);
@@ -304,10 +345,27 @@ namespace CyMedia {
         void upRecTimeMsg(QString msg, bool blink = false);
         void setRecTimeFont(const QFont& font);//默认加粗，14
 
-        //==================== 辅助面板（高级） ====================
+        //==================== 辅助面板（高级，可选） ====================
+        /**
+         * @brief 灰度拉伸面板；首次调用时按需创建。
+         * @return 面板指针；面板默认是以 `m_parent` 为父的独立工具窗口。
+         * @note 需要把面板嵌进自己的布局时，优先用 `setStretchPanel()` 注入
+         *       调用方创建的实例（不要给内部面板改窗口标志）。
+         */
         QWidget* stretchWidget();
+        /**
+         * @brief 注入调用方创建的灰度拉伸面板（传 nullptr 解除关联）。
+         * @details 注入后由调用方负责生命周期；本控件只负责喂数据和同步拉伸状态。
+         *          需包含 `View/Widgets/GrayStretch.h` 才能构造该类型。
+         * @note 注入实例的可视性变化会同步到内部处理管线（仅在可见时计算直方图）。
+         */
+        void setStretchPanel(CyMediaDisGrayStretch* panel);
         void setGrayStretchVisible(bool visible);
+
+        /// 灰度测试/直方图面板；首次调用时按需创建。
         QWidget* grayTestWidget();
+        /// 注入调用方创建的灰度测试面板（传 nullptr 解除关联），语义同 setStretchPanel。
+        void setGrayTestPanel(CyMediaDisGrayTest* panel);
         void setGrayTestVisible(bool visible);
 
     private:

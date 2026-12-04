@@ -8,6 +8,7 @@
  * @version 1.0
  *********************************************************************/
 #pragma once
+#include "../../common/Export.h"
 #include "../../common/ImageTypes.h"
 
 #include <QByteArray>
@@ -47,7 +48,7 @@
  * 
  *  @see CyMediaDisView
  */
-class CyMediaDisViewBckDraw : public QObject {
+class CYMEDIA_LIB CyMediaDisViewBckDraw : public QObject {
     Q_OBJECT
 public:
     CyMediaDisViewBckDraw(QGraphicsView* view);

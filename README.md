@@ -25,7 +25,7 @@ CyMedia/
 │   │   ├── Calculate/       # 纯算法
 │   │   ├── Parse/           # 文件/视频解析
 │   │   ├── common/          # 公共定义 + 日志
-│   │   └── View/            # 显示模块：Pipeline / Render / Annotation / Widgets / Ui / Dialogs
+│   │   └── View/            # 显示模块：Session / Pipeline / Render / Annotation / Widgets / Ui / Dialogs
 │   ├── resources/           # ICONS / GLSL / translate / colorMap
 │   ├── 3rdparty/            # FFmpeg / QCustomPlot / stb_image
 │   ├── CyMedia.vcxproj
@@ -107,7 +107,8 @@ mindmap
 
 | 类名                      | 职责                                                         |
 | :------------------------ | :----------------------------------------------------------- |
-| `CyMediaDis`              | 主窗口控件（继承 QFrame），包含视图、工具栏、工具面板，对外提供图像更新、缩放、绘制、语言切换等接口。 |
+| `CyMediaDis`              | 主窗口控件（继承 QFrame），装配视图、工具栏与标注，对外提供图像更新、缩放、绘制、语言切换等接口；帧相关逻辑委托 `CyMediaDisSession`。 |
+| `CyMediaDisSession`       | 无 UI 的显示会话：帧队列/工作线程、共享上传上下文、拉伸状态、面板喂养。可配合 `CyMediaDisView` 脱离门面自行装配。 |
 | `ImagePipeline` / `ImageProcessor` | 与 UI 无关的帧缓存、工作线程、格式转换、帧率统计与像素采样。 |
 | `CyMediaDisView`          | 基于 `QGraphicsView` 的视图控件，负责显示图像、处理鼠标/键盘交互（缩放、平移、旋转）、管理缩略图。 |
 | `CyMediaDisViewBckDraw`   | OpenGL 渲染引擎，管理纹理、着色器、双缓冲，支持多线程异步上传图像数据。 |
@@ -140,7 +141,10 @@ mindmap
 - **缩略图**
   `void setThumbnailEnable(bool enable)` 控制缩略图是否启用。
 - **工具面板**
-  内置灰度拉伸控件 (`CyMediaDisGrayStretch`) 和灰度统计控件 (`CyMediaDisGrayTest`)，可独立显示/隐藏。
+  内置灰度拉伸控件 (`CyMediaDisGrayStretch`) 和灰度统计控件 (`CyMediaDisGrayTest`)，
+  两者**默认不创建**：首次访问 `stretchWidget()` / `grayTestWidget()` 或调用
+  `setXxxVisible(true)` 时才创建；也可用 `setStretchPanel()` / `setGrayTestPanel()`
+  注入调用方自建的实例（可嵌进自己的布局），`toolBar()` 同样允许移走工具栏。
   两者的直方图均由自绘控件 `CyHistogramView` 渲染：支持柱形/折线/半透明轮廓三种风格，
   "每格灰度级 / 每格计数"可在界面上精确设置，Y 轴可自动或手动调整，
   鼠标读数固定显示在绘图区左上角；灰度拉伸的 Bayer 图像可选择"按原始数据统计"以跳过去马赛克。
@@ -398,9 +402,19 @@ cmake --build build-win32 --config Release --parallel
 | --- | --- | --- |
 | `CYMEDIA_BUILD_DEMO` | `ON` | 构建 `CyMediaDisTest` |
 | `CYMEDIA_DEPLOY_QT` | `OFF` | Demo 构建后执行 `windeployqt` |
+| `CYMEDIA_BUILD_TESTS` | `OFF` | 构建 `tests/smoke` 无头冒烟测试并注册到 CTest |
 | `CMAKE_PREFIX_PATH` | — | Qt 安装目录 |
 
 只构建库：追加 `-DCYMEDIA_BUILD_DEMO=OFF`。
+
+冒烟测试（不需要显示器和 GPU，用 Qt offscreen 平台）：
+
+```powershell
+cmake -S . -B build -DCYMEDIA_BUILD_TESTS=ON `
+      -DCMAKE_PREFIX_PATH="C:/Qt/Qt5.14.2/5.14.2/msvc2017_64"
+cmake --build build --config Debug --target cymedia_smoke
+ctest --test-dir build -C Debug -R cymedia_smoke --output-on-failure
+```
 
 CMake 目标：
 

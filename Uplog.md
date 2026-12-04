@@ -1,4 +1,4 @@
-# V 1.4.0(ing)
+# V 1.4.0
 
 - 新增 `CyCellStepper`：把"每格数值"与标签融合显示（如 `X/cell 25`），右侧/上下配一对按钮，点击 = ×2 或 ÷2，到上下限自动置灰
 - 灰度测量：X 轴格子的按钮左右排列（左减右加），Y 轴格子的按钮上下排列（上加下减），去掉原来的 QSpinBox
@@ -19,10 +19,26 @@
 - CyMediaRecTimeW.h/Cpp 重新设计，显示内容/LED状态交给调用方，更加灵活
 - 修复 zoomRaw(reset)，reset=false时缩放异常
 - 添加信号void upPos(qint32 x, qint32 y);和接口void setCacheIamge(bool enable);
-
-**未暂存**
-
-- 
+- 添加接口以支持外部帧源(不经过Imagepipeline)输入和多窗口排布
+- `CyMediaDis` 的辅助面板（灰度拉伸 / 灰度测量）与录像计时器改为**按需创建**：不访问就
+  不产生任何隐藏窗口（9 宫格布局不再附带 18 份面板控件树）
+- 新增 `setStretchPanel()` / `setGrayTestPanel()`：可注入调用方自建的实例并嵌进自己的布局，
+  注入实例由调用方持有；保留 `stretchWidget()` / `grayTestWidget()` 的按需创建语义
+- 新增 `CyMediaDis::toolBar()`：可把顶部工具栏移进调用方布局或直接不用
+- 灰度测量 `CyMediaDisGrayTest` 去掉对门面的反向依赖：`setParentDis(CyMediaDis*)` 换成
+  `setItemProvider(CyDisDrawItem::IItemProvider*)`；不接入标注时按"无 ROI / 整幅图像"统计
+- `CyMediaDisGrayStretch` / `CyMediaDisGrayTest` 补导出宏，可作为独立控件直接复用
+- 处理管线的 `stretchPanelVisible` 改读内部标志（事件过滤跟踪面板显示状态），
+  `syncOptions()` 不再询问任何 UI 对象
+- 新增 `CyMedia::CyMediaDisSession`：把帧服务、拉伸状态、面板喂养从门面私有实现抽成公开类，
+  `CyMediaDis` 的私有实现改为继承它，帧服务只保留一份实现
+- 用 `CyMediaDisSession` + `CyMediaDisView` 可以完全脱离 `CyMediaDis` 装配显示（见
+  `View/README.md` 5.2）；会话不创建任何控件、不做布局
+- `CyMediaDisView`、`CyMediaDisViewBckDraw`、`CyDMediaDisScen`、`ItemManager`、`DrawItemTool`
+  补导出宏，外部可自建场景/视图/标注
+- 修复：无图像时 `imageInfo()` 的默认位深（8）会让 `setStretchPara()` 在首帧前按 0~255
+  直接应用拉伸，绕过“首帧后补量程”的暂存逻辑；现在无图像一律暂存
+- 修复：视图首次 `show` 之前缩略图窗口尚未创建，`applyStretch()` 与颜色映射刷新会对空指针解引用
 
 ## V 1.3.1
 

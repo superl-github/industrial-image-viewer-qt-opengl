@@ -5,7 +5,7 @@
 #include "BaseItem.h"
 
 namespace CyDisDrawItem {
-    class ItemManager : public QObject {
+    class CYMEDIA_LIB ItemManager : public QObject {
         Q_OBJECT
 
     public:

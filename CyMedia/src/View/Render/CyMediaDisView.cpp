@@ -428,6 +428,31 @@ CyMediaDisViewBckDraw* CyMediaDisView::imageDraw() const {
     return m_backDraw;
 }
 
+void CyMediaDisView::setInteractionEnabled(bool enable) {
+    if (m_interactionEnabled == enable) return;
+    m_interactionEnabled = enable;
+
+    if (!enable) {
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setDragMode(QGraphicsView::NoDrag);
+        zoomAuto();
+        CyMediaLog::instance().log_printf_Debug(
+            "[View] interaction disabled (fit only)");
+    }
+    else {
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        setDragMode(QGraphicsView::NoDrag);
+        CyMediaLog::instance().log_printf_Debug(
+            "[View] interaction enabled");
+    }
+}
+
+bool CyMediaDisView::isInteractionEnabled() const {
+    return m_interactionEnabled;
+}
+
 void CyMediaDisView::clearBackGround() {
     m_backDraw->clearBackGround();
     if (m_Thumbnail) {
@@ -558,6 +583,10 @@ void CyMediaDisView::closeEvent(QCloseEvent* e) {
 }
 
 void CyMediaDisView::wheelEvent(QWheelEvent* event) {
+    if (!m_interactionEnabled) {
+        event->ignore();
+        return;
+    }
     // ========================
     // Ctrl + 滚轮 → 缩放(中心缩放)
     // ========================
@@ -602,6 +631,11 @@ void CyMediaDisView::wheelEvent(QWheelEvent* event) {
 }
 
 void CyMediaDisView::mousePressEvent(QMouseEvent* event) {
+    emit onMousePress();
+    if (!m_interactionEnabled) {
+        QGraphicsView::mousePressEvent(event);
+        return;
+    }
     if (event->button() == Qt::LeftButton && this->scene()) {
         d->posAnchor = event->pos();
     }
@@ -609,6 +643,10 @@ void CyMediaDisView::mousePressEvent(QMouseEvent* event) {
 }
 
 void CyMediaDisView::mouseMoveEvent(QMouseEvent* event) {
+    if (!m_interactionEnabled) {
+        QGraphicsView::mouseMoveEvent(event);
+        return;
+    }
     if (event->buttons() == Qt::LeftButton) {
         if (false == d->drawMode) {
             QPointF offsetPos = event->pos() - d->posAnchor;
@@ -629,6 +667,7 @@ void CyMediaDisView::mouseReleaseEvent(QMouseEvent* event)
 
 void CyMediaDisView::mouseDoubleClickEvent(QMouseEvent* event)
 {
+    emit onMouseDoubleClick();
     return QGraphicsView::mouseDoubleClickEvent(event);
 }
 
@@ -651,6 +690,10 @@ void CyMediaDisView::resizeEvent(QResizeEvent* event) {
     if (m_Thumbnail) {
         d->upThumbanilSize();
         d->updateThumbnail();
+    }
+    if (!m_interactionEnabled) {
+        // 窗口尺寸变化后保持“适应窗口”，避免多窗口并排时露出空白/滚动条。
+        QTimer::singleShot(0, this, [this]() { zoomAuto(); });
     }
 }
 

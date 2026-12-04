@@ -203,6 +203,10 @@
         <source>Failed to load language.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Manual assembly (Session)</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>CyMediaDisTestClass</name>

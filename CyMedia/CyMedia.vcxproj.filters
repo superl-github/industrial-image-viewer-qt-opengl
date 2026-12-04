@@ -25,6 +25,9 @@
     <Filter Include="src\View\Pipeline">
       <UniqueIdentifier>{a8f2c9d1-4e37-4b8a-9a61-6c2f0a5d7e11}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\View\Session">
+      <UniqueIdentifier>{9c2f1d84-3b7a-4c21-8f6e-1d2c3b4a5e60}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\View\Annotation">
       <UniqueIdentifier>{1e5be146-b8ea-438b-ac2f-2cc47c5ae6c5}</UniqueIdentifier>
     </Filter>
@@ -121,6 +124,9 @@
       <Filter>src\View\Pipeline</Filter>
     </ClInclude>
     <ClInclude Include="src\View\Annotation\DrawItem.h">
+      <Filter>src\View\Annotation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\View\Annotation\IItemProvider.h">
       <Filter>src\View\Annotation</Filter>
     </ClInclude>
     <ClInclude Include="src\View\Annotation\ItemFactory.h">
@@ -254,6 +260,12 @@
     <QtMoc Include="src\View\Display.h">
       <Filter>src\View</Filter>
     </QtMoc>
+    <QtMoc Include="src\View\Session\CyMediaDisSession.h">
+      <Filter>src\View\Session</Filter>
+    </QtMoc>
+    <ClCompile Include="src\View\Session\CyMediaDisSession.cpp">
+      <Filter>src\View\Session</Filter>
+    </ClCompile>
     <QtMoc Include="src\View\Ui\ImageShowWindow.h">
       <Filter>src\View\Ui</Filter>
     </QtMoc>

@@ -6,11 +6,15 @@
 
 ## 1. 模块定位
 
-`View` 提供基于 Qt Widgets / QGraphicsView / OpenGL 的图像显示与交互能力，对外主入口是：
+`View` 提供基于 Qt Widgets / QGraphicsView / OpenGL 的图像显示与交互能力。对外有两个入口：
 
 ```cpp
-CyMedia::CyMediaDis   // QFrame，可直接放入 Qt 布局
+CyMedia::CyMediaDis         // QFrame：场景 + 视图 + 工具栏 + 标注 + 布局，开箱即用
+CyMedia::CyMediaDisSession  // QObject：帧服务 + 拉伸状态 + 面板喂养，不含任何控件
 ```
+
+`CyMediaDis` 的私有实现直接继承 `CyMediaDisSession`，帧服务只有一份实现；
+需要自建布局时用 `Session` + `CyMediaDisView`（+ 可选面板/标注）自己装配。
 
 能力范围：
 
@@ -31,14 +35,17 @@ CyMedia::CyMediaDis   // QFrame，可直接放入 Qt 布局
 
 ```text
 src/View/
-├── Display.h / Display.cpp         门面 + UI 适配器
+├── Display.h / Display.cpp         门面：QFrame + 场景/视图/工具栏/标注装配
 ├── DisplayTypes.h                  显示模块的轻量公共类型
+│
+├── Session/
+│   └── CyMediaDisSession.h/.cpp    无 UI 的显示会话：帧服务、拉伸状态、面板喂养
 │
 ├── Pipeline/                       图像处理服务端
 │   ├── ImagePipeline.h/.cpp        帧校验、缓存、线程、统计、像素采样
 │   └── ImageProcessor.h/.cpp       Bayer/YUV/MJPG/打包格式的 CPU 转换
 │
-├── Render/                         视图与 OpenGL
+├── Render/                         视图与 OpenGL（对外可独立使用）
 │   ├── CyMediaDisView              QGraphicsView 视图、缩放/平移/缩略图协调
 │   ├── CyMediaDisViewBckDraw       OpenGL 纹理、着色器、FBO、FPS
 │   ├── CyMediaDisViewThumbnail     缩略图浮窗
@@ -47,9 +54,10 @@ src/View/
 ├── Annotation/                     图形标注
 │   ├── BaseItem / Item_*           图形项
 │   ├── ItemManager                 图形项集合与选中状态
+│   ├── IItemProvider               标注状态的只读查询接口（切断面板对门面的反向依赖）
 │   └── DrawItemTool                鼠标绘制工具
 │
-├── Widgets/                        UI 面板
+├── Widgets/                        UI 面板（均为可选、可独立复用）
 │   ├── CyMediaDisGrayStretch       灰度拉伸
 │   ├── CyMediaDisGrayTest          灰度/直方图
 │   ├── CyMediaRecTimeW             录像计时
@@ -70,19 +78,27 @@ src/View/
 
 ```text
 Display（门面）
-   ├── Ui / Widgets / Dialogs        QtWidgets
+   ├── Session                      帧服务 + 拉伸状态 + 面板喂养（无 UI）
+   │      ├── Pipeline               QtCore + 纯数据
+   │      │      └── ImageProcessor  图像类型 + Calculate
+   │      └── Widgets（面板，可选）
+   ├── Ui / Dialogs                  QtWidgets
    ├── Render                        QtWidgets + OpenGL
-   ├── Annotation                    QtWidgets / QGraphics
-   └── Pipeline                      QtCore + 纯数据
-             └── ImageProcessor      图像类型 + Calculate
+   └── Annotation                    QtWidgets / QGraphics
+
+Widgets/GrayTest ──> Annotation/IItemProvider   （不引用 Display）
+Session         ──> Render/CyMediaDisView       （只依赖一个渲染目标）
 ```
 
 约定：
 
 1. `Pipeline` 只依赖 `ImageShowInfo`、`ImageColorOpe` 等值类型，不包含 QWidget / QGraphics / QOpenGLWidget。
-2. `Display.cpp` 是同时连接管线和渲染器的唯一位置；它实现 `ImagePipeline::Sink`。
-3. `Display.h` 只包含显示 API 需要的类型；标注实现、RAW 对话框、工具栏由各自的头文件提供。
-4. `Calculate`、`Parse`、`common` 不反向依赖 `View`。
+2. `Session` 同时实现 `ImagePipeline::Sink` 与 `CyDisDrawItem::IItemProvider`，是连接管线、渲染目标与面板的唯一位置。
+3. `Display.cpp` 只做 UI 装配：创建场景/视图/工具栏/标注，并转发公开 API；帧相关逻辑一律委托 `Session`。
+4. `Display.h` 只包含显示 API 需要的类型；标注实现、RAW 对话框、工具栏由各自的头文件提供。
+5. `Calculate`、`Parse`、`common` 不反向依赖 `View`。
+6. `Widgets/` 下的面板不反向引用 `CyMediaDis`：需要标注信息的通过 `IItemProvider` 获取，
+   完全不用标注时按"无 ROI / 整幅图像"工作。
 
 ### 公共头文件
 
@@ -160,12 +176,83 @@ QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 
 ---
 
+## 5.1 外部帧源（v1.4.1）
+
+当调用方自己构建图像管线（例如 SapViewer 的多相机/多消费者场景）时，使用
+`setExternalSource(true)` 旁路 `CyMediaDis` 内部的 `ImagePipeline`：
+
+```cpp
+display->setExternalSource(true);          // 必须在推流前
+if (!display->isRendererReady()) { /* 等 showEvent 完成 GL 初始化 */ }
+display->upImageData(info, data, false);   // 任意单一线程；同步上传
+// 线程退出前：
+display->releaseUploadContext();           // 必须由上传线程调用
+```
+
+约定：
+
+- 不启动内部队列/工作线程，不做 `ImageProcessor` 转换，不缓存原始帧；
+- `upImageData()` 返回即表示纹理上传完成，`data` 可释放；
+- 同一 Display 的 `upImageData()` 必须始终由同一个线程调用；该线程负责
+  `releaseUploadContext()`；
+- 需要直方图/拉伸面板时，面板的 `needUpImage` 通过外部重新推最近一帧来响应；
+- `setInteractionEnabled(false)` 用于多窗口并排时禁用缩放/平移/滚轮（双击仍可用）。
+
+---
+
+## 5.2 脱离门面装配（`CyMediaDisSession`）
+
+如果不需要 `CyMediaDis` 自带的工具栏/布局，或者要自己决定控件层级，直接用会话：
+
+```cpp
+#include "View/Render/CyMediaDisView.h"
+#include "View/Render/CyDMediaDisScen.h"
+#include "View/Annotation/ItemManager.h"
+#include "View/Annotation/DrawItemTool.h"
+#include "View/Session/CyMediaDisSession.h"
+
+// 1) 渲染 + 标注
+auto* scene = new CyDMediaDisScen(0, 0, 1000, 1000);
+auto* view  = new CyMediaDisView();
+view->setCyScene(scene);
+auto* items = new CyDisDrawItem::ItemManager(scene);
+auto* tool  = new CyDisDrawItem::DrawItemTool(items, view);
+
+// 2) 帧服务
+auto* session = new CyMedia::CyMediaDisSession(this);
+session->attachView(view);
+// 可选：把自己的标注管理器接成 ROI 查询（不接则按整幅图像统计）
+session->setItemProvider(myProvider);   // 实现 CyDisDrawItem::IItemProvider
+
+// 3) 可选面板：自己创建、自己放进布局
+auto* hist = new CyMediaDisGrayTest(this);
+layout->addWidget(hist);
+session->setGrayTestPanel(hist);
+
+// 4) 推帧（任意线程，语义与 CyMediaDis 一致）
+session->upImageData(info, data);
+```
+
+要点：
+
+- `attachView()` 必须在推帧前调用；GL 未就绪时首帧会被丢弃，与门面行为一致。
+- 会话只驱动传入的 `QWidget`/`CyMediaDisView`，**不创建任何控件、不做布局**。
+- 面板不接入时，`GrayTest` 按"无 ROI / 整幅图像"统计。
+- 需要 ROI 形状切换联动标注时，重写受保护钩子 `onGrayTestDrawModeChange()`。
+- 销毁前调用 `stop()`（`CyMediaDis` 的析构已经这么做），确保工作线程不再访问渲染目标。
+
+> 可运行的完整示例见 `CyMediaDisTest/CySessionWindow.cpp`（菜单
+> `Tool → 手工装配（Session）`），它把上面的步骤连同 ROI 联动一起做了一遍。
+
+---
+
 ## 6. 公开 API
 
 头文件：
 
 ```cpp
-#include "View/Display.h"
+#include "View/Display.h"                 // 门面
+#include "View/Session/CyMediaDisSession.h" // 可选：自行装配
 ```
 
 ### 6.1 创建与推帧
@@ -225,15 +312,44 @@ display->clearItem();
 `items()` / `getItem()` 返回 `CyDisDrawItem::BaseItem*`，属于标注高级接口；
 解引用时包含 `View/Annotation/BaseItem.h`。常规业务使用 UUID API。
 
-### 6.5 辅助面板
+### 6.5 辅助面板（可选）
+
+两个面板与录像指示器**默认不创建**：只 `new CyMediaDis` 不会产生任何隐藏窗口。
 
 ```cpp
+// 用内置面板（首次调用时创建）
 display->setGrayStretchVisible(true);
 display->setGrayTestVisible(true);
 
+// 只是拿指针自行摆放（同样按需创建）
 QWidget* stretch = display->stretchWidget();
 QWidget* hist    = display->grayTestWidget();
 ```
+
+想要把面板嵌进自己的布局，或换成自己的实例，用注入接口（面板由调用方持有）：
+
+```cpp
+#include "View/Widgets/GrayStretch.h"
+#include "View/Widgets/GrayMeasurement.h"
+
+auto* stretch = new CyMediaDisGrayStretch(this);   // parent 是自己的容器
+layout->addWidget(stretch);                        // 常规子控件，不是浮动窗口
+display->setStretchPanel(stretch);                 // 之后由 display 喂直方图并同步拉伸状态
+
+auto* hist = new CyMediaDisGrayTest(this);
+layout->addWidget(hist);
+display->setGrayTestPanel(hist);
+```
+
+语义：
+
+- 注入实例的生命周期由调用方负责；`display` 只负责喂帧、同步状态，并监听其显示/隐藏
+  （面板隐藏时管线跳过面板直方图计算）；
+- `setStretchPanel(nullptr)` / `setGrayTestPanel(nullptr)` 解除关联；
+- 不用标注层时，`CyMediaDisGrayTest` 也可完全独立使用：`new` 出来后直接
+  `upImage(info, data, colorOpe)`，未设置 `setItemProvider()` 时按"整幅图像"统计。
+
+工具栏同理：`setToolBarVisible(false)` 隐藏，或用 `toolBar()` 拿到指针移进自己的布局。
 
 ### 6.6 RAW 参数对话框
 
@@ -304,3 +420,14 @@ cmake --build build --config Release --parallel
 ```
 
 两套构建共用同一份源文件列表，增删源文件时同步更新 VS 工程、filter 与 CMake。
+
+冒烟测试（无头，覆盖面板按需创建/注入、`View + Session` 独立装配）：
+
+```powershell
+cmake -S . -B build -DCYMEDIA_BUILD_TESTS=ON `
+      -DCMAKE_PREFIX_PATH="C:/Qt/Qt5.14.2/5.14.2/msvc2017_64"
+cmake --build build --config Debug --target cymedia_smoke
+ctest --test-dir build -C Debug -R cymedia_smoke --output-on-failure
+```
+
+源码：`tests/smoke/smoke.cpp`。

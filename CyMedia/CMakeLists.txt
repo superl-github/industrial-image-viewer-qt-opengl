@@ -66,12 +66,14 @@ set(CYMEDIA_SOURCES
     src/View/Render/CyMediaDisView.cpp
     src/View/Render/CyMediaDisViewBckDraw.cpp
     src/View/Render/CyMediaDisViewThumbnail.cpp
+    src/View/Session/CyMediaDisSession.cpp
     src/View/Ui/DisplayToolBar.cpp
     src/View/Ui/ImageShowWindow.cpp
     src/View/Widgets/GrayStretch.cpp
     src/View/Widgets/GrayMeasurement.cpp
     src/View/Widgets/CyHistogramView.cpp
     src/View/Widgets/CyCellStepper.cpp
+    src/View/Widgets/ledindicator.cpp
     src/View/Widgets/cycustomwidget.cpp
 )
 
@@ -112,6 +114,7 @@ set(CYMEDIA_HEADERS
     src/View/DisplayTypes.h
     src/View/Annotation/BaseItem.h
     src/View/Annotation/DrawItem.h
+    src/View/Annotation/IItemProvider.h
     src/View/Annotation/DrawItemTool.h
     src/View/Annotation/ItemFactory.h
     src/View/Annotation/ItemManager.h
@@ -129,12 +132,14 @@ set(CYMEDIA_HEADERS
     src/View/Render/CyMediaDisView.h
     src/View/Render/CyMediaDisViewBckDraw.h
     src/View/Render/CyMediaDisViewThumbnail.h
+    src/View/Session/CyMediaDisSession.h
     src/View/Ui/DisplayToolBar.h
     src/View/Ui/ImageShowWindow.h
     src/View/Widgets/GrayStretch.h
     src/View/Widgets/GrayMeasurement.h
     src/View/Widgets/CyHistogramView.h
     src/View/Widgets/CyCellStepper.h
+    src/View/Widgets/ledindicator.h
     src/View/Widgets/cycustomwidget.h
 )
 
@@ -242,8 +247,10 @@ install(DIRECTORY src/View/
     FILES_MATCHING
         PATTERN "Display.h"
         PATTERN "DisplayTypes.h"
+        PATTERN "CyMediaDisSession.h"
         PATTERN "BaseItem.h"
         PATTERN "DrawItem.h"
+        PATTERN "IItemProvider.h"
         PATTERN "RawInfoDialog.h"
         PATTERN "recordindicatordialog.h"
         PATTERN "LicenseW.h"

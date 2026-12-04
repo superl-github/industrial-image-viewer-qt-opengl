@@ -203,6 +203,10 @@
         <source>Failed to load language.</source>
         <translation>加载语言失败。</translation>
     </message>
+    <message>
+        <source>Manual assembly (Session)</source>
+        <translation>手工装配（Session）</translation>
+    </message>
 </context>
 <context>
     <name>CyMediaDisTestClass</name>

@@ -26,7 +26,7 @@
 #include <functional>
 
 namespace CyDisDrawItem {
-    class DrawItemTool : public QObject {
+    class CYMEDIA_LIB DrawItemTool : public QObject {
         Q_OBJECT
 
     public:

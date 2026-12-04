@@ -27,9 +27,11 @@ set(CYMEDIA_DEMO_SOURCES
     CyMediaDisTest.cpp
     CyMediaTestCommon.cpp
     CyPlaySlider.cpp
+    CySessionWindow.cpp
     CyMediaDisTest.h
     CyMediaTestCommon.h
     CyPlaySlider.h
+    CySessionWindow.h
     CyPixelFormat.h
     resource.h
     CyMediaDisTest.ui

@@ -23,9 +23,15 @@ find_package(Qt5 5.14 REQUIRED COMPONENTS Core Gui Widgets OpenGL)
 
 option(CYMEDIA_BUILD_DEMO "Build the CyMediaDisTest demo application" ON)
 option(CYMEDIA_DEPLOY_QT "Run windeployqt for the demo after build" OFF)
+option(CYMEDIA_BUILD_TESTS "Build the headless smoke test (tests/smoke)" OFF)
 
 add_subdirectory(CyMedia)
 
 if(CYMEDIA_BUILD_DEMO)
     add_subdirectory(CyMediaDisTest)
+endif()
+
+if(CYMEDIA_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests/smoke)
 endif()

@@ -9,11 +9,12 @@
  * @version 1.0
  */
 #pragma once
+#include "../../common/Export.h"
 
 #include <QGraphicsScene>
 #include <QUrl>
 
-class CyDMediaDisScen : public QGraphicsScene {
+class CYMEDIA_LIB CyDMediaDisScen : public QGraphicsScene {
     Q_OBJECT
 
 public:

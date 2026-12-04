@@ -17,8 +17,10 @@
  * @version 2.0
  */
 #pragma once
+#include "../../common/Export.h"
 #include "../../common/ImageTypes.h"
 #include "../Annotation/BaseItem.h"
+#include "../Annotation/IItemProvider.h"
 
 #include <QWidget>
 #include <QTabWidget>
@@ -30,12 +32,9 @@
 #include <QCheckBox>
 #include <vector>
 
-namespace CyMedia {
-    class CyMediaDis;
-}
 class CyHistogramView;
 
-class CyMediaDisGrayTest : public QWidget {
+class CYMEDIA_LIB CyMediaDisGrayTest : public QWidget {
     Q_OBJECT
 
 public:
@@ -89,7 +88,14 @@ public:
 public:
     CyMediaDisGrayTest(QWidget* parent = nullptr);
     ~CyMediaDisGrayTest();
-    void setParentDis(CyMedia::CyMediaDis* parentDis);
+
+    /**
+     * @brief 设置标注查询接口（可选）。
+     * @details 用于解析当前 ROI 图形、判断绘制模式。
+     *          不设置时按"无 ROI、整幅图像"统计直方图。
+     *          接口对象必须比本控件活得久，或在析构前重新设置为 nullptr。
+     */
+    void setItemProvider(CyDisDrawItem::IItemProvider* provider);
 
 public:signals:
     void needImage();

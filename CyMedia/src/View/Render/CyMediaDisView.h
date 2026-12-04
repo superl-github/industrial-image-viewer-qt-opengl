@@ -11,6 +11,7 @@
  * @version 1.2.3
  *********************************************************************/
 #pragma once
+#include "../../common/Export.h"
 
 #include <QGraphicsView>
 #include <QWheelEvent>
@@ -65,7 +66,7 @@ class CyMediaDisViewThumbnail;
  * 
  *  @see CyMediaDisViewBckDraw, CyMediaDisViewThumbnail
  */
-class CyMediaDisView : public QGraphicsView {
+class CYMEDIA_LIB CyMediaDisView : public QGraphicsView {
     Q_OBJECT
 
 public:
@@ -122,6 +123,10 @@ public:
     CyMediaDisViewBckDraw* imageDraw() const;
     void clearBackGround();
 
+    //交互开关（多窗口并排时禁用缩放/平移/滚轮；双击仍可用）
+    void setInteractionEnabled(bool enable);
+    bool isInteractionEnabled() const;
+
     //缩略图
     void setViewTopLeft(const QPointF& topLeft);
     QWidget* thumnailWidget();
@@ -163,6 +168,8 @@ private:
 private:
     class MyViewPrivateData;
     MyViewPrivateData* d = nullptr;
+
+    bool m_interactionEnabled = true;
 
     CyMediaDisViewBckDraw* m_backDraw;
     CyMediaDisViewThumbnail* m_Thumbnail = nullptr;

@@ -12,8 +12,8 @@
  */
 #pragma once
 
-#include "common/ImageTypes.h"
-#include "common/Export.h"
+#include "../../common/ImageTypes.h"
+#include "../../common/Export.h"
 
 #include <QDialog>
 #include <QString>

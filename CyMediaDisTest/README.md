@@ -8,6 +8,16 @@
 - 图形标注与 ROI 统计
 - 中英文切换
 
+## 手工装配示例（Tool → Manual assembly (Session)）
+
+菜单 `Tool → 手工装配（Session）` 会打开一个**不使用 `CyMediaDis`** 的窗口
+（[`CySessionWindow.cpp`](CySessionWindow.cpp)）：场景、视图、标注管理器、绘制工具、
+灰度拉伸/测量面板全部在该窗口里创建并布局，帧服务由 `CyMediaDisSession` 接管。
+它同时演示了如何重写受保护的 `onGrayTestDrawModeChange()`，把测量面板的 ROI
+形状请求接到自己的绘制工具——这正是 `CyMediaDis` 内部做的事。
+
+想知道"不用门面时该怎么写"，看这个文件即可。
+
 ## 在源码树中构建
 
 推荐使用仓库根目录：

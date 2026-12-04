@@ -5,7 +5,6 @@
 #include "../Widgets/CyCellStepper.h"
 #include "../Widgets/CyHistogramView.h"
 
-#include "../Display.h"
 #include "../Annotation/DrawItem.h"
 
 #include <QThread>
@@ -70,7 +69,7 @@ namespace {
 struct CyMediaDisGrayTest::PrivateData {
 public:
     //UI
-    CyMedia::CyMediaDis* m_parentDis = nullptr;
+    CyDisDrawItem::IItemProvider* mItemProvider = nullptr;
     QColor m_ThemeColor = QColor(0x2a, 0xa3, 0xc6);
     bool mIsInit = false;
 
@@ -135,8 +134,8 @@ CyMediaDisGrayTest::~CyMediaDisGrayTest() {
 
 }
 
-void CyMediaDisGrayTest::setParentDis(CyMedia::CyMediaDis* parentDis) {
-    d->m_parentDis = parentDis;
+void CyMediaDisGrayTest::setItemProvider(CyDisDrawItem::IItemProvider* provider) {
+    d->mItemProvider = provider;
 }
 
 void CyMediaDisGrayTest::Itemdraw(CyDisDrawItem::BaseItem* item) {
@@ -180,12 +179,11 @@ CyDisDrawItem::BaseItem* CyMediaDisGrayTest::getCurrentItem() {
     if (d->mCurrentItemID.isNull()) {
         return nullptr;
     }
-    if (!d->m_parentDis) {
-        CyMediaLog::instance().log_printf_Error(
-            "[GrayTest] parent CyMediaDis is null, cannot resolve current item");
+    if (!d->mItemProvider) {
+        // 未接入标注层：没有 ROI 可解析，按"无当前图形"处理。
         return nullptr;
     }
-    return d->m_parentDis->getItem(d->mCurrentItemID);
+    return d->mItemProvider->itemById(d->mCurrentItemID);
 }
 
 QPainterPath CyMediaDisGrayTest::oldItemPpath() {
@@ -195,11 +193,6 @@ QPainterPath CyMediaDisGrayTest::oldItemPpath() {
 bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe) {
     if (false == this->isVisible()) return false;
 
-    if (!d->m_parentDis) {
-        CyMediaLog::instance().log_printf_Error(
-            "[GrayTest] parent CyMediaDis is null, histogram update skipped");
-        return false;
-    }
     if (!data) {
         CyMediaLog::instance().log_printf_Error(
             "[GrayTest] null image data: %dx%d bit=%d format=%d",
@@ -217,8 +210,11 @@ bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, Cy
     }
     d->mLastUnsupportedBit = -1;
 
-    if (false == d->m_parentDis->isSingleItemMode()) return false;
-    if (d->m_parentDis->isDrawing() && !getCurrentItem()) return false;
+    // 未接入标注层时按"单图形模式 + 未在绘制"处理，即整幅图像统计。
+    const bool singleItem = d->mItemProvider ? d->mItemProvider->singleItemMode() : true;
+    const bool drawing = d->mItemProvider && d->mItemProvider->drawing();
+    if (false == singleItem) return false;
+    if (drawing && !getCurrentItem()) return false;
 
     //切换
     bool tIsMono = info.isMono() ||
@@ -329,7 +325,7 @@ void CyMediaDisGrayTest::closeEvent(QCloseEvent* event) {
 }
 
 void CyMediaDisGrayTest::showEvent(QShowEvent* event) {
-    if (!d->m_parentDis || true == d->m_parentDis->isSingleItemMode())
+    if (!d->mItemProvider || true == d->mItemProvider->singleItemMode())
         emit testModeChange(d->mDrawType, CyMediaDisGrayTest::QPainterPath_show);
     //重新显示时恢复 Y 轴自动调整
     d->mHisView->setAutoY(true);
@@ -567,7 +563,7 @@ void CyMediaDisGrayTest::onResetShaft() {
 
 void CyMediaDisGrayTest::onDrawActTriggered(QAction* act) {
     d->mDrawType = CyDisDrawItem::ItemType(act->data().toInt());
-    if (!d->m_parentDis || true == d->m_parentDis->isSingleItemMode())
+    if (!d->mItemProvider || true == d->mItemProvider->singleItemMode())
         emit testModeChange(int(d->mDrawType), CyMediaDisGrayTest::ModeChange_normal);
 }
 

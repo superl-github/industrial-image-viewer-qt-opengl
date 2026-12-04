@@ -1,4 +1,5 @@
 #include "CyMediaDisTest.h"
+#include "CySessionWindow.h"
 #include "View/Dialogs/recordindicatordialog.h"
 #include "Calculate/CalcYUV.h"
 
@@ -114,9 +115,6 @@ void CyMediaDisTest::initGUI() {
     m_view->setLogLevel(CyMedia::LogLevel::DEBUG);
     m_view->setThumbnailAutoEnable(false);
     m_view->setThumbnailEnable(true);
-    m_view->setRecTimeVisible(true);
-    m_view->setRecTimeLEDVisible(true);
-    m_view->upRecTimeMsg("1/20");
     connect(m_view, &CyMedia::CyMediaDis::upPosPix, this, &CyMediaDisTest::onViewUpPosPix);
     connect(m_view, &CyMedia::CyMediaDis::imageSizeChanged, this, &CyMediaDisTest::onImageSizeChanged);
     connect(m_view, &CyMedia::CyMediaDis::urlsDrop, this, &CyMediaDisTest::urlsDropOpe);
@@ -344,6 +342,10 @@ void CyMediaDisTest::initMenu() {
         m_view->clearItem();
         });
 
+    ui_sessionDemoAct = new QAction(ui_menu_tool);
+    ui_menu_tool->addAction(ui_sessionDemoAct);
+    connect(ui_sessionDemoAct, &QAction::triggered, this, &CyMediaDisTest::on_act_session_demo);
+
     //About
     ui_menu_help = new QMenu(this);
 
@@ -432,6 +434,7 @@ void CyMediaDisTest::flushTranslate() {
         oneact->setText(genDrawItemTypeStr(CyDisDrawItem::ItemType(oneact->data().toUInt())));
     }
     ui_clearDrawItemAct->setText(tr("Clear Too Item"));
+    ui_sessionDemoAct->setText(tr("Manual assembly (Session)"));
 
     //replay
     m_playFPSLabel->setText("Fps");
@@ -586,6 +589,15 @@ void CyMediaDisTest::on_act_grayscale_measure() {
         auto parentPos = pos();
         w->move(parentPos.x() + (width() - w->width()) / 2, parentPos.y() + (height() - w->height()) / 2);
     }
+}
+
+void CyMediaDisTest::on_act_session_demo() {
+    if (!m_sessionWindow) {
+        m_sessionWindow = new CySessionWindow();
+    }
+    m_sessionWindow->show();
+    m_sessionWindow->raise();
+    m_sessionWindow->activateWindow();
 }
 
 void CyMediaDisTest::on_act_language(QAction* act) {

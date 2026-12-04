@@ -21,6 +21,8 @@
 #include <QSPinBox>
 #include <QTranslator>
 
+class CySessionWindow;
+
 class CyMediaDisTest : public QMainWindow {
     Q_OBJECT
 
@@ -69,6 +71,8 @@ private:
     void on_act_tool_item_drawMode(QAction* act);
 
     void on_act_grayscale_measure();
+
+    void on_act_session_demo();
 
     void on_act_language(QAction* act);
     void on_act_about();
@@ -162,6 +166,7 @@ private:
     QVector<QAction*> ui_act_tool_DrawMode_list;
     QActionGroup* ui_act_group_tool_DrawMode = nullptr;
     QAction* ui_clearDrawItemAct = nullptr;
+    QAction* ui_sessionDemoAct = nullptr;
     //Menu/About
     QMenu* ui_menu_help = nullptr;
     QMenu* ui_menu_language = nullptr;
@@ -173,6 +178,7 @@ private:
 
     //Dialog
     CyMedia::AboutQTDialog* m_AboutQtDialog = nullptr;
+    CySessionWindow* m_sessionWindow = nullptr;
 
     //acquistion
     CyMediaTest::eAnalogImageType m_analog_img_type = CyMediaTest::AnalogImage_Tunnel;

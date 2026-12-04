@@ -42,6 +42,7 @@
  * @version 2.0
  */
 #pragma once
+#include "../../common/Export.h"
 #include "../../common/ImageTypes.h"
 
 #include <QWidget>
@@ -55,7 +56,7 @@
 
 class CyHistogramView;
 
-class CyMediaDisGrayStretch : public QWidget {
+class CYMEDIA_LIB CyMediaDisGrayStretch : public QWidget {
     Q_OBJECT
 
 public:

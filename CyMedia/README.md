@@ -87,9 +87,11 @@ include/
 │   ├── Export.h               # CYMEDIA_LIB
 │   └── DisLog.h               # 日志单例
 ├── View/
-│   ├── Display.h              # 主入口
+│   ├── Display.h              # 门面主入口（QFrame）
 │   ├── DisplayTypes.h         # ItemType / StretchRange / 回调
-│   ├── Annotation/            # BaseItem / DrawItem
+│   ├── Session/
+│   │   └── CyMediaDisSession.h # 无 UI 的显示会话（帧服务 + 拉伸 + 面板）
+│   ├── Annotation/            # BaseItem / DrawItem / IItemProvider
 │   ├── Dialogs/               # RAW 参数、License
 │   ├── Widgets/               # 拉伸/统计/计时器头文件
 │   └── README.md
@@ -100,7 +102,8 @@ include/
 使用：
 
 ```cpp
-#include "View/Display.h"                     // 显示主入口
+#include "View/Display.h"                     // 显示门面（开箱即用）
+#include "View/Session/CyMediaDisSession.h"   // 可选：自己装配时用
 #include "View/Dialogs/CyMediaDisRawInfoDialog.h"
 #include "Parse/ImageParse.h"
 #include "Parse/VideoParse.h"
