@@ -7,6 +7,14 @@
 #include <QThread>
 #include <QElapsedTimer>
 
+// glGetError 会 flush 命令队列，每帧调用多次是实打实的开销（4K 上传时尤其明显）。
+// Release 下把调用编译掉；需要诊断时在工程里定义 CYMEDIA_GL_DEBUG 重新打开。
+#if defined(CYMEDIA_GL_DEBUG)
+#  define CYMEDIA_GL_GET_ERROR(f) ((f)->glGetError())
+#else
+#  define CYMEDIA_GL_GET_ERROR(f) (GL_NO_ERROR)
+#endif
+
 CyMediaDisViewBckDraw::CyMediaDisViewBckDraw(QGraphicsView* view)
     : QObject(nullptr)
     , m_glslPathPrefixStr(":/resources/glslSource/") {
@@ -96,7 +104,7 @@ void CyMediaDisViewBckDraw::renderTexture(QOpenGLExtraFunctions* f, QOpenGLVerte
     }
     // 绑定主纹理（主纹理、U/V、ColorMap）
     f->glActiveTexture(GL_TEXTURE0); f->glBindTexture(GL_TEXTURE_2D, pTex->glTexture->textureId());
-    err = f->glGetError();
+    err = CYMEDIA_GL_GET_ERROR(f);
     if (err) {
         CyMediaLog::instance().log_printf_Warning(
             "[Render] bind main texture failed, glErr=0x%04X", unsigned(err));
@@ -145,13 +153,13 @@ void CyMediaDisViewBckDraw::renderTexture(QOpenGLExtraFunctions* f, QOpenGLVerte
 
     //绘制
     QOpenGLVertexArrayObject::Binder vaobinder(VAO);
-    err = f->glGetError();
+    err = CYMEDIA_GL_GET_ERROR(f);
     if (err != GL_NO_ERROR) {
         CyMediaLog::instance().log_printf_Warning(
             "[Render] stale GL error before draw, glErr=0x%04X", unsigned(err));
     }
     f->glDrawElements(GL_TRIANGLE_STRIP, 4, GL_UNSIGNED_SHORT, 0);
-    err = f->glGetError();
+    err = CYMEDIA_GL_GET_ERROR(f);
     if (err != GL_NO_ERROR) {
         CyMediaLog::instance().log_printf_Warning(
             "[Render] draw failed, glErr=0x%04X", unsigned(err));
@@ -307,7 +315,7 @@ void CyMediaDisViewBckDraw::drawBackground(QPainter* painter, const QRectF& rect
             m_ColorMapData_Width,
             m_ColorMapData_Height,
             GL_RED, GL_UNSIGNED_BYTE, m_ColorMapData);
-        GLenum glerr = f->glGetError();
+        GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Warning(
                 "[Render] glTexSubImage2D(colormap) failed: glErr=0x%04X, %dx%d",
@@ -794,7 +802,7 @@ void CyMediaDisViewBckDraw::initTexture(QOpenGLExtraFunctions* f) {
     if (m_ColorMapData) {
         f->glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, m_ColorMapData_Width, m_ColorMapData_Height,
             0, GL_RED, GL_UNSIGNED_BYTE, m_ColorMapData);
-        GLenum glerr = f->glGetError();
+        GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Warning(
                 "[Render] glTexImage2D(colormap) failed: glErr=0x%04X, %dx%d",
@@ -843,7 +851,7 @@ void CyMediaDisViewBckDraw::initTextureOne(QOpenGLExtraFunctions* f, oneTextureP
             allocW, allocH, 0,
             pTex->textureFormat, pTex->textureType, nullptr);
 
-        GLenum glerr = f->glGetError();
+        GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Error(
                 "[Render] allocate main texture failed: glErr=0x%04X, %dx%d",
@@ -872,7 +880,7 @@ void CyMediaDisViewBckDraw::initTextureOne(QOpenGLExtraFunctions* f, oneTextureP
             f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureU->textureId());
             f->glTexImage2D(GL_TEXTURE_2D, 0, pTex->uvInternalFormat,
                 pTex->uTex_width, pTex->uTex_height, 0, pTex->uvFormat, pTex->uvType, nullptr);
-            GLenum glerr = f->glGetError();
+            GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
             if (glerr != GL_NO_ERROR) {
                 CyMediaLog::instance().log_printf_Error(
                     "[Render] allocate U texture failed: glErr=0x%04X, %dx%d",
@@ -911,7 +919,7 @@ void CyMediaDisViewBckDraw::initTextureOne(QOpenGLExtraFunctions* f, oneTextureP
             f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureV->textureId());
             f->glTexImage2D(GL_TEXTURE_2D, 0, pTex->uvInternalFormat,
                 pTex->vTex_width, pTex->vTex_height, 0, pTex->uvFormat, pTex->uvType, nullptr);
-            GLenum glerr = f->glGetError();
+            GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
             if (glerr != GL_NO_ERROR) {
                 CyMediaLog::instance().log_printf_Error(
                     "[Render] allocate V texture failed: glErr=0x%04X, %dx%d",
@@ -1001,7 +1009,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
             pTex->packTexWidth,
             pTex->packTexHeight,
             pTex->textureFormat, pTex->textureType, data);
-        glerr = f->glGetError();
+        glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Warning(
                 "[Render] glTexSubImage2D(main) failed: glErr=0x%04X, %dx%d",
@@ -1026,7 +1034,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
             f->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
                 texW, fullRows,
                 pTex->textureFormat, pTex->textureType, data);
-            glerr = f->glGetError();
+            glerr = CYMEDIA_GL_GET_ERROR(f);
             if (glerr != GL_NO_ERROR) {
                 CyMediaLog::instance().log_printf_Warning(
                     "[Render] glTexSubImage2D(oversize/full) failed: glErr=0x%04X",
@@ -1055,7 +1063,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
                 tailTexels, 1,
                 pTex->textureFormat, pTex->textureType,
                 pTex->packBuffer.constData());
-            glerr = f->glGetError();
+            glerr = CYMEDIA_GL_GET_ERROR(f);
             if (glerr != GL_NO_ERROR) {
                 CyMediaLog::instance().log_printf_Warning(
                     "[Render] glTexSubImage2D(oversize/tail) failed: glErr=0x%04X",
@@ -1071,7 +1079,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
             pTex->uTex_width,
             pTex->uTex_height,
             pTex->uvFormat, pTex->uvType, data + pTex->uTexDataOffset);
-        glerr = f->glGetError();
+        glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Warning(
                 "[Render] glTexSubImage2D(U) failed: glErr=0x%04X, %dx%d",
@@ -1086,7 +1094,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
             pTex->vTex_width,
             pTex->vTex_height,
             pTex->uvFormat, pTex->uvType, data + pTex->vTexDataOffset);
-        glerr = f->glGetError();
+        glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Warning(
                 "[Render] glTexSubImage2D(V) failed: glErr=0x%04X, %dx%d",
