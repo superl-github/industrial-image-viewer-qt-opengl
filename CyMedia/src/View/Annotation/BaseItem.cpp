@@ -91,6 +91,13 @@ namespace CyDisDrawItem {
             setHandlesVisible(isSelected());
         }
         updateTipLabel();// 预览模式隐藏 tip
+
+        if (!preview) {
+            // 预览态结束意味着"这个 ROI 已经画完、可以被统计了"。
+            // 绘制过程中几何变化是静默的（needSignals=false），松开鼠标那一刻只有这里能通知外部；
+            // 不发的话灰度测量会一直认为 ROI 还在绘制中，直到用户拖动一次才出数据。
+            emit geometryChanged();
+        }
     }
 
     void BaseItem::setHandleColor(QColor color) {
