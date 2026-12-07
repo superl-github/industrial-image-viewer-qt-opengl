@@ -7,6 +7,9 @@
 
 #include "../Annotation/DrawItem.h"
 
+#include <QPointer>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QThread>
 #include <QToolBar>
 #include <QPushButton>
@@ -108,6 +111,12 @@ public:
     CyDisDrawItem::ItemType mDrawType = CyDisDrawItem::ItemType::Invalid;
     QPainterPath mOldItemPath;
 
+    // ROI 值快照：GUI 线程写、图像工作线程读
+    mutable QMutex roiMutex;
+    CyMediaRoiSnapshot roi;
+    quint64 roiRevision = 0;
+    QMetaObject::Connection roiConn;
+
     std::vector<uint8_t> mClacMask;
     bool mMaskHaveData = false;
     bool mMaskIsfullzero = false;
@@ -139,6 +148,23 @@ void CyMediaDisGrayTest::setItemProvider(CyDisDrawItem::IItemProvider* provider)
     d->mItemProvider = provider;
 }
 
+void CyMediaDisGrayTest::setRoiSnapshot(const CyMediaRoiSnapshot& snapshot) {
+    QMutexLocker lock(&d->roiMutex);
+    d->roi = snapshot;
+    d->roi.revision = ++d->roiRevision;
+}
+
+void CyMediaDisGrayTest::updateRoiFromItem(CyDisDrawItem::BaseItem* item) {
+    CyMediaRoiSnapshot snapshot;
+    if (item) {
+        snapshot.type = item->itemType();
+        snapshot.point = item->pos();
+        snapshot.path = item->pathInScene();
+        snapshot.preview = item->isPreViewMode();
+    }
+    setRoiSnapshot(snapshot);
+}
+
 void CyMediaDisGrayTest::Itemdraw(CyDisDrawItem::BaseItem* item) {
     if (false == isVisible() ||
         false == isEnabled() ||
@@ -156,15 +182,30 @@ void CyMediaDisGrayTest::Itemdraw(CyDisDrawItem::BaseItem* item) {
         d->mHisView->setAutoY(true);
         syncAxisControls();
     }
-    emit needImage();
 
-    connect(item, &CyDisDrawItem::BaseItem::geometryChanged, this, [this]() {
-            emit needImage();
+    // 在 GUI 线程把几何序列化成快照；图像工作线程只读快照，不再碰 QGraphicsItem。
+    if (d->roiConn) {
+        QObject::disconnect(d->roiConn);
+        d->roiConn = QMetaObject::Connection();
+    }
+    QPointer<CyDisDrawItem::BaseItem> guard(item);
+    d->roiConn = connect(item, &CyDisDrawItem::BaseItem::geometryChanged, this, [this, guard]() {
+        if (!guard) return;
+        updateRoiFromItem(guard.data());
+        emit needImage();
         });
+
+    updateRoiFromItem(item);
+    emit needImage();
 }
 
 void CyMediaDisGrayTest::ItemRemoved(QUuid id) {
     if (id != d->mCurrentItemID) return;
+    if (d->roiConn) {
+        QObject::disconnect(d->roiConn);
+        d->roiConn = QMetaObject::Connection();
+    }
+    setRoiSnapshot(CyMediaRoiSnapshot());
     if (QThread::currentThread() == this->thread()) {
         d->mDrawAct[CyDisDrawItem::Invalid]->setChecked(true);
     }
@@ -215,7 +256,11 @@ bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, Cy
     const bool singleItem = d->mItemProvider ? d->mItemProvider->singleItemMode() : true;
     const bool drawing = d->mItemProvider && d->mItemProvider->drawing();
     if (false == singleItem) return false;
-    if (drawing && !getCurrentItem()) return false;
+    {
+        // 绘制中且还没有任何 ROI（快照为空）时不统计
+        QMutexLocker lock(&d->roiMutex);
+        if (drawing && d->roi.type == CyDisDrawItem::ItemType::Invalid) return false;
+    }
 
     //切换
     bool tIsMono = info.isMono() ||
@@ -311,12 +356,9 @@ void CyMediaDisGrayTest::closeEvent(QCloseEvent* event) {
     QWidget::closeEvent(event);
     if (parent()) {
         hide();
-        auto citem = getCurrentItem();
-        if (citem) {
-            d->mOldItemPath = citem->pathInScene();
-        }
-        else {
-            d->mOldItemPath.clear();
+        {
+            QMutexLocker lock(&d->roiMutex);
+            d->mOldItemPath = d->roi.path;
         }
         emit testModeChange(int(CyDisDrawItem::ItemType::Invalid), CyMediaDisGrayTest::ModeChange_hide);
     }
@@ -581,13 +623,17 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::I
     calcImageHisFlag calcRe;
 
     if (d->mIsPos) {
-        auto item = getCurrentItem();
-        if (!item) {
-            return calcRe;
+        QPointF pos;
+        {
+            QMutexLocker lock(&d->roiMutex);
+            if (d->roi.type != CyDisDrawItem::ItemType::Point) {
+                return calcRe;
+            }
+            pos = d->roi.point;
         }
+
         //计算像素点
         double temR = 0.0, tempG = 0.0, tempB = 0.0;
-        auto pos = item->pos();
         CyMediaCalc::calcCoordinateColor(info, data, static_cast<int>(pos.x()), static_cast<int>(pos.y()),
             &temR, &tempG, &tempB, formatOpe);
         //入队
@@ -654,13 +700,17 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::I
 CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_RGB(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe) {
     calcImageHisFlag calcRe;
     if (d->mIsPos) {
-        auto item = getCurrentItem();
-        if (!item) {
-            return calcRe;
+        QPointF pos;
+        {
+            QMutexLocker lock(&d->roiMutex);
+            if (d->roi.type != CyDisDrawItem::ItemType::Point) {
+                return calcRe;
+            }
+            pos = d->roi.point;
         }
+
         //计算像素点
         double tempRGB[4] = { 0.0, 0.0, 0.0, 0.0 };
-        auto pos = item->pos();
         CyMediaCalc::calcCoordinateColor(info, data, static_cast<int>(pos.x()), static_cast<int>(pos.y()),
             &tempRGB[hisI_R], &tempRGB[hisI_G], &tempRGB[hisI_B], formatOpe);
         if (d->mRGBTestData.currentGray.size() != 3) {
@@ -736,12 +786,16 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Bayer(CyMedia::
     calcImageHisFlag calcRe;
 
     if (d->mIsPos) {
-        auto item = getCurrentItem();
-        if (!item) {
-            return calcRe;
+        QPointF pos;
+        {
+            QMutexLocker lock(&d->roiMutex);
+            if (d->roi.type != CyDisDrawItem::ItemType::Point) {
+                return calcRe;
+            }
+            pos = d->roi.point;
         }
+
         double tempRGB[4] = { 0.0, 0.0, 0.0, 0.0 };
-        auto pos = item->pos();
         CyMediaCalc::calcCoordinateColor(info, data, static_cast<int>(pos.x()), static_cast<int>(pos.y()),
             &tempRGB[hisI_R], &tempRGB[hisI_G], &tempRGB[hisI_B], formatOpe);
         if (d->mRGBTestData.currentGray.size() != 3) {
@@ -816,13 +870,17 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_YUV(CyMedia::Im
     calcImageHisFlag calcRe;
 
     if (d->mIsPos) {
-        auto item = getCurrentItem();
-        if (!item) {
-            return calcRe;
+        QPointF pos;
+        {
+            QMutexLocker lock(&d->roiMutex);
+            if (d->roi.type != CyDisDrawItem::ItemType::Point) {
+                return calcRe;
+            }
+            pos = d->roi.point;
         }
+
         //计算像素点
         double tempRGB[4] = { 0.0, 0.0, 0.0, 0.0 };
-        auto pos = item->pos();
         CyMediaCalc::calcCoordinateColor(info, data, static_cast<int>(pos.x()), static_cast<int>(pos.y()),
             &tempRGB[hisI_R], &tempRGB[hisI_G], &tempRGB[hisI_B], formatOpe);
         if (d->mRGBTestData.currentGray.size() != 3) {
@@ -1066,30 +1124,27 @@ void CyMediaDisGrayTest::syncAxisControls() {
 }
 
 bool CyMediaDisGrayTest::currentItemIsPos() {
-    auto item = getCurrentItem();
-    if (!item)
-        return false;
-    return item->itemType() == CyDisDrawItem::Point;
+    QMutexLocker lock(&d->roiMutex);
+    return d->roi.type == CyDisDrawItem::ItemType::Point;
 }
 
 void CyMediaDisGrayTest::upMask(QSize imgSize) {
     d->mMaskIsfullzero = false;
 
-    auto item = getCurrentItem();
-    if (!item) {
-        d->mMaskHaveData = false;
-        return;
+    CyMediaRoiSnapshot roi;
+    {
+        QMutexLocker lock(&d->roiMutex);
+        roi = d->roi;
     }
-    if (item->isPreViewMode()) {
+
+    if (roi.preview ||
+        roi.type == CyDisDrawItem::ItemType::Invalid ||
+        roi.type == CyDisDrawItem::ItemType::Point ||
+        roi.path.isEmpty()) {
         d->mMaskHaveData = false;
         return;
     }
 
-    if (item->itemType() == CyDisDrawItem::Point || item->itemType() == CyDisDrawItem::Invalid) {
-        d->mMaskHaveData = false;
-        return;
-    }
-
-    d->mMaskIsfullzero = !CyDisDrawItem::pathToMask(item->pathInScene(), imgSize, d->mClacMask);
+    d->mMaskIsfullzero = !CyDisDrawItem::pathToMask(roi.path, imgSize, d->mClacMask);
     d->mMaskHaveData = true;
 }

@@ -30,9 +30,24 @@
 #include <QRadioButton>
 #include <QAction>
 #include <QCheckBox>
+#include <QPointF>
+#include <QPainterPath>
 #include <vector>
 
 class CyHistogramView;
+
+/**
+ * @brief 当前 ROI 的值快照（GUI 线程写入、图像工作线程读取）。
+ * @details 面板不再在工作线程里直接访问 QGraphicsItem：几何、预览态都由 UI 线程
+ *          序列化成这个快照后推给面板，`revision` 用于缓存掩码/采样结果。
+ */
+struct CyMediaRoiSnapshot {
+    CyDisDrawItem::ItemType type = CyDisDrawItem::ItemType::Invalid;
+    QPointF point;              ///< 点模式的场景坐标
+    QPainterPath path;          ///< 区域/线段的场景路径
+    bool preview = false;       ///< 是否仍在绘制中（预览态不参与统计）
+    quint64 revision = 0;       ///< 每次推送自增，供缓存失效判断
+};
 
 class CYMEDIA_LIB CyMediaDisGrayTest : public QWidget {
     Q_OBJECT
@@ -96,6 +111,12 @@ public:
      *          接口对象必须比本控件活得久，或在析构前重新设置为 nullptr。
      */
     void setItemProvider(CyDisDrawItem::IItemProvider* provider);
+
+    /**
+     * @brief 更新当前 ROI 的值快照（必须从 GUI 线程调用）。
+     * @details 图像工作线程只读这份快照，不再直接访问 QGraphicsItem。
+     */
+    void setRoiSnapshot(const CyMediaRoiSnapshot& snapshot);
 
 public:signals:
     void needImage();
@@ -207,6 +228,9 @@ private:
     };
 
     bool currentItemIsPos();
+
+    /// 从标注项重建快照并推送（GUI 线程）。
+    void updateRoiFromItem(CyDisDrawItem::BaseItem* item);
 
     void upMask(QSize imgSize);
 
