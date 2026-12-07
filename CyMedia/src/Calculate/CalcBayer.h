@@ -13,7 +13,7 @@ namespace CyMediaCalc_Bayer {
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,
         std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel,
-        DemosaicingMethod func = DEMOSAIC_BILINEAR);
+        DemosaicingMethod func = DEMOSAIC_BILINEAR, const std::vector<RoiSpan>* spans = nullptr);
 
     bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data,
         std::vector<double>& Rhistogram,

@@ -164,11 +164,11 @@ bool computeGrayHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<
         maxPixel, minPixel, avePixel, spans);
 }
 
-bool computeRGBHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel) {
+bool computeRGBHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, const std::vector<RoiSpan>* spans) {
     if (imageinfo.format != RGB && imageinfo.format != BGR)
         return false;
     return CyMediaCalc_RGB::computeHistogram(imageinfo, pData, calcMask, useMask, Rhistogram, Ghistogram, Bhistogram,
-        maxPixel, minPixel, avePixel);
+        maxPixel, minPixel, avePixel, spans);
 }
 bool computeRGBHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<double>& histogram, StretchType strytchType /*= stretch_Gray*/) {
     if (false == imageinfo.isRGB()) {
@@ -178,9 +178,9 @@ bool computeRGBHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<d
     return CyMediaCalc_RGB::computeHistogram_Stretch(imageinfo, pData, histogram, strytchType);
 }
 
-bool computeBayerHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, DemosaicingMethod func /*= BILINEAR*/) {
+bool computeBayerHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, DemosaicingMethod func /*= BILINEAR*/, const std::vector<RoiSpan>* spans) {
     if (false == imageinfo.isBayer()) return false;
-    return CyMediaCalc_Bayer::computeHistogram(imageinfo, pData, calcMask, useMask, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel, func);
+    return CyMediaCalc_Bayer::computeHistogram(imageinfo, pData, calcMask, useMask, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel, func, spans);
 }
 
 bool computeBayerHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<double>& histogram, StretchType type /*= stretch_None*/, DemosaicingMethod func/* = BILINEAR*/) {
@@ -195,9 +195,9 @@ bool computeBayerHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector
     return CyMediaCalc_Bayer::computeHistogram_Stretch(imageinfo, pData, histogram, func, type);
 }
 
-bool computerYUVHistogram(uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, YUVTransMethod func /*= YUVTRANS_NORMAL */) {
+bool computerYUVHistogram(uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, YUVTransMethod func /*= YUVTRANS_NORMAL */, const std::vector<RoiSpan>* spans) {
     if (false == imageinfo.isYUV()) return false;
-    return CyMediaCalc_YUV::computeHistogram(imageinfo, pData, calcMask, useMask, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel, func);
+    return CyMediaCalc_YUV::computeHistogram(imageinfo, pData, calcMask, useMask, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel, func, spans);
 }
 
 bool computerYUVHistogram(uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<double>& histogram, StretchType type /*= stretch_None*/, YUVTransMethod func /*= YUVTRANS_NORMAL */) {

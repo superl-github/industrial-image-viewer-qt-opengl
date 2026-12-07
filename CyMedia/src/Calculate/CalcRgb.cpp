@@ -266,7 +266,8 @@ void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::ve
 }
 
 bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram,
-    std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel) {
+    std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel,
+    const std::vector<RoiSpan>* spans) {
     if (!data || (!info.isRGB())) {
         return false;
     }
@@ -282,6 +283,62 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
 
     double finalSumR = 0, finalSumG = 0, finalSumB = 0;
     int32_t maskNum = 0;
+
+    // 【D3】扫描线快速路径：只遍历 ROI 区间，不做掩码查询。
+    if (spans && !spans->empty()) {
+        const int32_t maxVal = histSize - 1;
+        int32_t count = 0;
+        auto accumulate = [&](const auto* typed) {
+            for (const RoiSpan& s : *spans) {
+                const int32_t rowBase = s.y * info.width;
+                const int32_t x1 = std::min(s.x1, info.width);
+                for (int32_t x = std::max(0, s.x0); x < x1; ++x) {
+                    const RgbPixel raw = getPixelValue(typed, rowBase + x);
+                    RgbPixel histPx = raw;
+                    if (info.format == BGR) std::swap(histPx.r, histPx.b);
+                    const int32_t r = histPx.r > maxVal ? maxVal : histPx.r;
+                    const int32_t g = histPx.g > maxVal ? maxVal : histPx.g;
+                    const int32_t b = histPx.b > maxVal ? maxVal : histPx.b;
+
+                    Rhistogram[size_t(r)] += 1.0;
+                    Ghistogram[size_t(g)] += 1.0;
+                    Bhistogram[size_t(b)] += 1.0;
+
+                    // 统计量沿用原有掩码路径的口径（BGR 时按原始通道顺序累计），
+                    // 避免同一次测量在两条路径下给出不同的 max/min/ave。
+                    const int32_t sr = raw.r > maxVal ? maxVal : raw.r;
+                    const int32_t sg = raw.g > maxVal ? maxVal : raw.g;
+                    const int32_t sb = raw.b > maxVal ? maxVal : raw.b;
+                    finalSumR += sr;
+                    finalSumG += sg;
+                    finalSumB += sb;
+
+                    if (maxPixel[0] < sr) maxPixel[0] = sr;
+                    if (maxPixel[1] < sg) maxPixel[1] = sg;
+                    if (maxPixel[2] < sb) maxPixel[2] = sb;
+                    if (minPixel[0] > sr) minPixel[0] = sr;
+                    if (minPixel[1] > sg) minPixel[1] = sg;
+                    if (minPixel[2] > sb) minPixel[2] = sb;
+                    ++count;
+                }
+            }
+        };
+
+        if (info.bit <= 8) accumulate(reinterpret_cast<const uint8_t*>(data));
+        else if (info.bit <= 16) accumulate(reinterpret_cast<const uint16_t*>(data));
+        else accumulate(reinterpret_cast<const uint32_t*>(data));
+
+        maskNum = count;
+        if (count == 0) {
+            for (int i = 0; i < 3; ++i) { avePixel[i] = 0.0; maxPixel[i] = 0.0; minPixel[i] = 0.0; }
+        }
+        else {
+            avePixel[0] = finalSumR / double(count);
+            avePixel[1] = finalSumG / double(count);
+            avePixel[2] = finalSumB / double(count);
+        }
+        return true;
+    }
 
     // 根据位深选择模板实例
     if (info.bit <= 8) {

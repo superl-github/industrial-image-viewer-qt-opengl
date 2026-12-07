@@ -11,7 +11,7 @@ namespace CyMediaCalc_RGB {
         std::vector<double>& Rhistogram,
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,
-        std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel);
+        std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, const std::vector<RoiSpan>* spans = nullptr);
 
     //计算拉伸直方图
     bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data,

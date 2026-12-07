@@ -70,7 +70,8 @@ namespace CyMediaCalc {
         std::vector<double>& Rhistogram,
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,
-        std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel);
+        std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel,
+        const std::vector<CyMedia::RoiSpan>* spans = nullptr);
 
     /**
      * @brief 计算 RGB 图像经拉伸变换后的单通道直方图（用于自动对比度）。
@@ -106,7 +107,8 @@ namespace CyMediaCalc {
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,
         std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel,
-        DemosaicingMethod func = DEMOSAIC_BILINEAR);
+        DemosaicingMethod func = DEMOSAIC_BILINEAR,
+        const std::vector<CyMedia::RoiSpan>* spans = nullptr);
 
     /**
      * @brief 计算 Bayer 图像经去马赛克和拉伸后的单通道直方图。
@@ -145,7 +147,8 @@ namespace CyMediaCalc {
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,
         std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel,
-        YUVTransMethod func = BT601
+        YUVTransMethod func = BT601,
+        const std::vector<CyMedia::RoiSpan>* spans = nullptr
     );
 
     /**

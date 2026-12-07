@@ -173,7 +173,7 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data,
     std::vector<double>& maxPixel,
     std::vector<double>& minPixel,
     std::vector<double>& avePixel,
-    YUVTransMethod func) {
+    YUVTransMethod func, const std::vector<RoiSpan>* spans) {
     if (!info.isYUV() || data == nullptr)
         return false;
 
@@ -194,6 +194,64 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data,
     int32_t minG = 255, maxG = 0;
     int32_t minB = 255, maxB = 0;
     int64_t count = 0;
+
+    // 【D3】扫描线快速路径：只遍历 ROI 区间，不做掩码查询
+    if (spans && !spans->empty()) {
+        for (const RoiSpan& s : *spans) {
+            const int x1 = std::min(s.x1, w);
+            for (int x = std::max(0, s.x0); x < x1; ++x) {
+                uint8_t Y, U, V;
+                if (!getYUV(info, data, x, s.y, Y, U, V))
+                    continue;
+
+                int32_t r, g, b;
+                if (func == YUVTRANS_Y) {
+                    r = g = b = static_cast<int32_t>(Y);
+                    Rhistogram[Y] += 1.0;
+                }
+                else {
+                    uint8_t R8, G8, B8;
+                    YUVtoRGB(Y, U, V, R8, G8, B8);
+                    r = static_cast<int32_t>(R8);
+                    g = static_cast<int32_t>(G8);
+                    b = static_cast<int32_t>(B8);
+                    Rhistogram[r] += 1.0;
+                    Ghistogram[g] += 1.0;
+                    Bhistogram[b] += 1.0;
+                }
+
+                sumR += r; sumG += g; sumB += b;
+                if (r < minR) minR = r;
+                if (r > maxR) maxR = r;
+                if (g < minG) minG = g;
+                if (g > maxG) maxG = g;
+                if (b < minB) minB = b;
+                if (b > maxB) maxB = b;
+                ++count;
+            }
+        }
+
+        maxPixel.clear();
+        minPixel.clear();
+        avePixel.clear();
+        if (count > 0) {
+            maxPixel.push_back(static_cast<double>(maxR));
+            maxPixel.push_back(static_cast<double>(maxG));
+            maxPixel.push_back(static_cast<double>(maxB));
+            minPixel.push_back(static_cast<double>(minR));
+            minPixel.push_back(static_cast<double>(minG));
+            minPixel.push_back(static_cast<double>(minB));
+            avePixel.push_back(sumR / count);
+            avePixel.push_back(sumG / count);
+            avePixel.push_back(sumB / count);
+        }
+        else {
+            maxPixel.assign(3, 0.0);
+            minPixel.assign(3, 0.0);
+            avePixel.assign(3, 0.0);
+        }
+        return true;
+    }
 
     // 遍历所有像素
     for (int y = 0; y < h; ++y) {

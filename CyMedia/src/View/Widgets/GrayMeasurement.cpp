@@ -722,7 +722,8 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::I
             else if (info.isYUV()) {
                 CyMediaCalc::computerYUVHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
                     d->mHistogramData[hisI_Gray], d->mHistogramData[hisI_Gray], d->mHistogramData[hisI_Gray],
-                    d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.YUVFunc);
+                    d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.YUVFunc,
+                    d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
                 d->mHisTestData.max = d->mRGBTestData.max[0];
                 d->mHisTestData.min = d->mRGBTestData.min[0];
                 d->mHisTestData.ave = d->mRGBTestData.ave[0];
@@ -809,7 +810,8 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_RGB(CyMedia::Im
         else {
             CyMediaCalc::computeRGBHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
                 d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
-                d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave);
+                d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave,
+                d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
         }
         //更新数据
         for (int hisI = hisI_R; hisI <= hisI_B; hisI++) {
@@ -894,7 +896,8 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Bayer(CyMedia::
         else {
             CyMediaCalc::computeBayerHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
                 d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
-                d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.bayerFunc);
+                d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.bayerFunc,
+                d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
         }
         //更新数据
         for (int hisI = hisI_R; hisI <= hisI_B; hisI++) {
@@ -999,7 +1002,8 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_YUV(CyMedia::Im
         else {
             CyMediaCalc::computerYUVHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
                 d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
-                d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.YUVFunc);
+                d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.YUVFunc,
+                    d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
         }
         //更新数据
         for (int hisI = hisI_R; hisI <= hisI_B; hisI++) {

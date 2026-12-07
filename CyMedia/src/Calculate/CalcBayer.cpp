@@ -83,7 +83,7 @@ RgbPixel calcCoordinateColor(const ImageShowInfo& info, const uint8_t* pdata, in
 bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, 
     std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram,
     std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, 
-    DemosaicingMethod func/* = BILINEAR*/) {
+    DemosaicingMethod func/* = BILINEAR*/, const std::vector<RoiSpan>* spans) {
     if (false == info.isBayer()) return false;
     if (!data) return false;if (info.bit >= 32) return false;
         
@@ -105,6 +105,43 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
     double* pMax = maxPixel.data();
     double* pMin = minPixel.data();
     double* pAve = avePixel.data();
+
+    // 【D3】扫描线快速路径：只遍历 ROI 覆盖的像素，不做掩码查询。
+    // 用 calcCoordinateColor(..., func) 统一覆盖 NONE/BILINEAR/MALVAR/AHD 四种去马赛克。
+    if (spans && !spans->empty()) {
+        size_t validCount = 0;
+        for (const RoiSpan& s : *spans) {
+            const int x0 = std::max(0, s.x0);
+            const int x1 = std::min(s.x1, int(info.width));
+            for (int x = x0; x < x1; ++x) {
+                RgbPixel px = calcCoordinateColor(info, data, x, s.y, func);
+                pRhi[px.r]++;
+                pGhi[px.g]++;
+                pBhi[px.b]++;
+
+                pAve[0] += px.r;
+                pAve[1] += px.g;
+                pAve[2] += px.b;
+
+                if (pMax[0] < px.r) pMax[0] = px.r;
+                if (pMax[1] < px.g) pMax[1] = px.g;
+                if (pMax[2] < px.b) pMax[2] = px.b;
+                if (pMin[0] > px.r) pMin[0] = px.r;
+                if (pMin[1] > px.g) pMin[1] = px.g;
+                if (pMin[2] > px.b) pMin[2] = px.b;
+                ++validCount;
+            }
+        }
+        if (validCount == 0) {
+            for (int i = 0; i < 3; ++i) { pAve[i] = 0.0; pMax[i] = 0.0; pMin[i] = 0.0; }
+        }
+        else {
+            pAve[0] /= double(validCount);
+            pAve[1] /= double(validCount);
+            pAve[2] /= double(validCount);
+        }
+        return true;
+    }
 
     switch (func) {
         case CyMedia::DEMOSAIC_NONE:

@@ -14,7 +14,7 @@ namespace CyMediaCalc_YUV {
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,
         std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel,
-        YUVTransMethod func = BT601);
+        YUVTransMethod func = BT601, const std::vector<RoiSpan>* spans = nullptr);
 
     bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data,
         std::vector<double>& Rhistogram,
