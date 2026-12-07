@@ -126,6 +126,8 @@ private:signals:
     void uphisVisible();
     void upTestData();
     void upHisRange(int minX, int maxX, int maxY);
+    /// 工作线程 -> UI 线程：切换/退出线段剖面模式（视图配置只能在 GUI 线程做）
+    void upProfileConfig(int axisKind, int base, int count, int bitMax, bool active);
 
 public:
     void flushTrans();
@@ -167,6 +169,16 @@ private:
     CyMediaDisGrayTest::calcImageHisFlag upImage_RGB(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe);
     CyMediaDisGrayTest::calcImageHisFlag upImage_Bayer(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe);
     CyMediaDisGrayTest::calcImageHisFlag upImage_YUV(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe);
+
+    /**
+     * @brief 线段 ROI 的剖面采样（竖直按行、水平按列、斜线按沿线距离）。
+     * @details 工作线程执行：只读 ROI 快照、只写数据缓冲；视图配置通过 upProfileConfig 投递到 UI。
+     * @return 采样成功返回 true。
+     */
+    bool updateLineProfile(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe);
+
+    /// UI 线程：应用剖面/直方图的视图配置。
+    void onUpProfileConfig(int axisKind, int base, int count, int bitMax, bool active);
 
     void onUphisVisible();
     void onUpTestData();

@@ -117,6 +117,13 @@ public:
     quint64 roiRevision = 0;
     QMetaObject::Connection roiConn;
 
+    // 线段剖面（工作线程写；mProfileActive 由 UI 槽函数维护，供 onUphisVisible 读取）
+    bool mProfileActive = false;
+    int  mSeriesBase = 0;          ///< publishSeries 使用的 X 起点
+    int  mProfileKeyAxis = -1;     ///< 工作线程用于判断配置是否变化
+    int  mProfileKeyBase = 0;
+    bool mProfileKeyActive = false;
+
     std::vector<uint8_t> mClacMask;
     bool mMaskHaveData = false;
     bool mMaskIsfullzero = false;
@@ -137,6 +144,7 @@ CyMediaDisGrayTest::CyMediaDisGrayTest(QWidget* parent /*= nullptr*/)
     connect(this, &CyMediaDisGrayTest::uphisVisible, this, &CyMediaDisGrayTest::onUphisVisible);
     connect(this, &CyMediaDisGrayTest::upTestData, this, &CyMediaDisGrayTest::onUpTestData);
     connect(this, &CyMediaDisGrayTest::upHisRange, this, &CyMediaDisGrayTest::onUpHisRange);
+    connect(this, &CyMediaDisGrayTest::upProfileConfig, this, &CyMediaDisGrayTest::onUpProfileConfig);
 }
 
 CyMediaDisGrayTest::~CyMediaDisGrayTest() {
@@ -271,6 +279,30 @@ bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, Cy
         d->mIsGray = tIsMono;
         d->mIsPos = currentItemIsPos();
         emit uphisVisible();
+    }
+
+    // 线段 ROI：按坐标出剖面（竖直→行号、水平→列号、斜线→沿线距离），不走掩码/直方图
+    {
+        CyMediaRoiSnapshot roiSnapshot;
+        {
+            QMutexLocker lock(&d->roiMutex);
+            roiSnapshot = d->roi;
+        }
+        const bool isLine = (roiSnapshot.type == CyDisDrawItem::ItemType::Line
+            && !roiSnapshot.preview && !roiSnapshot.path.isEmpty());
+
+        if (isLine) {
+            return updateLineProfile(info, data, formatOpe);
+        }
+
+        // 退出剖面：恢复直方图视图（只在状态变化时投递一次）
+        if (d->mProfileKeyActive) {
+            d->mProfileKeyActive = false;
+            d->mProfileKeyAxis = -1;
+            d->mProfileKeyBase = 0;
+            emit upProfileConfig(0, 0, 0, 0, false);
+        }
+        d->mSeriesBase = 0;
     }
 
     //清空点统计（点模式的曲线按有效样本重建，这里只需要清空历史序列）
@@ -615,8 +647,8 @@ void CyMediaDisGrayTest::publishSeries(int channel) {
     if (channel < hisI_Gray || channel > hisI_B) return;
 
     const std::vector<double>& data = d->mHistogramData[channel];
-    //size 为 0 时表示清空，控件内部同样走排队通道
-    d->mHisView->setSeriesData(channel, data.data(), int(data.size()));
+    //size 为 0 时表示清空，控件内部同样走排队通道；剖面模式下 X 起点是行号/列号
+    d->mHisView->setSeriesData(channel, data.data(), int(data.size()), d->mSeriesBase);
 }
 
 CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe) {
@@ -1020,8 +1052,8 @@ void CyMediaDisGrayTest::setThemeColor(QColor color) {
 }
 
 void CyMediaDisGrayTest::onUphisVisible() {
-    //折线图 / 柱形图由统一控件切换风格；点模式固定使用折线，且按样本点连线而非阶梯线
-    if (d->mIsPos) {
+    //折线图 / 柱形图由统一控件切换风格；点模式与线段剖面固定使用折线，且按样本点连线而非阶梯线
+    if (d->mIsPos || d->mProfileActive) {
         d->mHisView->setDisplayStyle(CyHistogramView::Style_Line);
         d->mHisView->setStepLine(false);
     }
@@ -1121,6 +1153,160 @@ void CyMediaDisGrayTest::syncAxisControls() {
         QSignalBlocker blocker(d->mAutoYBox);
         d->mAutoYBox->setChecked(d->mHisView->autoY());
     }
+}
+
+bool CyMediaDisGrayTest::updateLineProfile(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe) {
+    CyMediaRoiSnapshot roi;
+    {
+        QMutexLocker lock(&d->roiMutex);
+        roi = d->roi;
+    }
+    const QPolygonF poly = roi.path.toSubpathPolygons().value(0);
+    if (poly.size() < 2) return false;
+
+    QPointF p1 = poly.first();
+    QPointF p2 = poly.last();
+
+    int axisKind = 0;
+    const double dx = p2.x() - p1.x();
+    const double dy = p2.y() - p1.y();
+    if (qAbs(dx) <= 1.0) axisKind = 1;        // 竖直（容差 1px）
+    else if (qAbs(dy) <= 1.0) axisKind = 2;   // 水平（容差 1px）
+
+    // 顺序规范化：竖直按 y 升序、水平按 x 升序、斜线按 (y,x) 字典序。
+    // 不规范化的话，同一根线从右往左/从下往上画，曲线方向会反过来。
+    bool swap = false;
+    if (axisKind == 1) {
+        swap = (p2.y() < p1.y());
+    }
+    else if (axisKind == 2) {
+        swap = (p2.x() < p1.x());
+    }
+    else {
+        swap = (p2.y() < p1.y())
+            || (qFuzzyCompare(1.0 + p2.y(), 1.0 + p1.y()) && p2.x() < p1.x());
+    }
+    if (swap) std::swap(p1, p2);
+
+    const double spanX = p2.x() - p1.x();
+    const double spanY = p2.y() - p1.y();
+    const int count = int(std::lround(std::max(qAbs(spanX), qAbs(spanY)))) + 1;
+    if (count < 2) return false;
+
+    const int channels = d->mIsGray ? 1 : 3;
+    std::vector<double> samples[3];
+    for (int c = 0; c < channels; ++c) samples[c].resize(size_t(count));
+
+    for (int i = 0; i < count; ++i) {
+        const double t = double(i) / double(count - 1);
+        int x = qRound(p1.x() + spanX * t);
+        int y = qRound(p1.y() + spanY * t);
+        x = qBound(0, x, int(info.width) - 1);
+        y = qBound(0, y, int(info.height) - 1);
+
+        double r = 0.0, g = 0.0, b = 0.0;
+        CyMediaCalc::calcCoordinateColor(info, data, x, y, &r, &g, &b, formatOpe);
+        if (channels == 1) {
+            samples[0][size_t(i)] = r;
+        }
+        else {
+            samples[0][size_t(i)] = r;
+            samples[1][size_t(i)] = g;
+            samples[2][size_t(i)] = b;
+        }
+    }
+
+    // X 轴起点：竖直=起始行号、水平=起始列号、斜线=0（沿线距离）
+    int base = 0;
+    if (axisKind == 1) base = qRound(qMin(p1.y(), p2.y()));
+    else if (axisKind == 2) base = qRound(qMin(p1.x(), p2.x()));
+
+    d->mSeriesBase = base;
+    d->mHistogramData[hisI_Gray] = samples[0];
+    if (channels == 3) {
+        d->mHistogramData[hisI_R] = samples[0];
+        d->mHistogramData[hisI_G] = samples[1];
+        d->mHistogramData[hisI_B] = samples[2];
+    }
+    else {
+        d->mHistogramData[hisI_R].clear();
+        d->mHistogramData[hisI_G].clear();
+        d->mHistogramData[hisI_B].clear();
+    }
+
+    const double bitMax = bitMaxValue(info.bit);
+    const int bitMaxI = int(bitMax);
+
+    // 视图配置只能在 GUI 线程做：轴/起点变化时投递一次
+    if (!d->mProfileKeyActive
+        || d->mProfileKeyAxis != axisKind
+        || d->mProfileKeyBase != base) {
+        d->mProfileKeyActive = true;
+        d->mProfileKeyAxis = axisKind;
+        d->mProfileKeyBase = base;
+        emit upProfileConfig(axisKind, base, count, bitMaxI, true);
+    }
+
+    // 统计量复用点模式的样本统计，保证“线上测量”与“点测量”口径一致
+    if (channels == 1) {
+        const PosStatistics st = calcPosStatistics(samples[0], bitMax);
+        d->mHisTestData.ave = st.ave;
+        d->mHisTestData.max = st.max;
+        d->mHisTestData.min = st.min;
+        d->mHisTestData.std = st.std;
+        d->mHisTestData.Uniformity = st.uniformity;
+        d->mHisTestData.currentGray = static_cast<int32_t>(std::lround(samples[0].back()));
+    }
+    else {
+        for (int c = 0; c < 3; ++c) {
+            const PosStatistics st = calcPosStatistics(samples[c], bitMax);
+            d->mRGBTestData.ave[c] = st.ave;
+            d->mRGBTestData.max[c] = st.max;
+            d->mRGBTestData.min[c] = st.min;
+            d->mRGBTestData.std[c] = st.std;
+            d->mRGBTestData.Uniformity[c] = st.uniformity;
+            d->mRGBTestData.currentGray[c] = static_cast<int32_t>(std::lround(samples[c].back()));
+        }
+    }
+
+    for (int i = hisI_Gray; i <= hisI_B; ++i) {
+        publishSeries(i);
+    }
+    emit upHisRange(base, base + count - 1, bitMaxI);
+    emit upTestData();
+    return true;
+}
+
+void CyMediaDisGrayTest::onUpProfileConfig(int axisKind, int base, int count, int bitMax, bool active) {
+    Q_UNUSED(base);
+    Q_UNUSED(count);
+    if (!d->mHisView) return;
+
+    d->mProfileActive = active;
+
+    if (!active) {
+        d->mHisView->setPlotKind(CyHistogramView::Plot_Histogram);
+        d->mHisView->setXAdjustable(true);
+        d->mHisView->setLevelFormat(0);
+        d->mHisView->setLevelUnit(QString());
+        d->mHisView->setAxisTitles(QString(), QString());
+        d->mHisView->setDownsample(CyHistogramView::Down_PeakHold);
+        onUphisVisible();
+        return;
+    }
+
+    d->mHisView->setPlotKind(CyHistogramView::Plot_Profile);
+    d->mHisView->setXAdjustable(false);
+    d->mHisView->setLevelFormat(1);
+    d->mHisView->setLevelUnit(axisKind == 0 ? QString() : QStringLiteral("px"));
+    d->mHisView->setAxisTitles(
+        axisKind == 1 ? tr("Row") : axisKind == 2 ? tr("Column") : tr("Distance"),
+        tr("Gray"));
+    d->mHisView->setDownsample(CyHistogramView::Down_MinMax);
+    if (bitMax > 0) {
+        d->mHisView->setYMaxRange(double(bitMax) * 4.0);
+    }
+    onUphisVisible();
 }
 
 bool CyMediaDisGrayTest::currentItemIsPos() {
