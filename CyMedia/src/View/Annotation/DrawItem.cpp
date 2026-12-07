@@ -21,9 +21,23 @@ namespace CyDisDrawItem {
     bool pathToMask(const QPainterPath& scenePath, const QSize& imageSize, std::vector<uint8_t>& outMask) {
         const int width = imageSize.width();
         const int height = imageSize.height();
+        if (width <= 0 || height <= 0 || scenePath.isEmpty()) {
+            return false;
+        }
+        // 整块清零后交给栅格化；需要缓存的调用方请直接用 rasterizePathMask 并自行增量清零。
+        outMask.assign(static_cast<size_t>(width) * static_cast<size_t>(height), 0);
+        return rasterizePathMask(scenePath, imageSize, outMask);
+    }
+
+    bool rasterizePathMask(const QPainterPath& scenePath, const QSize& imageSize, std::vector<uint8_t>& outMask) {
+        const int width = imageSize.width();
+        const int height = imageSize.height();
         const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
 
         if (width <= 0 || height <= 0 || scenePath.isEmpty()) {
+            return false;
+        }
+        if (outMask.size() != pixelCount) {
             return false;
         }
 
@@ -47,7 +61,6 @@ namespace CyDisDrawItem {
             return false;
         }
 
-        outMask.assign(pixelCount, 0);
         QImage maskImg(
             reinterpret_cast<uchar*>(outMask.data()), // 外部数据指针
             width,

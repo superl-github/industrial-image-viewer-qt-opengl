@@ -35,5 +35,12 @@ namespace CyDisDrawItem {
     QImage CYMEDIA_LIB pathToMask(const QPainterPath& scenePath, const QSize& imageSize);
     bool CYMEDIA_LIB pathToMask(const QPainterPath& scenePath, const QSize& imageSize, std::vector<uint8_t>& outMask);
 
+    /**
+     * @brief 只做栅格化，不重新分配/清零缓冲（供上层缓存掩码时增量刷新）。
+     * @param outMask 必须是 imageSize 大小、调用方已按要求清零的缓冲。
+     * @return 路径闭合且栅格化成功返回 true；未闭合/空路径返回 false。
+     */
+    bool CYMEDIA_LIB rasterizePathMask(const QPainterPath& scenePath, const QSize& imageSize, std::vector<uint8_t>& outMask);
+
     QPixmap CYMEDIA_LIB drawItemIcon(ItemType type, int size = 24, QColor color = Qt::black);
 };

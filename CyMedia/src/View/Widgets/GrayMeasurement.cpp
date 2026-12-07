@@ -20,6 +20,7 @@
 #include <QTimer>
 
 #include <cmath>
+#include <cstring>
 
 namespace {
     // 1<<31 用 int 表示是未定义行为；这里统一用 double 计算位深范围。
@@ -29,6 +30,20 @@ namespace {
 
     inline double bitMaxValue(int bit) {
         return bitRangeValue(bit) - 1.0;
+    }
+
+    /// 只把矩形范围内的掩码清零（整幅 memset 的代价在 4K/20MP 上太贵）。
+    inline void clearMaskRect(std::vector<uint8_t>& mask, int width, const QRect& rect) {
+        if (mask.empty() || width <= 0 || rect.isEmpty()) return;
+        const int y0 = qMax(0, rect.top());
+        const int y1 = rect.bottom();
+        const int x0 = qMax(0, rect.left());
+        const int x1 = qMin(width - 1, rect.right());
+        if (x0 > x1) return;
+        const int rows = int(mask.size() / size_t(width));
+        for (int y = y0; y <= qMin(y1, rows - 1); ++y) {
+            std::memset(mask.data() + size_t(y) * size_t(width) + size_t(x0), 0, size_t(x1 - x0 + 1));
+        }
     }
 
     // 点模式的统计量：对已采样的历史序列求值。
@@ -127,6 +142,11 @@ public:
     std::vector<uint8_t> mClacMask;
     bool mMaskHaveData = false;
     bool mMaskIsfullzero = false;
+    // 掩码缓存：几何版本/图像尺寸/包围盒都没变就直接复用，不再整幅重建
+    QSize mMaskImageSize;
+    quint64 mMaskRevision = 0;
+    QRect mMaskBounds;
+    bool mMaskReady = false;
 
     oneChannelTestInfo mHisTestData;
     threeChannelTestInfo mRGBTestData;
@@ -1326,11 +1346,50 @@ void CyMediaDisGrayTest::upMask(QSize imgSize) {
     if (roi.preview ||
         roi.type == CyDisDrawItem::ItemType::Invalid ||
         roi.type == CyDisDrawItem::ItemType::Point ||
-        roi.path.isEmpty()) {
+        roi.path.isEmpty() ||
+        imgSize.width() <= 0 || imgSize.height() <= 0) {
         d->mMaskHaveData = false;
+        d->mMaskReady = false;
         return;
     }
 
-    d->mMaskIsfullzero = !CyDisDrawItem::pathToMask(roi.path, imgSize, d->mClacMask);
+    const int w = imgSize.width();
+    const int h = imgSize.height();
+    const QRect imageRect(0, 0, w, h);
+    // 包围盒向外放 2px：路径几何之外还有 1px 画笔描边。
+    const QRect bounds = roi.path.boundingRect().toAlignedRect().adjusted(-2, -2, 2, 2) & imageRect;
+
+    // 缓存命中：几何版本、图像尺寸、包围盒都没变 → 直接复用，不重建
+    if (d->mMaskReady
+        && d->mMaskImageSize == imgSize
+        && d->mMaskRevision == roi.revision
+        && d->mMaskBounds == bounds) {
+        d->mMaskHaveData = true;
+        return;
+    }
+
+    const size_t pixelCount = size_t(w) * size_t(h);
+    if (d->mClacMask.size() != pixelCount) {
+        d->mClacMask.assign(pixelCount, 0);
+        d->mMaskBounds = QRect();
+        d->mMaskReady = false;
+    }
+
+    if (bounds.isEmpty()) {
+        d->mMaskHaveData = false;
+        d->mMaskReady = false;
+        return;
+    }
+
+    // 只清"旧包围盒 ∪ 新包围盒"：几何变化时旧像素必须清掉，否则会残留在新掩码里。
+    clearMaskRect(d->mClacMask, w, d->mMaskBounds);
+    clearMaskRect(d->mClacMask, w, bounds);
+
+    d->mMaskIsfullzero = !CyDisDrawItem::rasterizePathMask(roi.path, imgSize, d->mClacMask);
     d->mMaskHaveData = true;
+
+    d->mMaskImageSize = imgSize;
+    d->mMaskRevision = roi.revision;
+    d->mMaskBounds = bounds;
+    d->mMaskReady = true;
 }
