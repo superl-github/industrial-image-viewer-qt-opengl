@@ -1129,8 +1129,18 @@ void CyMediaDisViewBckDraw::clearGL() {
         delete pEBO; pEBO = nullptr;
         for (int i = 0; i < 2; i++) {
             if (m_textureInfo[i].glTexture) { delete m_textureInfo[i].glTexture; m_textureInfo[i].glTexture = nullptr; }
-            //if (m_textureInfo[i].glTextureU) { m_textureInfo[i].glTextureU->destroy(); delete m_textureInfo[i].glTextureU; m_textureInfo[i].glTextureU = nullptr; }
-            //if (m_textureInfo[i].glTextureV) { m_textureInfo[i].glTextureV->destroy(); delete m_textureInfo[i].glTextureV; m_textureInfo[i].glTextureV = nullptr; }
+            // U/V 平面纹理（YUV 平面/半平面格式）此前没有释放：每次清理视图都泄漏两张纹理。
+            // 当前上下文在上面已经 makeCurrent，可以安全 destroy。
+            if (m_textureInfo[i].glTextureU) {
+                m_textureInfo[i].glTextureU->destroy();
+                delete m_textureInfo[i].glTextureU;
+                m_textureInfo[i].glTextureU = nullptr;
+            }
+            if (m_textureInfo[i].glTextureV) {
+                m_textureInfo[i].glTextureV->destroy();
+                delete m_textureInfo[i].glTextureV;
+                m_textureInfo[i].glTextureV = nullptr;
+            }
         }
         delete pTexture_ColorMap; pTexture_ColorMap = nullptr;
         m_ctx_main->doneCurrent();
