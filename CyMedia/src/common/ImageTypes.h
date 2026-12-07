@@ -14,6 +14,15 @@
 #include <stdint.h>
 
 namespace CyMedia {
+    /**
+     * @brief ROI 的一条扫描线区间（半开区间 `[x0, x1)`，y 为行号）。
+     * @details 灰度统计用它替代"整幅掩码逐像素查表"：只遍历 ROI 真正覆盖的像素。
+     */
+    struct RoiSpan {
+        int y = 0;
+        int x0 = 0;
+        int x1 = 0;
+    };
     //==================== 色彩空间转换常量 ====================
     constexpr float THRESHOLD_SRGB = 0.04045f;    ///< sRGB → 线性 RGB 阈值
     constexpr float THRESHOLD_LINEAR = 0.0031308f; ///< 线性 RGB → sRGB 阈值

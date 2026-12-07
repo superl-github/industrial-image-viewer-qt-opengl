@@ -140,6 +140,7 @@ public:
     bool mProfileKeyActive = false;
 
     std::vector<uint8_t> mClacMask;
+    std::vector<CyMedia::RoiSpan> mMaskSpans;   ///< 由掩码生成的扫描线区间（D3）
     bool mMaskHaveData = false;
     bool mMaskIsfullzero = false;
     // 掩码缓存：几何版本/图像尺寸/包围盒都没变就直接复用，不再整幅重建
@@ -715,7 +716,8 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::I
             if (info.isBayer()) {
                 CyMediaCalc::computeGrayHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
                     d->mHistogramData[hisI_Gray],
-                    &d->mHisTestData.max, &d->mHisTestData.min, &d->mHisTestData.ave);
+                    &d->mHisTestData.max, &d->mHisTestData.min, &d->mHisTestData.ave,
+                    d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
             }
             else if (info.isYUV()) {
                 CyMediaCalc::computerYUVHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
@@ -728,7 +730,8 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::I
             else {
                 CyMediaCalc::computeGrayHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
                     d->mHistogramData[hisI_Gray],
-                    &d->mHisTestData.max, &d->mHisTestData.min, &d->mHisTestData.ave);
+                    &d->mHisTestData.max, &d->mHisTestData.min, &d->mHisTestData.ave,
+                    d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
             }
         }
         //更新数据
@@ -1350,6 +1353,7 @@ void CyMediaDisGrayTest::upMask(QSize imgSize) {
         imgSize.width() <= 0 || imgSize.height() <= 0) {
         d->mMaskHaveData = false;
         d->mMaskReady = false;
+        d->mMaskSpans.clear();
         return;
     }
 
@@ -1378,6 +1382,7 @@ void CyMediaDisGrayTest::upMask(QSize imgSize) {
     if (bounds.isEmpty()) {
         d->mMaskHaveData = false;
         d->mMaskReady = false;
+        d->mMaskSpans.clear();
         return;
     }
 
@@ -1387,6 +1392,24 @@ void CyMediaDisGrayTest::upMask(QSize imgSize) {
 
     d->mMaskIsfullzero = !CyDisDrawItem::rasterizePathMask(roi.path, imgSize, d->mClacMask);
     d->mMaskHaveData = true;
+
+    // 由掩码生成扫描线区间：统计时只遍历这些 [x0,x1)，不再逐像素查表（D3）
+    d->mMaskSpans.clear();
+    if (!d->mMaskIsfullzero) {
+        const int bx0 = bounds.left();
+        const int bx1 = bounds.right();
+        for (int y = bounds.top(); y <= bounds.bottom(); ++y) {
+            const uint8_t* row = d->mClacMask.data() + size_t(y) * size_t(w);
+            int x = bx0;
+            while (x <= bx1) {
+                while (x <= bx1 && row[x] == 0) ++x;
+                if (x > bx1) break;
+                const int start = x;
+                while (x <= bx1 && row[x] != 0) ++x;
+                d->mMaskSpans.push_back(CyMedia::RoiSpan{ y, start, x });
+            }
+        }
+    }
 
     d->mMaskImageSize = imgSize;
     d->mMaskRevision = roi.revision;

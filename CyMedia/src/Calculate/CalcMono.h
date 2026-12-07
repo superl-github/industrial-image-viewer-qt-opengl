@@ -13,9 +13,12 @@ namespace CyMediaCalc_Mono {
     int32_t calcCoordinateColor_Mono12P_GVSP(const uint8_t* data, size_t idx);
 
     //计算直方图
+    // spans 非空时走"扫描线"快速路径：只遍历 ROI 内的像素，不做掩码查询（D3），
+    // 局部直方图用 uint32 降低每帧分配/带宽（D5）。
     bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* calcMask, bool useMask,
         std::vector<double>& histogram,
-        double* maxPixel, double* minPixel, double* avePixel);
+        double* maxPixel, double* minPixel, double* avePixel,
+        const std::vector<RoiSpan>* spans = nullptr);
 
     void computerUniformity(const std::vector<double>& histogram, const double& ave, double& maxBitColor, double* std, double* uniformity, int* hisXRangeMax);
 

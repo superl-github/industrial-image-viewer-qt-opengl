@@ -146,7 +146,8 @@ double determineYAxisMax(std::vector<double>& his, int max_clipped_bins /*= 5*/,
 }
 
 bool computeGrayHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& histogramVec,
-    double* maxPixel, double* minPixel, double* avePixel) {
+    double* maxPixel, double* minPixel, double* avePixel,
+    const std::vector<RoiSpan>* spans) {
     // 单色，或 Bayer 在“跳过马赛克”模式下按原始单通道统计（数据布局与 MONO 一致）。
     if (false == imageinfo.isMono() && false == imageinfo.isBayer())
         return false;
@@ -156,11 +157,11 @@ bool computeGrayHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<
         ImageShowInfo monoView = imageinfo;
         monoView.format = MONO;
         return CyMediaCalc_Mono::computeHistogram(monoView, pData, calcMask, useMask, histogramVec,
-            maxPixel, minPixel, avePixel);
+            maxPixel, minPixel, avePixel, spans);
     }
 
     return CyMediaCalc_Mono::computeHistogram(imageinfo, pData, calcMask, useMask, histogramVec,
-        maxPixel, minPixel, avePixel);
+        maxPixel, minPixel, avePixel, spans);
 }
 
 bool computeRGBHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel) {

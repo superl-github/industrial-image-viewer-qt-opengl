@@ -59,7 +59,8 @@ int32_t calcCoordinateColor_Mono12P_GVSP(const uint8_t* data, size_t idx) {
 }
 
 bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, std::vector<double>& histogram,
-    double* maxPixel, double* minPixel, double* avePixel) {
+    double* maxPixel, double* minPixel, double* avePixel,
+    const std::vector<RoiSpan>* spans) {
     if (info.special_pixel != PIXEL_VALUE_INT) {
         return false;
     }
@@ -100,6 +101,78 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
     size_t numBins = maxVal + 1;
     // 注意：并行分支会在合并前自己 assign 一次，这里不再预先清零（16bit 时能省一次 512KB memset）；
     // 串行分支在 #else 里自行清零。
+
+    // 【D3/D5】扫描线快速路径：只遍历 ROI 覆盖的像素、不做掩码查询；
+    // 线程局部直方图用 uint32（16bit 时每线程 256KB，比 size_t 少一半带宽）。
+    if (spans && !spans->empty()) {
+        uint64_t validCount = 0;
+        double sum = 0.0;
+        uint32_t vMax = 0, vMin = maxVal;
+
+        histogram.assign(numBins, 0.0);
+#ifdef _MSC_VER
+        concurrency::combinable<std::vector<uint32_t>> spanHist(
+            [&] { return std::vector<uint32_t>(numBins, 0u); });
+        concurrency::combinable<uint64_t> spanCount([] { return uint64_t(0); });
+        concurrency::combinable<double>   spanSum([] { return 0.0; });
+        concurrency::combinable<uint32_t> spanMax([] { return uint32_t(0); });
+        concurrency::combinable<uint32_t> spanMin([maxVal] { return maxVal; });
+
+        concurrency::parallel_for(size_t(0), spans->size(), [&](size_t si) {
+            const RoiSpan& s = (*spans)[si];
+            auto& hist = spanHist.local();
+            uint64_t& cnt = spanCount.local();
+            double& lsum = spanSum.local();
+            uint32_t& lmax = spanMax.local();
+            uint32_t& lmin = spanMin.local();
+
+            const int x0 = std::max(0, s.x0);
+            const int x1 = std::min(s.x1, int(info.width));
+            const size_t rowBase = size_t(s.y) * size_t(info.width);
+            for (int x = x0; x < x1; ++x) {
+                uint32_t gray = getMonoPixelValue(info, data, rowBase + size_t(x));
+                if (gray > maxVal) gray = maxVal;
+                ++hist[gray];
+                ++cnt;
+                lsum += gray;
+                if (lmax < gray) lmax = gray;
+                if (lmin > gray) lmin = gray;
+            }
+            });
+
+        spanHist.combine_each([&](const std::vector<uint32_t>& h) {
+            for (size_t i = 0; i < numBins; ++i) histogram[i] += static_cast<double>(h[i]);
+            });
+        spanCount.combine_each([&](uint64_t c) { validCount += c; });
+        spanSum.combine_each([&](double v) { sum += v; });
+        spanMax.combine_each([&](uint32_t v) { if (v > vMax) vMax = v; });
+        spanMin.combine_each([&](uint32_t v) { if (v < vMin) vMin = v; });
+#else
+        for (const RoiSpan& s : *spans) {
+            const int x0 = std::max(0, s.x0);
+            const int x1 = std::min(s.x1, int(info.width));
+            const size_t rowBase = size_t(s.y) * size_t(info.width);
+            for (int x = x0; x < x1; ++x) {
+                uint32_t gray = getMonoPixelValue(info, data, rowBase + size_t(x));
+                if (gray > maxVal) gray = maxVal;
+                ++histogram[gray];
+                ++validCount;
+                sum += gray;
+                if (vMax < gray) vMax = gray;
+                if (vMin > gray) vMin = gray;
+            }
+        }
+#endif
+        if (validCount == 0) {
+            vMax = 0;
+            vMin = 0;
+            sum = 0.0;
+        }
+        if (avePixel) *avePixel = validCount ? sum / static_cast<double>(validCount) : 0.0;
+        if (maxPixel) *maxPixel = static_cast<double>(vMax);
+        if (minPixel) *minPixel = static_cast<double>(vMin);
+        return true;
+    }
 
     // 获取硬件并发线程数，用于分块
     unsigned int nThreads = std::thread::hardware_concurrency();

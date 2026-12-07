@@ -48,7 +48,8 @@ namespace CyMediaCalc {
     bool CYMEDIA_LIB computeGrayHistogram(
         uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask,
         std::vector<double>& histogramVec,
-        double* maxPixel, double* minPixel, double* avePixel);
+        double* maxPixel, double* minPixel, double* avePixel,
+        const std::vector<CyMedia::RoiSpan>* spans = nullptr);
 
     /**
      * @brief 计算 RGB 图像的三通道直方图及统计信息。
