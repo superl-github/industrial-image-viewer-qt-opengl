@@ -201,6 +201,36 @@ public:
     /// 当前渲染方向。
     Orientation orientation() const;
 
+    //==================== 绘图语义 ====================
+    /// 直方图（Y 轴是计数）还是剖面（Y 轴是样本值，X 轴通常是坐标）。
+    enum PlotKind {
+        Plot_Histogram = 0,
+        Plot_Profile = 1,
+    };
+    /// 缩小时每个屏幕列（竖向时每行）的降采样策略。
+    enum Downsample {
+        Down_PeakHold = 0, ///< 只取峰值：直方图语义正确，剖面会把噪声尖峰放大
+        Down_MinMax = 1,   ///< 同时保留最小/最大值，剖面缩小后不丢谷值
+    };
+
+    void setPlotKind(PlotKind kind);
+    PlotKind plotKind() const;
+
+    void setDownsample(Downsample mode);
+    Downsample downsample() const;
+
+    /**
+     * @brief 数值轴（"灰度轴"）的刻度格式。
+     * @param format 0=自动（K/M 缩写）1=纯整数 2=定点小数
+     * @details 剖面的 X 轴是行列坐标，必须显示原值，不能出现 "4K"。
+     */
+    void setLevelFormat(int format);
+    int levelFormat() const;
+
+    /// 数值轴单位（如 "px"），追加在刻度数字后。
+    void setLevelUnit(const QString& unit);
+    QString levelUnit() const;
+
     //==================== 坐标轴 / 格子 ====================
     void setCellPixelSize(const QSize& size);
     QSize cellPixelSize() const;
@@ -281,6 +311,13 @@ signals:
     /// 自动模式被用户操作改变。
     void autoYChanged(bool on);
     void autoXChanged(bool on);
+    /**
+     * @brief 鼠标在绘图区移动时的读数（随 `readoutVisible` 生效）。
+     * @param level 数值轴上的位置（灰度级或坐标）
+     * @param value 第一个可见通道在 level 处的值
+     * @param channel 该通道索引；没有可见通道时为 -1
+     */
+    void readoutHovered(double level, double value, int channel);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -347,6 +384,8 @@ private:
 
     static QString formatNumber(double value);
     static QString formatCount(double value);
+    /// 数值轴刻度：按 levelFormat/levelUnit 格式化（剖面的坐标不能用 K/M 缩写）。
+    QString formatLevel(double value) const;
     static int niceCellStep(double raw);
 
 private:

@@ -62,6 +62,10 @@ struct CyHistogramView::PrivateData {
 
     //外观
     Orientation orientation = Horizontal;
+    PlotKind plotKind = Plot_Histogram;
+    Downsample downsample = Down_PeakHold;
+    int levelFormat = 0;          ///< 0=自动 1=纯整数 2=定点小数
+    QString levelUnit;            ///< 数值轴单位（"px" 等）
     DisplayStyle style = Style_Area;
     int areaAlpha = -1;
     bool readoutVisible = true;
@@ -441,6 +445,57 @@ CyHistogramView::Orientation CyHistogramView::orientation() const {
     return d->orientation;
 }
 
+//========================================================================================
+// 绘图语义（直方图 / 剖面）
+//========================================================================================
+void CyHistogramView::setPlotKind(PlotKind kind) {
+    if (d->plotKind == kind) return;
+    d->plotKind = kind;
+
+    // 剖面的 X 轴是坐标，不是灰度区间：选区语义（拉伸区间）在这里没有意义，
+    // 留着会让坐标被当成灰度级写回拉伸参数（现场表现是图像突然全黑/全白）。
+    if (kind == Plot_Profile) {
+        d->selEnabled = false;
+        d->dragMode = PrivateData::DragNone;
+        setCursor(Qt::ArrowCursor);
+    }
+    update();
+}
+
+CyHistogramView::PlotKind CyHistogramView::plotKind() const {
+    return d->plotKind;
+}
+
+void CyHistogramView::setDownsample(Downsample mode) {
+    if (d->downsample == mode) return;
+    d->downsample = mode;
+    update();
+}
+
+CyHistogramView::Downsample CyHistogramView::downsample() const {
+    return d->downsample;
+}
+
+void CyHistogramView::setLevelFormat(int format) {
+    if (d->levelFormat == format) return;
+    d->levelFormat = format;
+    update();
+}
+
+int CyHistogramView::levelFormat() const {
+    return d->levelFormat;
+}
+
+void CyHistogramView::setLevelUnit(const QString& unit) {
+    if (d->levelUnit == unit) return;
+    d->levelUnit = unit;
+    update();
+}
+
+QString CyHistogramView::levelUnit() const {
+    return d->levelUnit;
+}
+
 int CyHistogramView::levelCellPixels() const {
     //灰度轴（数值轴）：横向占宽度，竖向占高度
     const int px = (d->orientation == Vertical) ? d->cellSize.height() : d->cellSize.width();
@@ -702,6 +757,8 @@ void CyHistogramView::resetView() {
 // 选区
 //========================================================================================
 void CyHistogramView::setSelectionEnabled(bool enabled) {
+    // 剖面模式下选区没有语义（X 轴是坐标），强制关闭
+    if (d->plotKind == Plot_Profile) enabled = false;
     if (d->selEnabled == enabled) return;
     d->selEnabled = enabled;
     if (!enabled) {
@@ -716,6 +773,7 @@ bool CyHistogramView::isSelectionEnabled() const {
 }
 
 void CyHistogramView::setSelection(double start, double end) {
+    if (d->plotKind == Plot_Profile) return;
     if (end < start) std::swap(start, end);
     const double lo = double(d->xMinRange);
     const double hi = double(d->xMaxRange);
@@ -739,6 +797,7 @@ QPointF CyHistogramView::selection() const {
 }
 
 void CyHistogramView::setSelectionMinWidth(double width) {
+    if (d->plotKind == Plot_Profile) return;
     d->selMinWidth = qMax(1.0, width);
 }
 
@@ -780,8 +839,12 @@ double CyHistogramView::seriesValueAt(int channel, double x) const {
     const PrivateData::Series& s = d->series[channel];
     if (s.front.empty() || s.step <= 0)
         return 0.0;
-    const double idx = (x - double(s.base)) / double(s.step);
-    const int i = int(std::llround(idx));
+    // 先夹到有效区间再取整：原来落在最后一桶右半格时 llround 越界返回 0，
+    // 读数在边界上会突然从真实值跳成 0。
+    const double lo = double(s.base);
+    const double hi = lo + double(int(s.front.size()) - 1) * double(s.step);
+    const double clamped = qBound(lo, x, hi);
+    const int i = int(std::llround((clamped - lo) / double(s.step)));
     if (i < 0 || i >= int(s.front.size()))
         return 0.0;
     return s.front[size_t(i)];
@@ -822,7 +885,7 @@ QSize CyHistogramView::minimumSizeHint() const {
 }
 
 int CyHistogramView::hitTestSelection(const QPoint& pos) const {
-    if (!d->selEnabled || !d->plot.contains(pos))
+    if (!d->selEnabled || d->plotKind == Plot_Profile || !d->plot.contains(pos))
         return 0;
 
     const double start = pixelOfValueX(d->selStart);
@@ -866,6 +929,17 @@ void CyHistogramView::mouseMoveEvent(QMouseEvent* event) {
     d->mouseInside = d->plot.contains(event->pos());
     if (d->mouseInside) {
         d->readoutX = xValueAt(int(levelCoordOf(event->pos())));
+        if (d->readoutVisible) {
+            int channel = -1;
+            for (int ch = 0; ch < Ch_Count; ++ch) {
+                if (d->series[ch].visible && !d->series[ch].front.empty()) {
+                    channel = ch;
+                    break;
+                }
+            }
+            emit readoutHovered(d->readoutX,
+                channel >= 0 ? seriesValueAt(channel, d->readoutX) : 0.0, channel);
+        }
     }
 
     switch (d->dragMode) {
@@ -1033,7 +1107,7 @@ double CyHistogramView::visibleSpanX() const {
     //竖向 + 固定 X 轴（灰度拉伸面板）时，灰度轴必须精确铺满 [xMinRange, xMaxRange]。
     //否则"好看的格子刻度"会把量程向上取整（例如 16bit 的 65535 被拉到 75000），
     //选区上沿就永远到不了绘图区顶部，和右侧灰度映射条的把手对不齐。
-    if (d->orientation == Vertical && !d->xAdjustable) {
+    if (!d->xAdjustable) {
         return double(qMax(1, d->xMaxRange - d->xMinRange));
     }
 
@@ -1069,7 +1143,7 @@ void CyHistogramView::clampX() {
     d->xPerCell = qBound(1, d->xPerCell, maxXPerCell());
 
     //竖向固定 X 轴的精确铺满模式：起点恒等于 xMinRange，保证像素↔灰度值线性对应。
-    if (d->orientation == Vertical && !d->xAdjustable) {
+    if (!d->xAdjustable) {
         d->xOrigin = double(d->xMinRange);
         return;
     }
@@ -1165,6 +1239,28 @@ QString CyHistogramView::formatCount(double value) {
     return QString::number(std::llround(value));
 }
 
+QString CyHistogramView::formatLevel(double value) const {
+    if (!std::isfinite(value))
+        return QStringLiteral("-");
+
+    // 剖面的 X 轴是行列坐标：4096 必须显示 "4096"，不能显示 "4K"。
+    QString text;
+    if (d->levelFormat == 1 || d->plotKind == Plot_Profile) {
+        text = QString::number(std::llround(value));
+    }
+    else if (d->levelFormat == 2) {
+        text = QString::number(value, 'f', 1);
+    }
+    else {
+        text = formatNumber(value);
+    }
+    if (!d->levelUnit.isEmpty()) {
+        text += QLatin1Char(' ');
+        text += d->levelUnit;
+    }
+    return text;
+}
+
 int CyHistogramView::niceCellStep(double raw) {
     if (!(raw > 1.0)) return 1;
 
@@ -1253,7 +1349,7 @@ void CyHistogramView::drawGrid(QPainter& painter) {
         const double labelValue = (vertical && !d->xAdjustable)
             ? xValueAt(y)
             : (d->xOrigin + double(i) * double(d->xPerCell));
-        const QString label = formatNumber(labelValue);
+        const QString label = formatLevel(labelValue);
         const int w = fm.horizontalAdvance(label);
         painter.setPen(QPen(textColor, 1));
         if (vertical) {
@@ -1409,36 +1505,69 @@ void CyHistogramView::buildSeriesGeometry(int channel, bool asBars, bool asArea,
             if (end < i) continue;
 
             double peak = 0.0;
+            double vmin = 0.0, vmax = 0.0;
+            bool firstValue = true;
             for (int k = i; k <= end; ++k) {
                 const double v = s.front[size_t(k)];
+                if (firstValue) {
+                    vmin = vmax = v;
+                    firstValue = false;
+                }
+                else {
+                    if (v < vmin) vmin = v;
+                    if (v > vmax) vmax = v;
+                }
                 if (v > peak) peak = v;
             }
             i = end + 1;
 
+            // 峰值保持只适合“计数”语义；剖面缩小时只取峰值会把噪声尖峰放大、谷值丢掉，
+            // 所以剖面改用 MinMax：每个屏幕列保留最大值与最小值，画成竖直包络。
+            const bool minMax = (d->downsample == Down_MinMax);
+            const double hiValue = minMax ? vmax : peak;
+            const double loValue = minMax ? vmin : 0.0;
+            const double loPix = countPix(loValue);
+            const double hiPix = countPix(hiValue);
+
             const double lp = vertical
                 ? (double(d->plot.bottom()) - double(c) - 0.5)
                 : (double(d->plot.left()) + double(c) + 0.5);
-            const double cp = countPix(peak);
             if (asBars) {
-                if (peak > 0.0)
-                    lines.append(vertical ? QLineF(basePix, lp, cp, lp) : QLineF(lp, basePix, lp, cp));
+                if (hiValue > 0.0) {
+                    if (vertical) {
+                        lines.append(QLineF(minMax ? loPix : basePix, lp, hiPix, lp));
+                    }
+                    else {
+                        lines.append(QLineF(lp, minMax ? loPix : basePix, lp, hiPix));
+                    }
+                }
             }
             else if (d->stepLine) {
                 //降采样后每列正好 1px，lp±0.5 本身是整数，floor 只是保证类型与取整一致
                 const double lpS = std::floor(lp - 0.5);
                 const double lpE = std::floor(lp + 0.5);
-                const double cpS = std::round(cp);
                 if (vertical) {
-                    pushTop(lpE, cpS);
-                    pushTop(lpS, cpS);
+                    pushTop(lpE, hiPix);
+                    pushTop(lpS, hiPix);
+                    if (minMax) {
+                        pushTop(lpS, loPix);
+                        pushTop(lpE, loPix);
+                    }
                 }
                 else {
-                    pushTop(lpS, cpS);
-                    pushTop(lpE, cpS);
+                    pushTop(lpS, hiPix);
+                    pushTop(lpE, hiPix);
+                    if (minMax) {
+                        pushTop(lpE, loPix);
+                        pushTop(lpS, loPix);
+                    }
                 }
             }
             else {
-                pushTop(lp, cp);
+                pushTop(lp, hiPix);
+                if (minMax) {
+                    pushTop(lp, loPix);
+                }
             }
         }
     }
