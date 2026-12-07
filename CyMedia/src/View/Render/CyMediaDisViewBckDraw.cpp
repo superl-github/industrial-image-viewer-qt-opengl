@@ -255,16 +255,17 @@ void CyMediaDisViewBckDraw::drawBackground(QPainter* painter, const QRectF& rect
 
     showFpsCount++;
     if (false == m_gl_init) return;
-    // 取得前台纹理
-    int idx = m_texture_front_Index.load();
-    if (m_hasNewData.load()) {
-        // 交换索引：让后台变为前台
-        int oldFront = m_texture_front_Index.load();
-        int newFront = 1 - oldFront;
-        m_texture_front_Index.store(newFront);
-        m_hasNewData.store(false);   // 标志重置，表示此新数据已被处理
-        idx = newFront;
+
+    // 先允许上传线程投递下一次刷新，再取待呈现索引：
+    // 若顺序反过来，"取完索引之后才到达的新帧"可能既被消费掉、又没有新的 update 事件，
+    // 画面会停在上一帧（停流时表现为最后一帧不显示）。
+    m_updatePosted.store(false);
+    const int pending = m_pendingIndex.exchange(-1);
+    if (pending >= 0) {
+        // 只切到"已经写完"的纹理；正在写入的那块由上传线程通过 m_glMutex 与这里互斥
+        m_texture_front_Index.store(pending);
     }
+    const int idx = m_texture_front_Index.load();
     oneTexturePara* pTex = &m_textureInfo[idx];
 
     //开始渲染
@@ -1365,6 +1366,9 @@ bool CyMediaDisViewBckDraw::upBackGround(CyMedia::ImageShowInfo info, uint8_t* d
             "[Render] upBackGround skipped: renderer is not initialized");
         return false;
     }
+    // 与 drawBackground 互斥：从"挑后台纹理"到"写完并发布"这段期间，UI 不能切到这块纹理，
+    // 否则会出现"边写边画"的半新半旧画面（撕裂）。
+    QMutexLocker locker(&m_glMutex);
     if (false == makeOffSurface(ctx)) {
         CyMediaLog::instance().log_printf_Error(
             "[Render] upBackGround failed: cannot make offscreen context current");
@@ -1402,8 +1406,9 @@ bool CyMediaDisViewBckDraw::upBackGround(CyMedia::ImageShowInfo info, uint8_t* d
     //标记当前显示图像状态
     m_haveImage = true;
     m_forceInfoUpdate = false;
-    //交换前后台纹理索引
-    if (!m_hasNewData.exchange(true)) {
+    // 上传完成后再发布"待呈现"索引：UI 只会切到已经写完的纹理。
+    m_pendingIndex.store(backIdx, std::memory_order_release);
+    if (!m_updatePosted.exchange(true)) {
         QMetaObject::invokeMethod(m_view->viewport(), "update", Qt::QueuedConnection);
     }
     texrureFpsCount++;
@@ -1412,7 +1417,9 @@ bool CyMediaDisViewBckDraw::upBackGround(CyMedia::ImageShowInfo info, uint8_t* d
 
 void CyMediaDisViewBckDraw::clearBackGround() {
     m_haveImage = false;
-    m_hasNewData.store(false);
+    // 丢弃尚未呈现的帧，并允许下一次上传重新投递刷新
+    m_pendingIndex.store(-1, std::memory_order_release);
+    m_updatePosted.store(false);
     if (QThread::currentThread() == qApp->thread()) {
         if (m_view->viewport()) m_view->viewport()->update();
     }

@@ -229,7 +229,11 @@ private:
 
     // 状态标记
     std::atomic<bool> m_haveImage = { false };
-    std::atomic<bool> m_hasNewData{ false };
+    // 已上传完成、等待呈现的纹理索引（-1 表示没有待呈现的新帧）。
+    // UI 只在绘制开始时切到这个索引，保证永远不会切到"正在写入"的那块纹理。
+    std::atomic<int> m_pendingIndex{ -1 };
+    // 防止同一帧重复投递 viewport update；UI 每次绘制前清零。
+    std::atomic<bool> m_updatePosted{ false };
     std::atomic<int> m_texture_front_Index{ 0 };// 双缓冲索引
     bool m_gl_init = false;
     int m_vertex_current_w = 1000;
