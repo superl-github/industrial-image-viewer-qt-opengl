@@ -100,9 +100,10 @@ namespace CyDisDrawItem {
         //约束不越界
         QRect sceneRect(p1, p2);
         QRect newRect = constrainToSceneByPos(sceneRect);
+        // 点的包围盒来自位置与固定尺寸，prepare 必须在 setPos/几何更新之前
+        prepareGeometryChange();
         setPos(newRect.topLeft());
         updateHandles();
-        prepareGeometryChange();
         update(); // 触发重绘
 
         if (needSignals) {

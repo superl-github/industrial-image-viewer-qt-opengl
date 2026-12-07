@@ -91,6 +91,8 @@ namespace CyDisDrawItem {
         Q_UNUSED(needSignals);
     }
     void Item_Polygon::setPainterPathInScene(QPainterPath path, bool needSignals /*= true*/) {
+        // 包围盒依赖 m_points，prepare 必须在改动顶点之前
+        prepareGeometryChange();
         // 从路径中加载顶点，用于反序列化
         m_points.clear();
         for (int i = 0; i < path.elementCount(); ++i) {
@@ -108,7 +110,6 @@ namespace CyDisDrawItem {
         m_drawFinished = true;
         // 重新创建控制点以匹配新的顶点数量
         createHandles();
-        prepareGeometryChange();
         update();
         if (needSignals) {
             emit geometryChanged();
@@ -125,6 +126,8 @@ namespace CyDisDrawItem {
     }
     bool Item_Polygon::onDrawMouseEvent(QEvent::Type type, const QPointF& scenePos) {
         if (type == QEvent::MouseButtonPress) {
+            // 可能新增顶点或调整原点，包围盒会变，prepare 必须在改动之前
+            prepareGeometryChange();
             // 左键点击添加正式顶点
             if (m_points.isEmpty()) {
                 // 第一个点，设置Item原点
@@ -145,7 +148,6 @@ namespace CyDisDrawItem {
                         m_drawFinished = true;
                         // 更新控制点
                         createHandles();
-                        prepareGeometryChange();
                         updateHandles();
                         update();
                         emit geometryChanged();
@@ -157,14 +159,13 @@ namespace CyDisDrawItem {
                 // 更新控制点以匹配新的顶点数量
                 createHandles();
             }
-            prepareGeometryChange();
             update();
             return true;
         }
         else if (type == QEvent::MouseMove) {
-            // 鼠标移动更新临时预览点
-            m_tempPoint = mapFromScene(scenePos);
+            // 鼠标移动更新临时预览点（m_tempPoint 参与包围盒）
             prepareGeometryChange();
+            m_tempPoint = mapFromScene(scenePos);
             update();
             return true;
         }
@@ -226,9 +227,9 @@ namespace CyDisDrawItem {
 
         if (handletype == CyDisDrawItem::Center) {
             // 保留整体平移逻辑，支持整体移动
+            prepareGeometryChange();
             moveBy(delta.x(), delta.y());
             updateHandles();
-            prepareGeometryChange();
             update();
             if (m_bTrackGeometryChange) emit geometryChanged();
             return true;
@@ -249,11 +250,11 @@ namespace CyDisDrawItem {
             QPointF localPos = mapFromScene(constrainedMousePos);
 
             // 更新对应顶点
+            prepareGeometryChange();
             m_points[id] = localPos;
 
             // 更新控制点位置
             updateHandles();
-            prepareGeometryChange();
             update();
             if (m_bTrackGeometryChange) emit geometryChanged();
 
@@ -302,6 +303,8 @@ namespace CyDisDrawItem {
                 if (sel == menuW.Accepted) {
                     auto setRect = menuW.getSetRect();
                     QRect oldRect = boundingRectInScene();
+                    // 顶点与位置都会变，prepare 必须在改动之前
+                    prepareGeometryChange();
                     // 缩放整个多边形到新的矩形
                     qreal sx = (qreal)setRect.width() / oldRect.width();
                     qreal sy = (qreal)setRect.height() / oldRect.height();
@@ -311,7 +314,6 @@ namespace CyDisDrawItem {
                     }
                     setPos(setRect.topLeft());
                     updateHandles();
-                    prepareGeometryChange();
 					update();
 				}
             }break;

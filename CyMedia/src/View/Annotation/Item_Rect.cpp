@@ -90,10 +90,11 @@ namespace CyDisDrawItem {
         QRect sceneRect(p1, p2);
         QRect newRect = constrainToSceneByPos(sceneRect);
 
+        // prepareGeometryChange 必须在包围盒变化之前调用，否则场景更新区域按旧包围盒计算会留下拖影
+        prepareGeometryChange();
         m_localRect = QRect(0, 0, newRect.width(), newRect.height());
         setPos(newRect.topLeft());
         updateHandles();
-        prepareGeometryChange();
         update(); // 触发重绘
 
         if (needSignals) {
@@ -105,10 +106,10 @@ namespace CyDisDrawItem {
         // 从场景路径获取包围盒
         QRect sceneRect = path.boundingRect().toRect();
         QRect newRect = constrainToSceneByPos(sceneRect);
+        prepareGeometryChange();
         m_localRect = QRect(0, 0, newRect.width(), newRect.height());
         setPos(newRect.topLeft());
         updateHandles();
-        prepareGeometryChange();
         update(); // 触发重绘
         if (needSignals) {
             emit geometryChanged();

@@ -1,4 +1,4 @@
-﻿#include "Item_Line.h"
+#include "Item_Line.h"
 
 #include <QDialog>
 #include <QLabel>
@@ -132,6 +132,9 @@ namespace CyDisDrawItem {
         // 计算新的中心点
         QPoint newCenter = newLine.center();
 
+        // 通知图形系统几何形状已改变（必须在 setPos/端点更新之前）
+        prepareGeometryChange();
+
         // 移动整个item到新中心点
         setPos(newCenter);
 
@@ -142,8 +145,6 @@ namespace CyDisDrawItem {
         // 更新手柄位置
         updateHandles();
 
-        // 通知图形系统几何形状已改变
-        prepareGeometryChange();
         update(); // 触发重绘
 
         // 发出信号
@@ -268,9 +269,9 @@ namespace CyDisDrawItem {
                 return false;
             }
 
+            prepareGeometryChange(); // 位置变化会让场景中的包围盒变化，需在 setPos 之前通知
             setPos(constrainedPos);
             updateHandles(); // 手柄随 item 移动自动更新，但显式调用更安全
-            prepareGeometryChange(); // 虽然几何没变，但位置变了，boundingRect 在场景中变了
             update();
             return true;
         }

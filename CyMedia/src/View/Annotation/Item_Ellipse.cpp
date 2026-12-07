@@ -75,10 +75,11 @@ namespace CyDisDrawItem {
     void Item_Ellipse::setBoundingRectInScene(const QPoint p1, const QPoint p2, bool needSignals /*= true*/) {
         QRectF sceneRect(p1, p2);
         QRectF newRect = constrainToSceneByPos(sceneRect.toRect());
+        // prepareGeometryChange 必须在包围盒变化之前调用
+        prepareGeometryChange();
         m_localRect = QRect(0, 0, newRect.width(), newRect.height());
         setPos(newRect.topLeft());
         updateHandles();
-        prepareGeometryChange();
         update();
         if (needSignals) {
             emit geometryChanged();
@@ -88,10 +89,10 @@ namespace CyDisDrawItem {
     void Item_Ellipse::setPainterPathInScene(QPainterPath path, bool needSignals /*= true*/) {
         QRectF sceneRect = path.boundingRect();
         QRectF newRect = constrainToSceneByPos(sceneRect.toRect());
+        prepareGeometryChange();
         m_localRect = QRect(0, 0, newRect.width(), newRect.height());
         setPos(newRect.topLeft());
         updateHandles();
-        prepareGeometryChange();
         update();
         if (needSignals) {
             emit geometryChanged();
