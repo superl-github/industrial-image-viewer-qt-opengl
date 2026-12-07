@@ -1161,7 +1161,8 @@ void CyMediaDisSession::imageDataDoneReceiver(CyMedia::ImageShowInfo info) {
     else if (d->view->thumbnailVisible()) {
         d->view->thumnailWidget()->update();
     }
-    d->view->viewport()->update();
+    // 视图刷新已由渲染器在 upBackGround 里排队投递一次，这里不再重复 update(),
+    // 否则每帧两次全视口重绘会让 MinimalViewportUpdate 失去意义。
     syncOptions();
 }
 
