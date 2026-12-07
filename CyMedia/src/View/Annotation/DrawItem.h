@@ -42,5 +42,16 @@ namespace CyDisDrawItem {
      */
     bool CYMEDIA_LIB rasterizePathMask(const QPainterPath& scenePath, const QSize& imageSize, std::vector<uint8_t>& outMask);
 
+    /**
+     * @brief 直接把路径转成扫描线区间（不需要整幅掩码缓冲）。
+     * @details 只在路径包围盒内分配一张灰度图并栅格化，然后逐行压成 `[x0,x1)`。
+     *          4K 图下内存从 8MB（整幅掩码）降到 ROI 面积。
+     * @param boundsOut 可选，返回实际使用的包围盒（已按图像范围裁剪）。
+     * @param spansOut  输出区间，坐标为图像绝对坐标（不是包围盒局部坐标）。
+     * @return 路径闭合且在图像内返回 true；未闭合/空路径/完全落在图像外返回 false。
+     */
+    bool CYMEDIA_LIB pathToSpans(const QPainterPath& scenePath, const QSize& imageSize,
+        QRect* boundsOut, std::vector<CyMedia::RoiSpan>* spansOut);
+
     QPixmap CYMEDIA_LIB drawItemIcon(ItemType type, int size = 24, QColor color = Qt::black);
 };

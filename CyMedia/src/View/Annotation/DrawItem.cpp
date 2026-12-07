@@ -1,6 +1,21 @@
 #include "DrawItem.h"
 
 namespace CyDisDrawItem {
+    namespace {
+        // 路径是否闭合（与掩码路径保持同一判定：少于 3 个元素视为闭合的线段/点）
+        bool isClosedPath(const QPainterPath& scenePath) {
+            if (scenePath.elementCount() < 3) {
+                return true;
+            }
+            const QPainterPath::Element first = scenePath.elementAt(0);
+            const QPainterPath::Element last = scenePath.elementAt(scenePath.elementCount() - 1);
+            return first.type == QPainterPath::MoveToElement
+                && last.type != QPainterPath::MoveToElement
+                && qFuzzyCompare(first.x, last.x)
+                && qFuzzyCompare(first.y, last.y);
+        }
+    }
+
     //===== 工具函数 =====
     QImage pathToMask(const QPainterPath& scenePath, const QSize& imageSize) {
         QImage mask(imageSize, QImage::Format_Grayscale8);
@@ -41,23 +56,7 @@ namespace CyDisDrawItem {
             return false;
         }
 
-        bool isClosed = false;
-        if (scenePath.elementCount() >= 3) {
-            // 第一个元素（起点）
-            QPainterPath::Element first = scenePath.elementAt(0);
-            // 最后一个元素（终点）
-            QPainterPath::Element last = scenePath.elementAt(scenePath.elementCount() - 1);
-            if (first.type == QPainterPath::MoveToElement &&
-                last.type != QPainterPath::MoveToElement &&
-                qFuzzyCompare(first.x, last.x) &&
-                qFuzzyCompare(first.y, last.y)) {
-                isClosed = true;
-            }
-        }
-        else {
-            isClosed = true;
-        }
-        if (false == isClosed) {
+        if (false == isClosedPath(scenePath)) {
             return false;
         }
 
@@ -78,6 +77,57 @@ namespace CyDisDrawItem {
         painter.drawPath(scenePath);
         painter.end();
 
+        return true;
+    }
+
+    bool pathToSpans(const QPainterPath& scenePath, const QSize& imageSize,
+        QRect* boundsOut, std::vector<CyMedia::RoiSpan>* spansOut) {
+        if (spansOut) {
+            spansOut->clear();
+        }
+        const int width = imageSize.width();
+        const int height = imageSize.height();
+        if (width <= 0 || height <= 0 || scenePath.isEmpty() || spansOut == nullptr) {
+            return false;
+        }
+        if (false == isClosedPath(scenePath)) {
+            return false;
+        }
+
+        const QRect imageRect(0, 0, width, height);
+        // 包围盒向外放 2px：路径几何之外还有 1px 画笔描边。
+        const QRect bounds = scenePath.boundingRect().toAlignedRect().adjusted(-2, -2, 2, 2) & imageRect;
+        if (bounds.isEmpty()) {
+            return false;
+        }
+        if (boundsOut) {
+            *boundsOut = bounds;
+        }
+
+        // 只分配包围盒大小的灰度图，栅格化时平移到局部坐标
+        QImage mask(bounds.size(), QImage::Format_Grayscale8);
+        mask.fill(Qt::black);
+        {
+            QPainter painter(&mask);
+            painter.setRenderHint(QPainter::Antialiasing, false);
+            painter.setPen(QPen(Qt::white, 1));
+            painter.setBrush(Qt::white);
+            painter.translate(-bounds.x(), -bounds.y());
+            painter.drawPath(scenePath);
+        }
+
+        const int bw = bounds.width();
+        for (int by = 0; by < bounds.height(); ++by) {
+            const uchar* row = mask.constScanLine(by);
+            int x = 0;
+            while (x < bw) {
+                while (x < bw && row[x] == 0) ++x;
+                if (x >= bw) break;
+                const int x0 = x;
+                while (x < bw && row[x] != 0) ++x;
+                spansOut->push_back(CyMedia::RoiSpan{ bounds.y() + by, bounds.x() + x0, bounds.x() + x });
+            }
+        }
         return true;
     }
 

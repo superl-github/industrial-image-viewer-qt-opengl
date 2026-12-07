@@ -20,7 +20,6 @@
 #include <QTimer>
 
 #include <cmath>
-#include <cstring>
 
 namespace {
     // 1<<31 用 int 表示是未定义行为；这里统一用 double 计算位深范围。
@@ -30,20 +29,6 @@ namespace {
 
     inline double bitMaxValue(int bit) {
         return bitRangeValue(bit) - 1.0;
-    }
-
-    /// 只把矩形范围内的掩码清零（整幅 memset 的代价在 4K/20MP 上太贵）。
-    inline void clearMaskRect(std::vector<uint8_t>& mask, int width, const QRect& rect) {
-        if (mask.empty() || width <= 0 || rect.isEmpty()) return;
-        const int y0 = qMax(0, rect.top());
-        const int y1 = rect.bottom();
-        const int x0 = qMax(0, rect.left());
-        const int x1 = qMin(width - 1, rect.right());
-        if (x0 > x1) return;
-        const int rows = int(mask.size() / size_t(width));
-        for (int y = y0; y <= qMin(y1, rows - 1); ++y) {
-            std::memset(mask.data() + size_t(y) * size_t(width) + size_t(x0), 0, size_t(x1 - x0 + 1));
-        }
     }
 
     // 点模式的统计量：对已采样的历史序列求值。
@@ -139,14 +124,12 @@ public:
     int  mProfileKeyBase = 0;
     bool mProfileKeyActive = false;
 
-    std::vector<uint8_t> mClacMask;
     std::vector<CyMedia::RoiSpan> mMaskSpans;   ///< 由掩码生成的扫描线区间（D3）
     bool mMaskHaveData = false;
     bool mMaskIsfullzero = false;
     // 掩码缓存：几何版本/图像尺寸/包围盒都没变就直接复用，不再整幅重建
     QSize mMaskImageSize;
     quint64 mMaskRevision = 0;
-    QRect mMaskBounds;
     bool mMaskReady = false;
 
     oneChannelTestInfo mHisTestData;
@@ -714,13 +697,13 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::I
         }
         else {
             if (info.isBayer()) {
-                CyMediaCalc::computeGrayHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
+                CyMediaCalc::computeGrayHistogram(data, info, nullptr, false,
                     d->mHistogramData[hisI_Gray],
                     &d->mHisTestData.max, &d->mHisTestData.min, &d->mHisTestData.ave,
                     d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
             }
             else if (info.isYUV()) {
-                CyMediaCalc::computerYUVHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
+                CyMediaCalc::computerYUVHistogram(data, info, nullptr, false,
                     d->mHistogramData[hisI_Gray], d->mHistogramData[hisI_Gray], d->mHistogramData[hisI_Gray],
                     d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.YUVFunc,
                     d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
@@ -729,7 +712,7 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::I
                 d->mHisTestData.ave = d->mRGBTestData.ave[0];
             }
             else {
-                CyMediaCalc::computeGrayHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
+                CyMediaCalc::computeGrayHistogram(data, info, nullptr, false,
                     d->mHistogramData[hisI_Gray],
                     &d->mHisTestData.max, &d->mHisTestData.min, &d->mHisTestData.ave,
                     d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
@@ -808,7 +791,7 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_RGB(CyMedia::Im
             d->mRGBTestData.Uniformity.assign(d->mRGBTestData.Uniformity.size(), 0.0);
         }
         else {
-            CyMediaCalc::computeRGBHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
+            CyMediaCalc::computeRGBHistogram(data, info, nullptr, false,
                 d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
                 d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave,
                 d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
@@ -894,7 +877,7 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Bayer(CyMedia::
             d->mRGBTestData.Uniformity.assign(d->mRGBTestData.Uniformity.size(), 0.0);
         }
         else {
-            CyMediaCalc::computeBayerHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
+            CyMediaCalc::computeBayerHistogram(data, info, nullptr, false,
                 d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
                 d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.bayerFunc,
                 d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
@@ -1000,7 +983,7 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_YUV(CyMedia::Im
             d->mRGBTestData.Uniformity.assign(d->mRGBTestData.Uniformity.size(), 0.0);
         }
         else {
-            CyMediaCalc::computerYUVHistogram(data, info, &d->mClacMask, d->mMaskHaveData,
+            CyMediaCalc::computerYUVHistogram(data, info, nullptr, false,
                 d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
                 d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.YUVFunc,
                     d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
@@ -1361,62 +1344,24 @@ void CyMediaDisGrayTest::upMask(QSize imgSize) {
         return;
     }
 
-    const int w = imgSize.width();
-    const int h = imgSize.height();
-    const QRect imageRect(0, 0, w, h);
-    // 包围盒向外放 2px：路径几何之外还有 1px 画笔描边。
-    const QRect bounds = roi.path.boundingRect().toAlignedRect().adjusted(-2, -2, 2, 2) & imageRect;
-
-    // 缓存命中：几何版本、图像尺寸、包围盒都没变 → 直接复用，不重建
+    // 缓存命中：几何版本 + 图像尺寸都没变 → 直接复用区间
     if (d->mMaskReady
         && d->mMaskImageSize == imgSize
-        && d->mMaskRevision == roi.revision
-        && d->mMaskBounds == bounds) {
+        && d->mMaskRevision == roi.revision) {
         d->mMaskHaveData = true;
         return;
     }
 
-    const size_t pixelCount = size_t(w) * size_t(h);
-    if (d->mClacMask.size() != pixelCount) {
-        d->mClacMask.assign(pixelCount, 0);
-        d->mMaskBounds = QRect();
-        d->mMaskReady = false;
-    }
+    // 直接从路径生成扫描线区间：只分配包围盒大小的缓冲，不再建整幅掩码（4K 从 8MB 降到 ROI 面积）
+    std::vector<CyMedia::RoiSpan> spans;
+    const bool ok = CyDisDrawItem::pathToSpans(roi.path, imgSize, nullptr, &spans);
 
-    if (bounds.isEmpty()) {
-        d->mMaskHaveData = false;
-        d->mMaskReady = false;
-        d->mMaskSpans.clear();
-        return;
-    }
-
-    // 只清"旧包围盒 ∪ 新包围盒"：几何变化时旧像素必须清掉，否则会残留在新掩码里。
-    clearMaskRect(d->mClacMask, w, d->mMaskBounds);
-    clearMaskRect(d->mClacMask, w, bounds);
-
-    d->mMaskIsfullzero = !CyDisDrawItem::rasterizePathMask(roi.path, imgSize, d->mClacMask);
+    d->mMaskSpans = std::move(spans);
+    // 路径未闭合/完全在图像外/栅格化后没有任何像素，都按"空 ROI"处理（直方图清零）
+    d->mMaskIsfullzero = !ok || d->mMaskSpans.empty();
     d->mMaskHaveData = true;
-
-    // 由掩码生成扫描线区间：统计时只遍历这些 [x0,x1)，不再逐像素查表（D3）
-    d->mMaskSpans.clear();
-    if (!d->mMaskIsfullzero) {
-        const int bx0 = bounds.left();
-        const int bx1 = bounds.right();
-        for (int y = bounds.top(); y <= bounds.bottom(); ++y) {
-            const uint8_t* row = d->mClacMask.data() + size_t(y) * size_t(w);
-            int x = bx0;
-            while (x <= bx1) {
-                while (x <= bx1 && row[x] == 0) ++x;
-                if (x > bx1) break;
-                const int start = x;
-                while (x <= bx1 && row[x] != 0) ++x;
-                d->mMaskSpans.push_back(CyMedia::RoiSpan{ y, start, x });
-            }
-        }
-    }
 
     d->mMaskImageSize = imgSize;
     d->mMaskRevision = roi.revision;
-    d->mMaskBounds = bounds;
     d->mMaskReady = true;
 }
