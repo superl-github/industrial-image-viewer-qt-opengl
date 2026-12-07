@@ -13,6 +13,7 @@
 #include <QHBoxLayout>
 #include <QImage>
 #include <QLabel>
+#include <QPointer>
 #include <QPushButton>
 #include <QSplitter>
 #include <QTimer>
@@ -34,9 +35,21 @@ public:
         , m_view(view)
         , m_items(items)
         , m_tool(tool) {
+        if (m_items) {
+            // 测量目标由本类维护：新画/选中标注 -> 推给面板；删除/取消选中 -> 回到整幅图像
+            QObject::connect(m_items, &CyDisDrawItem::ItemManager::itemAdded, this,
+                [this](QUuid id) { pushRoi(id); });
+            QObject::connect(m_items, &CyDisDrawItem::ItemManager::itemRemoved, this,
+                [this](QUuid id) { if (id == m_roiId) pushRoi(QUuid()); });
+            QObject::connect(m_items, &CyDisDrawItem::ItemManager::itemSelectionChanged, this,
+                [this](QUuid id, bool selected) {
+                    if (selected) pushRoi(id);
+                    else if (id == m_roiId) pushRoi(QUuid());
+                });
+        }
     }
 
-    //===== CyDisDrawItem::IItemProvider =====
+    //===== CyDisDrawItem::IItemProvider（保留给其它可选消费者；面板已不依赖） =====
     CyDisDrawItem::BaseItem* itemById(const QUuid& id) const override {
         return m_items ? const_cast<CyDisDrawItem::ItemManager*>(m_items)->getItem(id) : nullptr;
     }
@@ -47,32 +60,68 @@ public:
         return m_tool && m_tool->isDrawing();
     }
 
+    /// 把某个标注项作为当前测量目标推给面板；id 为空表示统计整幅图像。
+    void pushRoi(const QUuid& id) {
+        auto* panel = grayTestPanel();
+        if (!panel) return;
+
+        if (m_roiConn) {
+            QObject::disconnect(m_roiConn);
+            m_roiConn = QMetaObject::Connection();
+        }
+
+        CyDisDrawItem::BaseItem* item = (id.isNull() || !m_items) ? nullptr : m_items->getItem(id);
+        if (!item) {
+            m_roiId = QUuid();
+            panel->clearRoiSnapshot();
+            return;
+        }
+
+        CyMediaRoiSnapshot cfg;
+        cfg.type = item->itemType();
+        cfg.point = item->pos();
+        cfg.path = item->pathInScene();
+        cfg.preview = item->isPreViewMode();
+        panel->setRoiSnapshot(cfg);
+        m_roiId = id;
+
+        QPointer<CyDisDrawItem::BaseItem> guard(item);
+        m_roiConn = QObject::connect(item, &CyDisDrawItem::BaseItem::geometryChanged, this,
+            [this, guard]() { if (guard) pushRoi(m_roiId); });
+    }
+
 protected:
     //===== 面板 ROI 形状切换 -> 标注层 =====
     void onGrayTestDrawModeChange(int drawType, int emitType) override {
         if (!m_tool || !m_items) return;
+        if (!grayTestPanel()) return;
 
         const auto mode = CyDisDrawItem::ItemType(drawType);
         m_tool->setDrawMode(mode);
         if (m_view) m_view->setDrawMode(mode != CyDisDrawItem::Invalid);
 
-        auto* panel = grayTestPanel();
-        if (!panel) return;
+        // 移除前先记住路径，用于面板重新显示时恢复
+        auto rememberThenRemove = [this]() {
+            if (m_roiId.isNull()) return;
+            if (auto* item = m_items->getItem(m_roiId)) {
+                m_restorePath = item->pathInScene();
+            }
+            m_items->removeItem(m_roiId);
+        };
 
         if (mode == CyDisDrawItem::Invalid) {
-            m_items->removeItem(panel->getCurrentItem());
+            rememberThenRemove();
         }
         switch (CyMediaDisGrayTest::testModeChangeType(emitType)) {
             case CyMediaDisGrayTest::ModeChange_normal:
                 onGrayToolNeedImage();
                 break;
             case CyMediaDisGrayTest::ModeChange_hide:
-                m_items->removeItem(panel->getCurrentItem());
+                rememberThenRemove();
                 break;
             case CyMediaDisGrayTest::QPainterPath_show: {
-                const auto path = panel->oldItemPpath();
-                if (path.elementCount()) {
-                    m_items->addItemByTypeWidthPath(mode, path);
+                if (m_restorePath.elementCount()) {
+                    m_items->addItemByTypeWidthPath(mode, m_restorePath);
                 }
             } break;
         }
@@ -82,6 +131,10 @@ private:
     CyMediaDisView* m_view = nullptr;
     CyDisDrawItem::ItemManager* m_items = nullptr;
     CyDisDrawItem::DrawItemTool* m_tool = nullptr;
+
+    QUuid m_roiId;
+    QMetaObject::Connection m_roiConn;
+    QPainterPath m_restorePath;
 };
 
 //========================================================================================
@@ -112,6 +165,7 @@ CySessionWindow::CySessionWindow(QWidget* parent /*= nullptr*/)
     m_session->setStretchPanel(m_stretchPanel);
     m_session->setGrayTestPanel(m_histPanel);
 
+
     // 4) 布局
     initUI();
 
@@ -121,6 +175,7 @@ CySessionWindow::CySessionWindow(QWidget* parent /*= nullptr*/)
     connect(m_timer, &QTimer::timeout, this, &CySessionWindow::pushFrame);
     m_timer->start();
 }
+
 
 CySessionWindow::~CySessionWindow() {
     // 先停会话（内部处理线程），再按依赖逆序释放。

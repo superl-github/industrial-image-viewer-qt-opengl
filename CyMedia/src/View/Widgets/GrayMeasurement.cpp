@@ -72,7 +72,6 @@ namespace {
 struct CyMediaDisGrayTest::PrivateData {
 public:
     //UI
-    CyDisDrawItem::IItemProvider* mItemProvider = nullptr;
     QColor m_ThemeColor = QColor(0x2a, 0xa3, 0xc6);
     bool mIsInit = false;
 
@@ -106,16 +105,13 @@ public:
     bool mIsGray = false;
     bool mIsPos = false;
 
-    //test
-    QUuid mCurrentItemID;
+    //test（仅工具栏 UI 用；统计走 roi 配置）
     CyDisDrawItem::ItemType mDrawType = CyDisDrawItem::ItemType::Invalid;
-    QPainterPath mOldItemPath;
 
     // ROI 值快照：GUI 线程写、图像工作线程读
     mutable QMutex roiMutex;
     CyMediaRoiSnapshot roi;
     quint64 roiRevision = 0;
-    QMetaObject::Connection roiConn;
 
     // 线段剖面（工作线程写；mProfileActive 由 UI 槽函数维护，供 onUphisVisible 读取）
     bool mProfileActive = false;
@@ -156,92 +152,14 @@ CyMediaDisGrayTest::~CyMediaDisGrayTest() {
     d = nullptr;
 }
 
-void CyMediaDisGrayTest::setItemProvider(CyDisDrawItem::IItemProvider* provider) {
-    d->mItemProvider = provider;
-}
-
 void CyMediaDisGrayTest::setRoiSnapshot(const CyMediaRoiSnapshot& snapshot) {
     QMutexLocker lock(&d->roiMutex);
     d->roi = snapshot;
     d->roi.revision = ++d->roiRevision;
 }
 
-void CyMediaDisGrayTest::updateRoiFromItem(CyDisDrawItem::BaseItem* item) {
-    CyMediaRoiSnapshot snapshot;
-    if (item) {
-        snapshot.type = item->itemType();
-        snapshot.point = item->pos();
-        snapshot.path = item->pathInScene();
-        snapshot.preview = item->isPreViewMode();
-    }
-    setRoiSnapshot(snapshot);
-}
-
-void CyMediaDisGrayTest::Itemdraw(CyDisDrawItem::BaseItem* item) {
-    if (false == isVisible() ||
-        false == isEnabled() ||
-        d->mDrawType == CyDisDrawItem::ItemType::Invalid) {
-        return;
-    }
-    if (!item) {
-        CyMediaLog::instance().log_printf_Warning(
-            "[GrayTest] Itemdraw called with null item");
-        return;
-    }
-    d->mCurrentItemID = item->id();
-    if (d->mDrawType != item->itemType()) {
-        // 切换测试形状后重新允许 Y 轴自动调整
-        d->mHisView->setAutoY(true);
-        syncAxisControls();
-    }
-
-    // 在 GUI 线程把几何序列化成快照；图像工作线程只读快照，不再碰 QGraphicsItem。
-    if (d->roiConn) {
-        QObject::disconnect(d->roiConn);
-        d->roiConn = QMetaObject::Connection();
-    }
-    QPointer<CyDisDrawItem::BaseItem> guard(item);
-    d->roiConn = connect(item, &CyDisDrawItem::BaseItem::geometryChanged, this, [this, guard]() {
-        if (!guard) return;
-        updateRoiFromItem(guard.data());
-        emit needImage();
-        });
-
-    updateRoiFromItem(item);
-    emit needImage();
-}
-
-void CyMediaDisGrayTest::ItemRemoved(QUuid id) {
-    if (id != d->mCurrentItemID) return;
-    if (d->roiConn) {
-        QObject::disconnect(d->roiConn);
-        d->roiConn = QMetaObject::Connection();
-    }
+void CyMediaDisGrayTest::clearRoiSnapshot() {
     setRoiSnapshot(CyMediaRoiSnapshot());
-    if (QThread::currentThread() == this->thread()) {
-        d->mDrawAct[CyDisDrawItem::Invalid]->setChecked(true);
-    }
-    else {
-        QTimer::singleShot(0, this, [this]() {
-            d->mDrawAct[CyDisDrawItem::Invalid]->setChecked(true);
-            });
-    }
-    emit needImage();
-}
-
-CyDisDrawItem::BaseItem* CyMediaDisGrayTest::getCurrentItem() {
-    if (d->mCurrentItemID.isNull()) {
-        return nullptr;
-    }
-    if (!d->mItemProvider) {
-        // 未接入标注层：没有 ROI 可解析，按"无当前图形"处理。
-        return nullptr;
-    }
-    return d->mItemProvider->itemById(d->mCurrentItemID);
-}
-
-QPainterPath CyMediaDisGrayTest::oldItemPpath() {
-    return d->mOldItemPath;
 }
 
 bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe) {
@@ -264,15 +182,9 @@ bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, Cy
     }
     d->mLastUnsupportedBit = -1;
 
-    // 未接入标注层时按"单图形模式 + 未在绘制"处理，即整幅图像统计。
-    const bool singleItem = d->mItemProvider ? d->mItemProvider->singleItemMode() : true;
-    const bool drawing = d->mItemProvider && d->mItemProvider->drawing();
-    if (false == singleItem) return false;
-    {
-        // 绘制中且还没有任何 ROI（快照为空）时不统计
-        QMutexLocker lock(&d->roiMutex);
-        if (drawing && d->roi.type == CyDisDrawItem::ItemType::Invalid) return false;
-    }
+    // 测量目标完全由外部配置决定：
+    //   type == Invalid → 整幅图像；Point → 单点采样；Line → 沿线剖面；其它 → ROI 区域。
+    // 面板不再查询标注层，也不再判断"是否正在绘制"——外部只应在 ROI 定稿后更新配置。
 
     //切换
     bool tIsMono = info.isMono() ||
@@ -322,21 +234,28 @@ bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, Cy
         d->currentIsPosCalc = false;
     }
 
-    //更新计算掩码
-    //点模式不需要掩码：点只采样自身坐标处的像素，不能套用区域掩码的"未绘制"判断，
-    //否则 upMask 会因为 Point 类型把 mMaskHaveData 置 false，直接 return，点模式就永远没有数据。
+    // 更新 ROI 扫描线区间（点模式不需要；配置为空时按整幅图像统计）
     if (d->mIsPos) {
         d->mMaskHaveData = false;
         d->mMaskIsfullzero = false;
     }
-    else if (d->mDrawType == CyDisDrawItem::ItemType::Invalid) {
-        d->mMaskHaveData = false;
-        d->mMaskIsfullzero = false;
-    }
     else {
-        upMask({ info.width, info.height });
-        //选择了图形项目但未绘制
-        if (false == d->mMaskHaveData) return false;
+        bool hasRoi = false;
+        {
+            QMutexLocker lock(&d->roiMutex);
+            hasRoi = (d->roi.type != CyDisDrawItem::ItemType::Invalid && !d->roi.path.isEmpty());
+        }
+
+        if (false == hasRoi) {
+            // 无 ROI：整幅图像
+            d->mMaskHaveData = false;
+            d->mMaskIsfullzero = false;
+        }
+        else {
+            upMask({ info.width, info.height });
+            // ROI 配置存在但栅格化失败/无像素：按空 ROI 处理（直方图清零由 mMaskIsfullzero 承担）
+            if (false == d->mMaskHaveData) return false;
+        }
     }
     //计算直方图
     calcImageHisFlag cancHisFlag;
@@ -392,10 +311,6 @@ void CyMediaDisGrayTest::closeEvent(QCloseEvent* event) {
     QWidget::closeEvent(event);
     if (parent()) {
         hide();
-        {
-            QMutexLocker lock(&d->roiMutex);
-            d->mOldItemPath = d->roi.path;
-        }
         emit testModeChange(int(CyDisDrawItem::ItemType::Invalid), CyMediaDisGrayTest::ModeChange_hide);
     }
     else {
@@ -404,8 +319,7 @@ void CyMediaDisGrayTest::closeEvent(QCloseEvent* event) {
 }
 
 void CyMediaDisGrayTest::showEvent(QShowEvent* event) {
-    if (!d->mItemProvider || true == d->mItemProvider->singleItemMode())
-        emit testModeChange(d->mDrawType, CyMediaDisGrayTest::QPainterPath_show);
+    emit testModeChange(d->mDrawType, CyMediaDisGrayTest::QPainterPath_show);
     //重新显示时恢复 Y 轴自动调整
     d->mHisView->setAutoY(true);
     syncAxisControls();
@@ -642,8 +556,7 @@ void CyMediaDisGrayTest::onResetShaft() {
 
 void CyMediaDisGrayTest::onDrawActTriggered(QAction* act) {
     d->mDrawType = CyDisDrawItem::ItemType(act->data().toInt());
-    if (!d->mItemProvider || true == d->mItemProvider->singleItemMode())
-        emit testModeChange(int(d->mDrawType), CyMediaDisGrayTest::ModeChange_normal);
+    emit testModeChange(int(d->mDrawType), CyMediaDisGrayTest::ModeChange_normal);
 }
 
 void CyMediaDisGrayTest::publishSeries(int channel) {

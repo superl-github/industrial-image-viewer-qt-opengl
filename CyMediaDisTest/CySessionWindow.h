@@ -14,6 +14,9 @@
  */
 #pragma once
 
+#include <QMetaObject>
+#include <QPainterPath>
+#include <QUuid>
 #include <QWidget>
 
 class CyDMediaDisScen;
@@ -39,6 +42,7 @@ private:
     void initUI();
     void pushFrame();
 
+
 private:
     /// 内部会话子类：把标注状态和面板的 ROI 请求接进来。
     class AnnotatedSession;
@@ -55,4 +59,5 @@ private:
     QTimer* m_timer = nullptr;
     QLabel* m_status = nullptr;
     int m_frameIdx = 0;
+
 };

@@ -125,7 +125,7 @@ CyMediaDisSession::~CyMediaDisSession() {
     CyMediaLog::instance().log_printf_Debug("[Session] destroying");
 
     // 注入的面板可能比本对象活得久：先断开标注查询与事件过滤，避免悬空指针。
-    if (d->mGrayTestWidget) d->mGrayTestWidget->setItemProvider(nullptr);
+    if (d->mGrayTestWidget) d->mGrayTestWidget->clearRoiSnapshot();
     if (d->m_StretchWidget)  d->m_StretchWidget->removeEventFilter(this);
 
     if (d->pipeline) {
@@ -803,7 +803,6 @@ void CyMediaDisSession::attachGrayTestPanel(CyMediaDisGrayTest* panel, bool owne
     if (!panel) return;
 
     panel->setThemeColor(d->m_themeColor);
-    panel->setItemProvider(this);
 
     connect(panel, &QObject::destroyed, this, [this](QObject* obj) {
         if (obj != d->mGrayTestWidget) return;
@@ -840,7 +839,6 @@ void CyMediaDisSession::detachGrayTestPanel() {
 
     auto* panel = d->mGrayTestWidget;
     d->mGrayTestWidget = nullptr;
-    panel->setItemProvider(nullptr);
     disconnect(panel, nullptr, this, nullptr);   // 含 destroyed 监听
 
     if (d->m_grayTestPanelOwned) {

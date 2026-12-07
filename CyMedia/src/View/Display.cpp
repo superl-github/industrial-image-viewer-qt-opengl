@@ -17,6 +17,7 @@
 #include "Annotation/IItemProvider.h"
 
 #include <QMetaObject>
+#include <QPointer>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QTimer>
@@ -68,6 +69,8 @@ private:
 
     void onAddItem(QUuid id);
     void onRemoveItem(QUuid id);
+    /// 把当前要测量的 ROI 推给测量面板；item 为空表示改为统计整幅图像。
+    void pushRoiConfig(CyDisDrawItem::BaseItem* item);
     void onLanguageChanged();
 
 private:
@@ -81,6 +84,11 @@ public:
     CyDMediaDisScen* scene = nullptr;
     CyDisDrawItem::ItemManager* drawmanager = nullptr;
     CyDisDrawItem::DrawItemTool* drawingTool = nullptr;
+
+    // 测量目标由本层决定：当前 ROI 的 id、几何变化监听、隐藏时用于恢复的路径
+    QUuid mRoiId;
+    QMetaObject::Connection mRoiConn;
+    QPainterPath mRoiRestorePath;
 
     //===== UI / Tool =====
     const QString m_IconPathPrefixStr;
@@ -760,7 +768,14 @@ void CyMediaDis::privateData::initItem() {
         this, &CyMediaDis::privateData::onRemoveItem);
     connect(drawmanager, &CyDisDrawItem::ItemManager::itemSelectionChanged,
         this, [this](QUuid id, bool selected) {
-            if (selected) m_parent->emit itemSelected(id);
+            if (selected) {
+                m_parent->emit itemSelected(id);
+                // 多个 ROI 时，测量"当前选中"的那一个
+                pushRoiConfig(drawmanager->getItem(id));
+            }
+            else if (id == mRoiId) {
+                pushRoiConfig(nullptr);
+            }
         });
 
     drawingTool = new CyDisDrawItem::DrawItemTool(drawmanager, m_view, m_parent);
@@ -805,6 +820,37 @@ void CyMediaDis::privateData::setDrawMode(CyDisDrawItem::ItemType mode) {
     m_parent->emit drawModeChange(mode);
 }
 
+void CyMediaDis::privateData::pushRoiConfig(CyDisDrawItem::BaseItem* item) {
+    auto* panel = grayTestPanel();
+    if (!panel) return;
+
+    if (mRoiConn) {
+        QObject::disconnect(mRoiConn);
+        mRoiConn = QMetaObject::Connection();
+    }
+
+    if (!item) {
+        // 没有 ROI（或 ROI 被删除/取消选中）：面板统计整幅图像
+        mRoiId = QUuid();
+        panel->clearRoiSnapshot();
+        return;
+    }
+
+    // 由本层把标注状态序列化成"测量配置"，面板不再自己查询标注层
+    CyMediaRoiSnapshot cfg;
+    cfg.type = item->itemType();
+    cfg.point = item->pos();
+    cfg.path = item->pathInScene();
+    cfg.preview = item->isPreViewMode();
+    panel->setRoiSnapshot(cfg);
+    mRoiId = item->id();
+
+    QPointer<CyDisDrawItem::BaseItem> guard(item);
+    mRoiConn = connect(item, &CyDisDrawItem::BaseItem::geometryChanged, this, [this, guard]() {
+        if (guard) pushRoiConfig(guard.data());
+        });
+}
+
 void CyMediaDis::privateData::onAddItem(QUuid id) {
     auto* item = drawmanager->getItem(id);
     if (!item) {
@@ -816,17 +862,16 @@ void CyMediaDis::privateData::onAddItem(QUuid id) {
     CyMediaLog::instance().log_printf_Debug(
         "[Display] item added: id=%s type=%d",
         id.toString().toUtf8().constData(), int(item->itemType()));
-    if (auto* panel = grayTestPanel()) {
-        if (panel->isVisible()) panel->Itemdraw(item);
-    }
+    // 外部决定测量目标：新画出的 ROI 默认成为当前测量对象
+    pushRoiConfig(item);
     m_parent->emit itemDrawed(id);
 }
-
 void CyMediaDis::privateData::onRemoveItem(QUuid id) {
     CyMediaLog::instance().log_printf_Debug(
         "[Display] item removed: id=%s", id.toString().toUtf8().constData());
-    if (auto* panel = grayTestPanel()) {
-        if (panel->isVisible()) panel->ItemRemoved(id);
+    if (id == mRoiId) {
+        // 当前测量对象被删除：回到整幅图像统计
+        pushRoiConfig(nullptr);
     }
     m_parent->emit itemRemoved(id);
 }
@@ -838,22 +883,30 @@ void CyMediaDis::privateData::onLanguageChanged() {
 void CyMediaDis::privateData::onGrayTestDrawModeChange(int drawType, int emitType) {
     setDrawMode(CyDisDrawItem::ItemType(drawType));
 
-    auto* panel = grayTestPanel();
-    if (!panel) return;
+    if (!grayTestPanel()) return;
+    if (!drawmanager) return;
+
+    // 移除当前 ROI 前先记住它的路径，用于面板重新显示时恢复
+    auto rememberThenRemove = [this]() {
+        if (mRoiId.isNull()) return;
+        if (auto* item = drawmanager->getItem(mRoiId)) {
+            mRoiRestorePath = item->pathInScene();
+        }
+        drawmanager->removeItem(mRoiId);
+    };
 
     if (drawType == CyDisDrawItem::ItemType::Invalid) {
-        drawmanager->removeItem(panel->getCurrentItem());
+        rememberThenRemove();
     }
     switch (CyMediaDisGrayTest::testModeChangeType(emitType)) {
         case CyMediaDisGrayTest::ModeChange_normal: onGrayToolNeedImage(); break;
         case CyMediaDisGrayTest::ModeChange_hide:
-            drawmanager->removeItem(panel->getCurrentItem());
+            rememberThenRemove();
             break;
         case CyMediaDisGrayTest::QPainterPath_show: {
-            auto path = panel->oldItemPpath();
-            if (path.elementCount()) {
+            if (mRoiRestorePath.elementCount()) {
                 drawmanager->addItemByTypeWidthPath(
-                    CyDisDrawItem::ItemType(drawType), path);
+                    CyDisDrawItem::ItemType(drawType), mRoiRestorePath);
             }
         }break;
     }

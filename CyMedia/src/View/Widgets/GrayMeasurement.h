@@ -19,8 +19,7 @@
 #pragma once
 #include "../../common/Export.h"
 #include "../../common/ImageTypes.h"
-#include "../Annotation/BaseItem.h"
-#include "../Annotation/IItemProvider.h"
+#include "../DisplayTypes.h"
 
 #include <QWidget>
 #include <QTabWidget>
@@ -105,18 +104,19 @@ public:
     ~CyMediaDisGrayTest();
 
     /**
-     * @brief 设置标注查询接口（可选）。
-     * @details 用于解析当前 ROI 图形、判断绘制模式。
-     *          不设置时按"无 ROI、整幅图像"统计直方图。
-     *          接口对象必须比本控件活得久，或在析构前重新设置为 nullptr。
-     */
-    void setItemProvider(CyDisDrawItem::IItemProvider* provider);
-
-    /**
-     * @brief 更新当前 ROI 的值快照（必须从 GUI 线程调用）。
-     * @details 图像工作线程只读这份快照，不再直接访问 QGraphicsItem。
+     * @brief 设置测量目标配置（必须从 GUI 线程调用）。
+     * @details 由外部决定测什么：
+     *          - 	ype == Invalid：统计整幅图像；
+     *          - 	ype == Point：采样该点；
+     *          - 	ype == Line：出沿线剖面；
+     *          - 其它类型：统计该 ROI 区域。
+     *          面板不再查询标注层、也不再监听 item 的移动，只认这一份配置。
+     *          多个 ROI 时由外部传入"当前选中"的那一个。
      */
     void setRoiSnapshot(const CyMediaRoiSnapshot& snapshot);
+
+    /// 清空配置（等价于 setRoiSnapshot({})，之后统计整幅图像）。
+    void clearRoiSnapshot();
 
 public:signals:
     void needImage();
@@ -132,11 +132,6 @@ private:signals:
 public:
     void flushTrans();
     void setThemeColor(QColor color);
-    //testGraphics
-    void Itemdraw(CyDisDrawItem::BaseItem* item);
-    void ItemRemoved(QUuid id);
-    CyDisDrawItem::BaseItem* getCurrentItem();
-    QPainterPath oldItemPpath();
 
 
     //histogram
@@ -239,10 +234,8 @@ private:
         int mHead = 0;            // Points to the earliest data
     };
 
+    /// 当前配置是否是"点"模式。
     bool currentItemIsPos();
-
-    /// 从标注项重建快照并推送（GUI 线程）。
-    void updateRoiFromItem(CyDisDrawItem::BaseItem* item);
 
     void upMask(QSize imgSize);
 
