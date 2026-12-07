@@ -98,7 +98,8 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
     double tAve = 0.0;
 
     size_t numBins = maxVal + 1;
-    histogram.assign(numBins, 0.0);
+    // 注意：并行分支会在合并前自己 assign 一次，这里不再预先清零（16bit 时能省一次 512KB memset）；
+    // 串行分支在 #else 里自行清零。
 
     // 获取硬件并发线程数，用于分块
     unsigned int nThreads = std::thread::hardware_concurrency();
@@ -175,6 +176,9 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
         tMin = 0;
     }
 #else
+    // 串行分支直接往 histogram 里累加，需要先清零
+    histogram.assign(numBins, 0.0);
+
     // 遍历所有像素
     size_t validCount = 0;
     if (useMask && mask) {

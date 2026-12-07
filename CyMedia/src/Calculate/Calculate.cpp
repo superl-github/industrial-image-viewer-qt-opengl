@@ -6,6 +6,7 @@
 
 #include <cstdlib>
 #include <algorithm>
+#include <functional>
 
 #if defined _MSC_VER
 #include <ppl.h>
@@ -97,20 +98,36 @@ void calcCoordinateColor(ImageShowInfo& info, uint8_t* pdata, int x, int y, doub
 double determineYAxisMax(std::vector<double>& his, int max_clipped_bins /*= 5*/, double outlier_factor /*= 1.2*/) {
     if (his.empty()) return 1.0;
 
-    // 统计非零柱子数
+    // 只需要最大的 (max_clipped_bins + 1) 个非零桶：
+    // 原来把整条直方图拷一份再全排序，16bit 时每帧每通道是 512KB 拷贝 + 65536 次 log 比较。
+    const int keep = std::max(1, max_clipped_bins + 1);
+    std::vector<double> top;
+    top.reserve(size_t(keep));
+
     int non_zero = 0;
     for (double v : his) {
-        if (v > 0.0) ++non_zero;
+        if (v <= 0.0) continue;
+        ++non_zero;
+
+        if (int(top.size()) < keep) {
+            top.push_back(v);
+            if (int(top.size()) == keep) {
+                std::sort(top.begin(), top.end(), std::greater<double>());
+            }
+        }
+        else if (v > top.back()) {
+            top.back() = v;
+            // keep 很小，插入排序恢复降序即可
+            for (int i = keep - 1; i > 0 && top[size_t(i)] > top[size_t(i) - 1]; --i) {
+                std::swap(top[size_t(i)], top[size_t(i) - 1]);
+            }
+        }
     }
 
     // 如果所有值都是 0，返回默认上限
     if (non_zero == 0) return 1.0;
 
-    // 拷贝并降序排序
-    std::vector<double> sorted = his;
-    std::sort(sorted.begin(), sorted.end(), std::greater<double>());
-
-    double max_val = sorted.front();
+    const double max_val = top.front();
 
     // 非零柱子数很少时，不应截断任何柱子
     if (non_zero <= max_clipped_bins) {
@@ -118,7 +135,7 @@ double determineYAxisMax(std::vector<double>& his, int max_clipped_bins /*= 5*/,
     }
 
     // 此时 non_zero > max_clipped_bins，第 (max_clipped_bins+1) 大的值一定 >0
-    double candidate = sorted[max_clipped_bins]; // 索引 max_clipped_bins
+    const double candidate = top[size_t(max_clipped_bins)];
 
     if (candidate * outlier_factor >= max_val) {
         return max_val * 1.05;
