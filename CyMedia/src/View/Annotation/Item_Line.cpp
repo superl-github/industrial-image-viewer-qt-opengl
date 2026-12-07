@@ -52,8 +52,8 @@ namespace CyDisDrawItem {
     };
 
     Item_Line::Item_Line(QGraphicsItem* parent /*= nullptr*/) {
-        m_offsetP1 = QPoint(-50, 0);
-        m_offsetP2 = QPoint(50, 0);
+        m_offsetP1 = QPointF(-50, 0);
+        m_offsetP2 = QPointF(50, 0);
         setPos(0, 0);
 
         createHandles();
@@ -111,26 +111,36 @@ namespace CyDisDrawItem {
     }
 
     QLine Item_Line::lineInScene() const {
-        return QLine(mapToScene(m_offsetP1).toPoint(), mapToScene(m_offsetP2).toPoint());
+        const QLineF line = lineInSceneF();
+        return QLine(line.p1().toPoint(), line.p2().toPoint());
+    }
+
+    QLineF Item_Line::lineInSceneF() const {
+        return QLineF(mapToScene(m_offsetP1), mapToScene(m_offsetP2));
     }
 
     void Item_Line::setLineInScene(const QLine& line, bool needSignals/* = true*/) {
+        setLineInSceneF(QLineF(line), needSignals);
+    }
+
+    void Item_Line::setLineInSceneF(const QLineF& line, bool needSignals/* = true*/) {
         if (!scene())
             return;
 
-        // 约束端点不越界
-        QPoint newP1 = line.p1();
-        QPoint newP2 = line.p2();
-        QSize sceneSize = scene()->sceneRect().toRect().size();
-        newP1.setX(std::clamp(newP1.x(), 0, sceneSize.width()));
-        newP1.setY(std::clamp(newP1.y(), 0, sceneSize.height()));
-        newP2.setX(std::clamp(newP2.x(), 0, sceneSize.width()));
-        newP2.setY(std::clamp(newP2.y(), 0, sceneSize.height()));
-        QLine newLine = QLine(newP1, newP2);
+        // 约束端点不越界（保留亚像素，不再 toPoint）
+        const QRectF sceneRect = scene()->sceneRect();
+        QPointF newP1 = line.p1();
+        QPointF newP2 = line.p2();
+        newP1.setX(std::clamp(newP1.x(), sceneRect.left(), sceneRect.right()));
+        newP1.setY(std::clamp(newP1.y(), sceneRect.top(), sceneRect.bottom()));
+        newP2.setX(std::clamp(newP2.x(), sceneRect.left(), sceneRect.right()));
+        newP2.setY(std::clamp(newP2.y(), sceneRect.top(), sceneRect.bottom()));
 
-
-        // 计算新的中心点
-        QPoint newCenter = newLine.center();
+        // 计算新的中心点。注意 BaseItem::itemChange 会把 item 位置取整，
+        // 所以这里主动取整到像素，并把亚像素余量留在端点偏移里，
+        // 这样 lineInSceneF() 仍能精确还原两个端点。
+        const QPointF centerRaw = (newP1 + newP2) / 2.0;
+        const QPointF newCenter(qRound(centerRaw.x()), qRound(centerRaw.y()));
 
         // 通知图形系统几何形状已改变（必须在 setPos/端点更新之前）
         prepareGeometryChange();
@@ -139,8 +149,8 @@ namespace CyDisDrawItem {
         setPos(newCenter);
 
         // 计算新的偏移量
-        m_offsetP1 = newLine.p1() - newCenter;
-        m_offsetP2 = newLine.p2() - newCenter;
+        m_offsetP1 = newP1 - newCenter;
+        m_offsetP2 = newP2 - newCenter;
 
         // 更新手柄位置
         updateHandles();
@@ -153,15 +163,27 @@ namespace CyDisDrawItem {
         }
     }
 
+    int Item_Line::axisKind() const {
+        const QLineF line = lineInSceneF();
+        const qreal ax = qAbs(line.dx());
+        const qreal ay = qAbs(line.dy());
+        if (ax <= 1.0) return 1;   // 竖直（两个方向都 <=1px 的退化点也按竖直处理）
+        if (ay <= 1.0) return 2;   // 水平
+        return 0;                  // 斜线
+    }
+
+    bool Item_Line::isAxisAligned(int* axis) const {
+        const int kind = axisKind();
+        if (axis) *axis = kind;
+        return kind != 0;
+    }
+
     void Item_Line::setPainterPathInScene(QPainterPath path, bool needSignals /*= true*/) {
         if (path.isEmpty() || path.elementCount() < 2) {
             return;
         }
-        // 从场景路径中提取线段的两个端点
-        QPointF p1 = path.elementAt(0);
-        QPointF p2 = path.elementAt(1);
-        // 复用已有的线段设置逻辑
-        setLineInScene(QLineF(p1, p2).toLine(), needSignals);
+        // 从场景路径中提取线段的两个端点（保留亚像素）
+        setLineInSceneF(QLineF(path.elementAt(0), path.elementAt(1)), needSignals);
     }
 
     bool Item_Line::onDrawMouseEvent(QEvent::Type type, const QPointF& scenePos) {
@@ -304,9 +326,9 @@ namespace CyDisDrawItem {
     QPoint Item_Line::getHandlePos(CyDisDrawItem::HandlePosition type, int id) {
         Q_UNUSED(id);
         switch (type) {
-        case CyDisDrawItem::TopLeft: return m_offsetP1;
+        case CyDisDrawItem::TopLeft: return m_offsetP1.toPoint();
         case CyDisDrawItem::Center: return QPoint(0, 0);
-        case CyDisDrawItem::BottomRight: return m_offsetP2;
+        case CyDisDrawItem::BottomRight: return m_offsetP2.toPoint();
         default:
             break;
         }

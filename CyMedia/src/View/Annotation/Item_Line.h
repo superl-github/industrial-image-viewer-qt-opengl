@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "BaseItem.h"
 
 namespace CyDisDrawItem {
@@ -22,8 +22,20 @@ namespace CyDisDrawItem {
         //更新形状
         void setBoundingRectInScene(const QPoint p1, const QPoint p2, bool needSignals = true) override;
         QLine lineInScene() const;
+        /// 场景坐标下的两个端点（保留亚像素）。
+        QLineF lineInSceneF() const;
         void setLineInScene(const QLine& line, bool needSignals = true);
+        /// 保亚像素版本的设置入口（profile 取样用它，避免端点被取整后长度差 1~2px）。
+        void setLineInSceneF(const QLineF& line, bool needSignals = true);
         void setPainterPathInScene(QPainterPath path, bool needSignals = true) override;
+
+        /**
+         * @brief 轴向判断（容差 1px，手画很难像素级精确）。
+         * @return 1=竖直、2=水平、0=斜线；两个方向都在 1px 内（退化成一个点）按竖直处理。
+         */
+        int axisKind() const;
+        /// `axis` 非空时写回 axisKind()；轴对齐返回 true。
+        bool isAxisAligned(int* axis = nullptr) const;
 
     private:
         //绘制
@@ -41,8 +53,9 @@ namespace CyDisDrawItem {
         void onContexMenu(ContextMenuType type, QGraphicsSceneContextMenuEvent* event) override;
 
     private:
-        QPoint m_offsetP1;
-        QPoint m_offsetP2;
+        // 相对 item 中心的端点偏移，保留亚像素（场景坐标 = pos + offset）
+        QPointF m_offsetP1;
+        QPointF m_offsetP2;
         CyMediaDisLineItem_Menu_geo* m_Menu = nullptr;
 
         bool m_drawFinished = false;
