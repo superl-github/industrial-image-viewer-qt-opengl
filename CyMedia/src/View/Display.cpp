@@ -32,7 +32,7 @@ namespace CyMedia {
     *  - 帧服务、拉伸状态、面板喂养全部由基类 `CyMediaDisSession` 负责；
     *  - 本类只做"场景 + 视图 + 工具栏 + 标注交互 + 布局"的装配，
     *    并把公开 API 转发给会话；
-    *  - 标注状态通过重写 `IItemProvider` 的三个查询交给灰度测量面板。
+    *  - 标注状态通过重写 `IItemProvider` 的两个查询交给灰度测量面板。
     */
 class CyMediaDis::privateData : public CyMediaDisSession {
     Q_OBJECT
@@ -45,7 +45,6 @@ public:
     friend class CyMediaDis;
 
     //==================== CyDisDrawItem::IItemProvider ====================
-    CyDisDrawItem::BaseItem* itemById(const QUuid& id) const override;
     bool singleItemMode() const override;
     bool drawing() const override;
 
@@ -508,16 +507,8 @@ int CyMediaDis::itemCount() {
     return d->drawmanager->itemCount();
 }
 
-QList<CyDisDrawItem::BaseItem*> CyMediaDis::items() const {
-    return d->drawmanager->items();
-}
-
-CyDisDrawItem::BaseItem* CyMediaDis::getItem(const QUuid& id) {
-    return d->drawmanager->getItem(id);
-}
-
 void CyMediaDis::setItemSelected(QUuid id) {
-    auto* item = getItem(id);
+    auto* item = d->drawmanager->getItem(id);
     if (item) {
         item->setSelected(true);
     }
@@ -795,11 +786,6 @@ void CyMediaDis::privateData::initLayout() {
 //========================================================================================
 // IItemProvider：把标注状态交给会话（灰度测量用）
 //========================================================================================
-
-CyDisDrawItem::BaseItem* CyMediaDis::privateData::itemById(const QUuid& id) const {
-    if (!drawmanager) return nullptr;
-    return drawmanager->getItem(id);
-}
 
 bool CyMediaDis::privateData::singleItemMode() const {
     return drawingTool && drawingTool->replaceMode();

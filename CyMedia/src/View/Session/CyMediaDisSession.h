@@ -65,15 +65,10 @@
 #include <QColor>
 #include <QObject>
 #include <QSize>
-#include <QUuid>
 
 class CyMediaDisGrayStretch;
 class CyMediaDisGrayTest;
 class CyMediaDisView;
-
-namespace CyDisDrawItem {
-    class BaseItem;
-}
 
 namespace CyMedia {
 
@@ -131,9 +126,9 @@ namespace CyMedia {
         QWidget* panelParent() const;
 
         /**
-         * @brief 接入标注查询能力（可选）。
+         * @brief 接入标注状态查询能力（可选）。
          * @details 不设置时按"无 ROI / 整幅图像"统计，且视为单图形模式。
-         *          子类也可直接重写 `itemById/singleItemMode/drawing`；
+         *          子类也可直接重写 `singleItemMode/drawing`；
          *          此时不要再把 `this` 传进来（会造成递归，已被忽略并告警）。
          */
         void setItemProvider(CyDisDrawItem::IItemProvider* provider);
@@ -144,7 +139,6 @@ namespace CyMedia {
         void onNeedImage() override;
 
         //==================== CyDisDrawItem::IItemProvider ====================
-        CyDisDrawItem::BaseItem* itemById(const QUuid& id) const override;
         bool singleItemMode() const override;
         bool drawing() const override;
 

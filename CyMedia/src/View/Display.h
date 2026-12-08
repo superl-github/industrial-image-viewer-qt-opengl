@@ -77,10 +77,6 @@
 #include <QUrl>
 #include <QUuid>
 
-namespace CyDisDrawItem {
-    class BaseItem;
-}
-
 // 辅助面板：默认不创建，按需创建或由调用方注入（见 setStretchPanel/setGrayTestPanel）。
 class CyMediaDisGrayStretch;
 class CyMediaDisGrayTest;
@@ -325,14 +321,6 @@ namespace CyMedia {
 
         QUuid getLastItem();
         bool isDrawing();
-
-        //==================== 图形标注（高级：直接访问实现） ====================
-        /**
-         * @brief 获取内部标注项列表。
-         */
-        QList<CyDisDrawItem::BaseItem*> items() const;//不用引用，QList 隐式共享代价小
-        /// 按 UUID 取标注项；不存在返回 nullptr。
-        CyDisDrawItem::BaseItem* getItem(const QUuid& id);
 
         //==================== 录像计时器 ====================
         bool recTimeVisible();

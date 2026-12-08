@@ -49,10 +49,7 @@ public:
         }
     }
 
-    //===== CyDisDrawItem::IItemProvider（保留给其它可选消费者；面板已不依赖） =====
-    CyDisDrawItem::BaseItem* itemById(const QUuid& id) const override {
-        return m_items ? const_cast<CyDisDrawItem::ItemManager*>(m_items)->getItem(id) : nullptr;
-    }
+    //===== CyDisDrawItem::IItemProvider（只保留状态查询；ROI 几何走值快照） =====
     bool singleItemMode() const override {
         return m_tool && m_tool->replaceMode();
     }

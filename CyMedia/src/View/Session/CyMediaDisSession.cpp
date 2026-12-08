@@ -199,10 +199,6 @@ bool CyMediaDisSession::isReady() const {
     return d->view && d->view->glIsInit();
 }
 
-CyDisDrawItem::BaseItem* CyMediaDisSession::itemById(const QUuid& id) const {
-    return d->itemProvider ? d->itemProvider->itemById(id) : nullptr;
-}
-
 bool CyMediaDisSession::singleItemMode() const {
     // 没有标注能力时按"单图形模式"处理，即允许整幅图像统计。
     return d->itemProvider ? d->itemProvider->singleItemMode() : true;
