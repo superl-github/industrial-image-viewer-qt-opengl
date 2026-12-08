@@ -42,9 +42,8 @@ namespace CyMedia {
             uint16_t format;       ///< ePixType
             uint8_t special;       ///< ePixelValueType
             uint8_t reserved0;     ///< 对齐用，写 0
-            uint32_t stride;       ///< 每行字节数；0 表示紧凑排列
             uint64_t length;       ///< 像素数据总字节数
-            uint8_t reserved[7];   ///< 预留，写 0
+            uint8_t reserved[11];  ///< 预留，写 0
         };
 
         /// v1 旧头：就是 packed 的 ImageShowInfo 镜像，只用于读取。
@@ -72,7 +71,6 @@ namespace CyMedia {
             h.bit = info.bit;
             h.format = static_cast<uint16_t>(info.format);
             h.special = static_cast<uint8_t>(info.special_pixel);
-            h.stride = info.stride;
             h.length = info.length;
             return h;
         }
@@ -112,7 +110,6 @@ namespace CyMedia {
                 info.bit = h.bit;
                 info.format = static_cast<ePixType>(h.format);
                 info.special_pixel = static_cast<ePixelValueType>(h.special);
-                info.stride = h.stride;
                 info.length = h.length;
                 dataOffset = kHeaderSize;
                 version = kVersion;
@@ -130,7 +127,6 @@ namespace CyMedia {
             info.bit = static_cast<uint8_t>(h.bit);
             info.format = static_cast<ePixType>(h.format);
             info.special_pixel = static_cast<ePixelValueType>(h.special);
-            info.stride = 0;
             info.length = h.length;
             dataOffset = kLegacyHeaderSize;
             version = 1;

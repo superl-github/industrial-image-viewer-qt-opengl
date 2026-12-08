@@ -137,7 +137,6 @@ namespace CyMedia {
      * @details 运行时描述结构，按编译器自然对齐（不再用 `#pragma pack(1)`）。
      *          需要把元数据写进文件时，请用 Parse 模块的显式版本化文件头，
      *          不要直接 dump 本结构：填充字节、字段顺序、字节序都会随编译环境变化。
-     * @note `stride` 为 0 时按 `width/bit/format` 紧凑排列（历史行为）。
      */
     struct ImageShowInfo {
         int32_t width = 0;              ///< 宽（像素）
@@ -145,7 +144,6 @@ namespace CyMedia {
         uint8_t bit = 8;                ///< 每通道位深（1~31）
         ePixType format = MONO;         ///< 像素格式
         ePixelValueType special_pixel = PIXEL_VALUE_INT; ///< 像素值类型
-        uint32_t stride = 0;            ///< 每行字节数；0 表示紧凑排列（仅行式数据生效）
         uint64_t length = 0;            ///< 数据总长度（字节）
 
         ImageShowInfo(int w, int h, int b, ePixType f,
@@ -165,7 +163,7 @@ namespace CyMedia {
         bool operator==(const ImageShowInfo& o) const {
             return width == o.width && height == o.height && bit == o.bit
                 && format == o.format && special_pixel == o.special_pixel
-                && stride == o.stride && length == o.length;
+                && length == o.length;
         }
         bool operator!=(const ImageShowInfo& o) const { return !(*this == o); }
 
@@ -202,9 +200,8 @@ namespace CyMedia {
             }
         }
 
-        /// 返回每行字节数；`stride` 非 0 时直接采用（可带行尾填充）。
+        /// 返回每行字节数（按 width/bit/format 紧凑排列）。
         int64_t bytesPerLine() const {
-            if (stride > 0) return int64_t(stride);
             int bytesNumber = width;
             if (format == MONO10P || format == MONO10P_GVSP) {
                 return (bytesNumber * 10 + 7) / 8;
@@ -227,18 +224,9 @@ namespace CyMedia {
             return int64_t(bytesNumber) * pixelLen * channel();
         }
 
-        /// 根据宽、高、位深、格式（以及非 0 的 stride）计算并更新 `length`。
+        /// 根据宽、高、位深、格式计算并更新 `length`。
         uint64_t upLenth() {
             const int64_t pixelNum = int64_t(width) * int64_t(height);
-            if (stride > 0) {
-                // 行式数据：行字节数优先（允许行尾填充）
-                if (format == MONO10P || format == MONO10P_GVSP
-                    || format == MONO12P || format == MONO12P_GVSP
-                    || !isYUV()) {
-                    length = uint64_t(bytesPerLine()) * uint64_t(height);
-                    return length;
-                }
-            }
             if (format == MONO10P || format == MONO10P_GVSP) {
                 length = (pixelNum * 10 + 7) / 8;
                 return length;

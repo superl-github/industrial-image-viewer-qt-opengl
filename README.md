@@ -219,7 +219,7 @@ mindmap
 
 - `getTypeByPath()` 识别 `.raw`、`.bmp`、`.tif/.tiff`、`.png`、`.jpg/.jpeg`。
 - TIFF 后缀可以被识别，但当前图像解码基于 stb_image，TIFF 解码不在支持范围内。
-- **`.raw` 文件头不再是 `ImageShowInfo` 的内存镜像**：v2 头是显式的 `magic + version + headerSize + 固定宽度字段`（40 字节，含 `stride` 与 `uint64` length），定义见 `Parse/RawImageFormat.h`；v1 旧文件仍可读，但新写出的都是 v2。外部工具若要读写 `.raw`，请按 v2 头解析，不要 `memcpy(sizeof(ImageShowInfo))`。
+- **`.raw` 文件头不再是 `ImageShowInfo` 的内存镜像**：v2 头是显式的 `magic + version + headerSize + 固定宽度字段`（40 字节，含 `uint64` length），定义见 `Parse/RawImageFormat.h`；v1 旧文件仍可读，但新写出的都是 v2。外部工具若要读写 `.raw`，请按 v2 头解析，不要 `memcpy(sizeof(ImageShowInfo))`。
 - `FileFunc` 与 `CyMediaImageParse` 的 RAW 读写都走同一套头；`FileFunc::saveImageToFile` 现在会正确按 `addRawHeader` 写头/不写头。
 - 保存路径只支持 8 位数据；非 8 位返回 `ParseResult::UNSUPPORTED`。
 
@@ -244,7 +244,7 @@ mindmap
 
 | 头文件 | 内容 |
 | --- | --- |
-| `common/ImageTypes.h` | `ePixType`、`ePixelValueType`、`ImageShowInfo`、`ImageColorOpe`、色彩参数与像素结构；`ImageShowInfo` 为自然对齐（无 `#pragma pack`），`length` 是 `uint64_t`、`bit` 是 `uint8_t`、新增 `stride`，并提供 `bitRange()/bitMax()` |
+| `common/ImageTypes.h` | `ePixType`、`ePixelValueType`、`ImageShowInfo`、`ImageColorOpe`、色彩参数与像素结构；`ImageShowInfo` 为自然对齐（无 `#pragma pack`），`length` 是 `uint64_t`、`bit` 是 `uint8_t`，并提供 `bitRange()/bitMax()` |
 | `common/ParseTypes.h` | `ImageSuffix`、`VideoSuffix`、`ParseResult`、`VideoParseInfo`、`FrameCallback` |
 | `common/Log.h` | `LogLevel`、`LogCallback` |
 | `common/Language.h` | `eLanguage` |
@@ -366,7 +366,7 @@ CyMedia::ImageShowInfo loaded;
 std::vector<uint8_t> bytes;
 auto ret = CyMedia::CyMediaImageParse::openImage(
     path, CyMedia::ImageSuffix::RAW, loaded, bytes);
-// ret == ParseResult::OK；v1 旧文件也能读，loaded 里 stride/length 已填好
+// ret == ParseResult::OK；v1 旧文件也能读，loaded 里 length 已填好
 ```
 
 ### 4.6 外源模式（自管帧循环）
@@ -424,7 +424,7 @@ display->setExternalSource(false);
 7. **2.0 接口变化速查**
    - 删除：`CyMediaDis::items()` / `getItem()`、门面 `itemDrawed/itemRemoved/itemSelected`、`CyMediaDisSession::itemById`、`IItemProvider::itemById`、`setDirectUpImage/isDirectMode`、`ImagePipeline::setDirect/direct`、`ImagePipeline::imageInfoRef()`。
    - 改名：`setCacheIamge` → `setFrameCache`、`isCacheIamgeEnablee` → `isFrameCacheEnabled`。
-   - 新增：`ItemManager::itemGeometryChanged(QUuid)`（拖动/缩放结束一次，tracking 模式 ~60Hz 合并）、`ImagePipeline::FrameBuffer` 与零拷贝 `submit`、`View/Annotation/AnnotationTypes.h`（`AnnotationId/RoiGeometry/AnnotationStyle`）、`.raw` v2 版本化头（兼容 v1）、`ImageShowInfo::stride` 与 `bitRange()/bitMax()`。
+   - 新增：`ItemManager::itemGeometryChanged(QUuid)`（拖动/缩放结束一次，tracking 模式 ~60Hz 合并）、`ImagePipeline::FrameBuffer` 与零拷贝 `submit`、`View/Annotation/AnnotationTypes.h`（`AnnotationId/RoiGeometry/AnnotationStyle`）、`.raw` v2 版本化头（兼容 v1）、`ImageShowInfo::bitRange()/bitMax()`。
    - 行为：Bayer 双线性 / YUV / AHD 都改为行内核（输出逐字节不变）；ROI 统计走 `RoiSpan` 扫描线；渲染层纹理比较改为逐字段 `operator==`。
 
 ------
