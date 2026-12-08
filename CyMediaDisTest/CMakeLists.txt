@@ -1,11 +1,9 @@
 # =============================================================================
-# CyMediaDisTest demo / smoke-test application
+# CyMediaDisTest demo / integration example
 #
-# Two modes:
-#   1. In-tree: added by the top-level CMakeLists.txt (CyMedia target exists).
-#   2. Standalone: configure this folder directly from a release package:
-#        cmake -S Demo/CyMediaDisTest -B build -G "Visual Studio 17 2022" -A x64 `
-#              -DCMAKE_PREFIX_PATH="C:/Qt/Qt5.14.2/5.14.2/msvc2017_64"
+# 两种模式：
+#   1. in-tree：由顶层 CMakeLists.txt 引入，直接链接四个模块目标；
+#   2. standalone：从静态发布包（include/ + Lib/）构建，创建四个 imported STATIC 目标。
 # =============================================================================
 
 cmake_minimum_required(VERSION 3.16)
@@ -50,10 +48,13 @@ target_include_directories(CyMediaDisTest PRIVATE
 )
 
 # ---------------------------------------------------------------------------
-# Standalone package mode: create an imported CyMedia target from the release
-# package layout produced by GenRelease.bat / cmake --install.
+# 链接四个模块
 # ---------------------------------------------------------------------------
-if(NOT TARGET CyMedia)
+if(TARGET CyMediaView)
+    target_link_libraries(CyMediaDisTest PRIVATE
+        CyMediaCalc CyMediaImage CyMediaVideo CyMediaView Qt5::Widgets)
+else()
+    # ---- standalone：从静态发布包构建 ----
     if(CMAKE_SIZEOF_VOID_P EQUAL 8)
         set(_cymedia_arch "x64")
     else()
@@ -61,11 +62,11 @@ if(NOT TARGET CyMedia)
     endif()
 
     get_filename_component(_cymedia_default_root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../CyMedia/src/View/Display.h")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../CyMedia/CMakeLists.txt")
         get_filename_component(_cymedia_default_root "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
     endif()
     set(CYMEDIA_PACKAGE_ROOT "${_cymedia_default_root}" CACHE PATH
-        "CyMedia release package root (contains include/, Bin/, Lib/)")
+        "CyMedia static package root (contains include/ and Lib/)")
 
     find_path(CYMEDIA_INCLUDE_DIR
         NAMES View/Display.h
@@ -74,63 +75,58 @@ if(NOT TARGET CyMedia)
     )
     if(NOT CYMEDIA_INCLUDE_DIR)
         message(FATAL_ERROR
-            "CyMedia headers not found. Set -DCYMEDIA_PACKAGE_ROOT=<package root> "
-            "or use the top-level CMake project.")
+            "CyMedia headers not found. Set -DCYMEDIA_PACKAGE_ROOT=<package root>.")
     endif()
 
-    find_library(CYMEDIA_LIB_RELEASE
-        NAMES CyMedia
-        HINTS "${CYMEDIA_PACKAGE_ROOT}/Lib/${_cymedia_arch}/Release"
-        NO_DEFAULT_PATH
-    )
-    find_library(CYMEDIA_LIB_DEBUG
-        NAMES CyMedia
-        HINTS "${CYMEDIA_PACKAGE_ROOT}/Lib/${_cymedia_arch}/Debug"
-        NO_DEFAULT_PATH
-    )
-    if(NOT CYMEDIA_LIB_RELEASE AND NOT CYMEDIA_LIB_DEBUG)
-        message(FATAL_ERROR
-            "CyMedia.lib not found under ${CYMEDIA_PACKAGE_ROOT}/Lib/${_cymedia_arch}.")
+    set(_cymedia_modules CyMediaCalc CyMediaImage CyMediaVideo CyMediaView)
+    foreach(_mod IN LISTS _cymedia_modules)
+        find_library(${_mod}_LIB_RELEASE
+            NAMES ${_mod}
+            HINTS "${CYMEDIA_PACKAGE_ROOT}/Lib/${_cymedia_arch}/Release"
+            NO_DEFAULT_PATH
+        )
+        find_library(${_mod}_LIB_DEBUG
+            NAMES ${_mod}
+            HINTS "${CYMEDIA_PACKAGE_ROOT}/Lib/${_cymedia_arch}/Debug"
+            NO_DEFAULT_PATH
+        )
+        if(NOT ${_mod}_LIB_RELEASE AND NOT ${_mod}_LIB_DEBUG)
+            message(FATAL_ERROR "${_mod}.lib not found under ${CYMEDIA_PACKAGE_ROOT}/Lib/${_cymedia_arch}.")
+        endif()
+        add_library(${_mod} STATIC IMPORTED)
+        set_target_properties(${_mod} PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${CYMEDIA_INCLUDE_DIR}"
+            INTERFACE_COMPILE_DEFINITIONS "CYMEDIA_STATIC"
+        )
+        if(${_mod}_LIB_RELEASE)
+            set_target_properties(${_mod} PROPERTIES
+                IMPORTED_CONFIGURATIONS RELEASE
+                IMPORTED_LOCATION_RELEASE "${${_mod}_LIB_RELEASE}")
+        endif()
+        if(${_mod}_LIB_DEBUG)
+            set_target_properties(${_mod} PROPERTIES
+                IMPORTED_CONFIGURATIONS "DEBUG;RELEASE"
+                IMPORTED_LOCATION_DEBUG "${${_mod}_LIB_DEBUG}")
+        elseif(${_mod}_LIB_RELEASE)
+            set_target_properties(${_mod} PROPERTIES
+                IMPORTED_LOCATION_DEBUG "${${_mod}_LIB_RELEASE}")
+        endif()
+    endforeach()
+
+    # Video 模块需要 FFmpeg 导入库
+    file(GLOB _cymedia_ffmpeg_libs
+        "${CYMEDIA_PACKAGE_ROOT}/Lib/${_cymedia_arch}/Debug/ffmpeg/*.lib"
+        "${CYMEDIA_PACKAGE_ROOT}/Lib/${_cymedia_arch}/Release/ffmpeg/*.lib")
+    if(_cymedia_ffmpeg_libs)
+        list(REMOVE_DUPLICATES _cymedia_ffmpeg_libs)
+        target_link_libraries(CyMediaVideo INTERFACE ${_cymedia_ffmpeg_libs})
     endif()
 
-    add_library(CyMedia SHARED IMPORTED)
-    set_target_properties(CyMedia PROPERTIES
-        INTERFACE_INCLUDE_DIRECTORIES "${CYMEDIA_INCLUDE_DIR};${CYMEDIA_INCLUDE_DIR}/common"
-    )
-
-    if(CYMEDIA_LIB_RELEASE)
-        set_target_properties(CyMedia PROPERTIES
-            IMPORTED_CONFIGURATIONS "RELEASE"
-            IMPORTED_IMPLIB_RELEASE "${CYMEDIA_LIB_RELEASE}"
-            IMPORTED_LOCATION_RELEASE
-                "${CYMEDIA_PACKAGE_ROOT}/Bin/${_cymedia_arch}/Release/CyMedia.dll"
-        )
-    endif()
-    if(CYMEDIA_LIB_DEBUG)
-        set_target_properties(CyMedia PROPERTIES
-            IMPORTED_CONFIGURATIONS "DEBUG;RELEASE"
-            IMPORTED_IMPLIB_DEBUG "${CYMEDIA_LIB_DEBUG}"
-            IMPORTED_LOCATION_DEBUG
-                "${CYMEDIA_PACKAGE_ROOT}/Bin/${_cymedia_arch}/Debug/CyMedia.dll"
-        )
-    elseif(CYMEDIA_LIB_RELEASE)
-        # The release package may only contain Release; map Debug to Release
-        # so the demo can still be configured during development.
-        set_target_properties(CyMedia PROPERTIES
-            IMPORTED_IMPLIB_DEBUG "${CYMEDIA_LIB_RELEASE}"
-            IMPORTED_LOCATION_DEBUG
-                "${CYMEDIA_PACKAGE_ROOT}/Bin/${_cymedia_arch}/Release/CyMedia.dll"
-        )
-    endif()
+    target_link_libraries(CyMediaDisTest PRIVATE
+        CyMediaCalc CyMediaImage CyMediaVideo CyMediaView Qt5::Widgets)
 endif()
 
-target_link_libraries(CyMediaDisTest PRIVATE
-    CyMedia
-    Qt5::Widgets
-)
-
 if(WIN32)
-    # The demo uses main() with the Windows subsystem, matching the VS project.
     set_target_properties(CyMediaDisTest PROPERTIES WIN32_EXECUTABLE TRUE)
     target_link_libraries(CyMediaDisTest PRIVATE Qt5::WinMain)
 endif()
@@ -140,18 +136,9 @@ if(MSVC)
 endif()
 
 # ---------------------------------------------------------------------------
-# Runtime layout: make the demo runnable directly from the build tree.
+# 运行时布局：翻译 + FFmpeg DLL（静态库不需要拷贝 .lib/.dll）
 # ---------------------------------------------------------------------------
 set(CYMEDIA_DEMO_RUNTIME_DIR "$<TARGET_FILE_DIR:CyMediaDisTest>")
-
-if(NOT DEFINED CYMEDIA_BUILD_SHARED OR CYMEDIA_BUILD_SHARED)
-    add_custom_command(TARGET CyMediaDisTest POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "$<TARGET_FILE:CyMedia>"
-            "${CYMEDIA_DEMO_RUNTIME_DIR}"
-        COMMENT "Copying CyMedia runtime next to CyMediaDisTest"
-    )
-endif()
 
 add_custom_command(TARGET CyMediaDisTest POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -193,4 +180,3 @@ if(DEFINED CYMEDIA_DEPLOY_QT AND CYMEDIA_DEPLOY_QT)
         message(WARNING "windeployqt not found; set CYMEDIA_DEPLOY_QT=OFF or add Qt bin to PATH.")
     endif()
 endif()
-

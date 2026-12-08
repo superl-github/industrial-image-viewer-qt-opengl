@@ -2,7 +2,7 @@
 
 > 版本：`V 1.3.0`  
 > 平台：Windows / Qt 5.14.2 / MSVC 2022  
-> 显示模块详细设计见源码树 `src/View/README.md`（发布包内为 `include/View/README.md`）。
+> 显示模块详细设计见源码树 `CyMedia/View/View/README.md`（发布包内为 `include/View/README.md`）。
 
 ---
 
@@ -50,21 +50,24 @@ CyMedia 编译为 `CyMedia.dll` + `CyMedia.lib`。
 
 ```text
 CyMedia/                       # 仓库根
-├── CyMedia/                   # 库工程
-│   ├── src/
-│   │   ├── Calculate/         # 纯算法
-│   │   ├── Parse/             # 文件/视频解析
-│   │   ├── common/            # 公共类型与日志
-│   │   └── View/              # 显示模块
+├── CyMedia/                   # 库工程（四个静态模块）
+│   ├── common/                # header-only：ImageTypes / ParseTypes / Export / Log / Version
+│   ├── Calc/Calculate/        # 纯算法
+│   ├── Image/Parse/           # 图像读写（BMP/JPG/RAW）
+│   ├── Video/Parse/           # 视频解析（FFmpeg/RAW）
+│   ├── View/                  # 渲染窗口
+│   │   ├── View/              # 显示模块
+│   │   └── common/            # 日志/翻译/资源注册实现
 │   ├── resources/             # 图标、GLSL、翻译、ColorMap
 │   ├── 3rdparty/              # FFmpeg / stb_image
-│   ├── CyMedia.vcxproj
+│   ├── CyMediaCalc.vcxproj / CyMediaImage.vcxproj / CyMediaVideo.vcxproj / CyMediaView.vcxproj
 │   └── CMakeLists.txt
 ├── CyMediaDisTest/            # 示例程序
 │   ├── CyMediaDisTest.vcxproj
 │   └── CMakeLists.txt
 ├── OutFile/                   # 构建输出（gitignore）
 ├── CMakeLists.txt             # 顶层 CMake
+├── CyMedia.sln                # VS：四个静态库工程 + demo
 ├── GenRelease.bat             # 发布包生成
 └── README.md
 ```
@@ -130,7 +133,7 @@ display->setColorMap("jet");
 display->setDrawMode(CyDisDrawItem::Rectangle);
 ```
 
-线程模型、信号、标注 UUID API、辅助面板见 `src/View/README.md`。
+线程模型、信号、标注 UUID API、辅助面板见 `CyMedia/View/View/README.md`。
 
 ---
 
@@ -296,7 +299,7 @@ Demo 的 CMake 自动从包根目录查找 `include/`、`Lib/`、`Bin/`；包被
 | 文档 | 内容 |
 | --- | --- |
 | 源码树根目录 `README.md` | 仓库总览、模块与示例 |
-| `src/View/README.md`（发布包 `include/View/README.md`） | View 分层、数据流、线程、API |
+| `CyMedia/View/View/README.md`（发布包 `include/View/README.md`） | View 分层、数据流、线程、API |
 | `CyMediaDisTest/README.md` | Demo 源码树/发布包构建方式 |
 | `GenRelease.bat` | 发布包生成 |
 | `CMakeLists.txt` / `CyMedia/CMakeLists.txt` | CMake 构建入口 |

@@ -2,7 +2,7 @@
 
 > 文档入口：
 > - 库级说明：[`CyMedia/README.md`](CyMedia/README.md)
-> - 显示模块：[`CyMedia/src/View/README.md`](CyMedia/src/View/README.md)
+> - 显示模块：[`CyMedia/View/View/README.md`](CyMedia/View/View/README.md)
 > - 示例程序：[`CyMediaDisTest/README.md`](CyMediaDisTest/README.md)
 > - 发布包：[`GenRelease.bat`](GenRelease.bat)
 
@@ -23,24 +23,28 @@ CyMedia 是一个基于 **Qt5.14.2** 和 **OpenGL** 的 C++ 库（**2.0**），�
 
 ```text
 CyMedia/
-├── CyMedia/                 # 库工程（DLL）
-│   ├── src/
-│   │   ├── Calculate/       # 纯算法
-│   │   ├── Parse/           # 文件/视频解析
-│   │   ├── common/          # 公共定义 + 日志
-│   │   └── View/            # 显示模块：Session / Pipeline / Render / Annotation / Widgets / Ui / Dialogs
+├── CyMedia/                 # 四个静态模块 + 公共头
+│   ├── common/              # header-only：ImageTypes / ParseTypes / Export / Log / Version
+│   ├── Calc/Calculate/      # 计算：色彩转换、直方图、去马赛克
+│   ├── Image/Parse/         # 图像：BMP/JPG/RAW 读写（不依赖 FFmpeg）
+│   ├── Video/Parse/         # 视频：FFmpeg / RAW 视频
+│   ├── View/                # 渲染窗口
+│   │   ├── View/            # Session / Pipeline / Render / Annotation / Widgets / Ui / Dialogs
+│   │   └── common/          # common 的 Qt 实现（日志、翻译、资源注册）
 │   ├── resources/           # ICONS / GLSL / translate / colorMap
 │   ├── 3rdparty/            # FFmpeg / stb_image
-│   ├── CyMedia.vcxproj
+│   ├── CyMedia.qrc
+│   ├── CyMediaCalc.vcxproj / CyMediaImage.vcxproj / CyMediaVideo.vcxproj / CyMediaView.vcxproj
 │   └── CMakeLists.txt
-├── CyMediaDisTest/          # 示例/冒烟测试程序
+├── CyMediaDisTest/          # 示例/冒烟测试程序（同时链接四个模块）
 ├── OutFile/                 # 构建输出（已忽略）
 ├── CMakeLists.txt           # CMake 顶层入口
-├── GenRelease.bat           # 发布包生成
+├── CyMedia.sln              # VS 解决方案：四个静态库工程 + demo
+├── GenRelease.bat           # 静态发布包生成
 └── README.md
 ```
 
-`View` 的内部结构、数据流和线程模型见 [`CyMedia/src/View/README.md`](CyMedia/src/View/README.md)。
+`View` 的内部结构、数据流和线程模型见 [`CyMedia/View/View/README.md`](CyMedia/View/View/README.md)。
 
 ---
 
@@ -103,7 +107,7 @@ mindmap
 ### 3.1 显示模块 (`CyMediaDis`)
 
 显示模块的分层、数据流、线程模型和公开 API 见
-[`CyMedia/src/View/README.md`](CyMedia/src/View/README.md)。
+[`CyMedia/View/View/README.md`](CyMedia/View/View/README.md)。
 
 该模块提供完整的图像显示窗口，集成渲染、交互、工具面板。
 
@@ -435,20 +439,23 @@ display->setExternalSource(false);
 - **编译器**: MSVC 2022（v143）；CMake 构建当前仅支持 Windows。
 - **第三方**: FFmpeg（`CyMedia/3rdparty/ffmpeg`）、stb_image（均在仓库内）。
   `3rdparty/qcustomplot` 已从仓库彻底删除（编译单元、头文件、include 目录、VS 工程条目、源码目录都不在了），面板统一用自绘 `CyHistogramView`。
-- **导出宏**：共享库构建时库目标定义 `CYMEDIA_EXPORT`；静态库/源码集成时目标会向使用方传递 `CYMEDIA_STATIC`（此时 `CYMEDIA_LIB` 为空）。使用方不要自行定义 `CYMEDIA_EXPORT`。
+- **导出宏**：2.0 全部是静态库，`CyMediaCommon` 会向所有使用方传递 `CYMEDIA_STATIC`，此时 `CYMEDIA_LIB` 为空；不需要（也不要）定义 `CYMEDIA_EXPORT`。
 
 ### 6.1 Visual Studio
 
-打开根目录 `CyMedia.sln`，选择 `Debug|x64` / `Release|x64` / `Win32` 构建：
+打开根目录 `CyMedia.sln`，选择 `Debug|x64` / `Release|x64`（`Win32` 需要对应 Qt 32 位安装）。解决方案包含四个静态库工程：
 
 ```text
-OutFile/x64/Release/CyMedia.dll
-OutFile/x64/Release/CyMedia.lib
-OutFile/CyMediaDisTest/x64/Release/CyMediaDisTest.exe
+CyMediaCalc.vcxproj     -> OutFile\<Platform>\<Config>\CyMediaCalc.lib
+CyMediaImage.vcxproj    -> OutFile\<Platform>\<Config>\CyMediaImage.lib
+CyMediaVideo.vcxproj    -> OutFile\<Platform>\<Config>\CyMediaVideo.lib
+CyMediaView.vcxproj     -> OutFile\<Platform>\<Config>\CyMediaView.lib
+CyMediaDisTest.vcxproj  -> OutFile\CyMediaDisTest\<Platform>\<Config>\CyMediaDisTest.exe
 ```
 
+依赖顺序由工程引用保证：`Image -> Calc`、`View -> Calc`、`Demo -> 四个模块`。
 VS 工程由 Qt VS Tools（`QtMsBuild`）驱动，需要本机安装 Qt VS Tools 并配置 Qt 5.14.2。
-VS 解决方案是单工程全源编译，等价于 CMake 里的 Render/Widgets/MediaIO 对象库 + `CyMedia` DLL；拆 target 目前只体现在 CMake 侧。
+不再生成 `CyMedia.dll`；`CyMediaView` 的 Qt 资源（GLSL/图标/翻译）通过 `CyMedia::ensureResources()` 在静态链接下注册。
 
 ### 6.2 CMake
 
@@ -472,44 +479,47 @@ cmake --build build-win32 --config Release --parallel
 
 | 选项 | 默认 | 说明 |
 | --- | --- | --- |
-| `CYMEDIA_BUILD_SHARED` | `ON` | `ON` 生成 DLL；`OFF` 生成静态库（源码集成推荐） |
-| `CYMEDIA_ENABLE_MEDIAIO` | `ON` | 是否编译 `Parse/*`（FFmpeg/RAW/视频）；`OFF` 时完全不要求 FFmpeg |
-| `CYMEDIA_BUILD_DEMO` | 顶层工程 `ON`，被 `add_subdirectory` 时 `OFF` | 构建 `CyMediaDisTest`；依赖 MediaIO |
+| `CYMEDIA_BUILD_IMAGE` | `ON` | 构建 `CyMediaImage`（BMP/JPG/RAW）；不需要文件解析时关掉 |
+| `CYMEDIA_BUILD_VIDEO` | `ON` | 构建 `CyMediaVideo`；只有它需要 FFmpeg，`OFF` 时完全不检查 FFmpeg |
+| `CYMEDIA_BUILD_DEMO` | 顶层工程 `ON`，被 `add_subdirectory` 时 `OFF` | 构建 `CyMediaDisTest`；需要 Image + Video |
 | `CYMEDIA_DEPLOY_QT` | `OFF` | Demo 构建后执行 `windeployqt` |
 | `CMAKE_PREFIX_PATH` | — | Qt 安装目录 |
 
 只构建库：追加 `-DCYMEDIA_BUILD_DEMO=OFF`。
 
-CMake 目标：
+CMake 目标（全部是 `STATIC`，`CyMediaCommon` 是 header-only `INTERFACE`）：
 
-- `CyMediaRender`：`OBJECT` 库，编译 `Calculate` + `Annotation` + `View/Render`（不依赖 FFmpeg/Parse/Widgets；`stb_image` 实现也在这里）；
-- `CyMediaWidgets`：`OBJECT` 库，编译 `GrayStretch` / `GrayMeasurement` / `CyHistogramView` / `CyCellStepper`；
-- `CyMediaMediaIO`：`OBJECT` 库，编译 `Parse/*`（含 FFmpeg）；`CYMEDIA_ENABLE_MEDIAIO=OFF` 时不生成；
-- `CyMedia`：`SHARED` 或 `STATIC` 库（由 `CYMEDIA_BUILD_SHARED` 决定），包含门面/会话/管线/对话框，并用 `$<TARGET_OBJECTS:...>` 汇总对象库；
-- `CyMediaDisTest`：可选 Demo，共享库模式下自动复制 `CyMedia.dll`、FFmpeg DLL 和翻译文件到输出目录。
+- `CyMediaCommon`：公共头、`CYMEDIA_STATIC`、include 根、`/utf-8`；
+- `CyMediaCalc`：`Calc/Calculate/*`，纯 C++，不依赖 Qt/FFmpeg；
+- `CyMediaImage`：`Image/Parse/*`（BMP/JPG/RAW），依赖 `CyMediaCalc` 与 Qt Core；
+- `CyMediaVideo`：`Video/Parse/*`，依赖 FFmpeg 与 Qt Core；
+- `CyMediaView`：`View/View/*` + `View/common/*` + `CyMedia.qrc`，依赖 `CyMediaCalc` 与 Qt/OpenGL；
+- `CyMediaAll`：把已启用模块串起来的便利 `INTERFACE` 目标（不是独立产物）；
+- `CyMediaDisTest`：Demo，显式链接四个模块。
 
 #### 6.2.1 源码集成（推荐）
 
 作为子目录引入，和宿主用同一套编译器/Qt 一起编译，不涉及 DLL 边界：
 
 ```cmake
-set(CYMEDIA_BUILD_SHARED OFF CACHE BOOL "" FORCE)   # 静态库
-set(CYMEDIA_ENABLE_MEDIAIO OFF CACHE BOOL "" FORCE) # 不要 FFmpeg/Parse
+set(CYMEDIA_BUILD_IMAGE ON CACHE BOOL "" FORCE)     # 需要 BMP/JPG/RAW 就开
+set(CYMEDIA_BUILD_VIDEO OFF CACHE BOOL "" FORCE)    # 不要视频/FFmpeg
 set(CYMEDIA_BUILD_DEMO OFF CACHE BOOL "" FORCE)     # 不构建 demo
 add_subdirectory(path/to/CyMedia CyMedia)
 
 add_executable(MyApp main.cpp)
-target_link_libraries(MyApp PRIVATE CyMedia Qt5::Widgets)
+# 只要渲染窗口 + 计算：Image/Video 都可以不链
+target_link_libraries(MyApp PRIVATE CyMediaView CyMediaCalc Qt5::Widgets)
 ```
 
 要点：
 
-- 公共头是 UTF-8；`/utf-8` 已作为 `INTERFACE` 编译选项从 `CyMedia` 传给消费者，中文 Windows 代码页下不会解析坏。
-- 静态链接时 Qt 资源（GLSL/图标/翻译）不会被链接器自动保留；库在 `CyMediaDis` / `CyMediaDisSession` 构造时调用 `CyMedia::ensureResources()`，消费者无需手动 `Q_INIT_RESOURCE`。
-- `CYMEDIA_ENABLE_MEDIAIO=OFF` 时只保留显示/标注/测量/直方图，不需要 FFmpeg 目录；需要文件/视频解析时再打开。
+- 公共头是 UTF-8，`/utf-8` 作为 `INTERFACE` 选项从 `CyMediaCommon` 传给所有使用方。
+- 静态链接时 Qt 资源（GLSL/图标/翻译）由 `CyMediaDis` / `CyMediaDisSession` 构造时的 `CyMedia::ensureResources()` 注册，消费者不用手写 `Q_INIT_RESOURCE`。
+- `CYMEDIA_BUILD_VIDEO=OFF` 时不需要 FFmpeg 目录；只链 `CyMediaView + CyMediaCalc` 即可跑显示/标注/测量/直方图。
 - 静态库与宿主必须使用同一 CRT（默认 `/MD`）和同一 Qt 版本。
 
-安装/SDK：`cmake --install` 只安装 6 个 View 公共头——`View/Display.h`、`View/DisplayTypes.h`、`View/Session/CyMediaDisSession.h`、`View/Widgets/CyHistogramView.h`、`View/Annotation/IItemProvider.h`、`View/Pipeline/ImagePipeline.h`（+ `common/*`、`Calculate/*.h` 与 `common/CyMediaBaseDef.h`；`CYMEDIA_ENABLE_MEDIAIO=ON` 时再加 `Parse/*.h` 与 FFmpeg DLL）。标注实现头、辅助面板头、对话框头不再对外安装。
+安装/静态 SDK：`cmake --install` 安装四个 `.lib`（`CyMediaCalc/Image/Video/View`）+ 公共头（`common/*`、`Calculate/*`、`Parse/*`、View 公共头）；不再有 DLL。手工链接安装包时需给使用方定义 `CYMEDIA_STATIC`。
 
 详细命令、安装规则和 CMake 选项见 [`CyMedia/README.md`](CyMedia/README.md#4-构建)。
 
@@ -520,8 +530,16 @@ GenRelease.bat          :: 增量生成
 GenRelease.bat clean    :: 清空输出目录后生成
 ```
 
-输出到 `OutFile/CyMedia_Release/`，包含 `include/`、`Bin/`、`Lib/`、`Demo/`。`Demo/` 提供
-`CyMediaDisTest` 源码与 `CMakeLists.txt`，可在包内直接构建。详见
+输出到 `OutFile/CyMedia_Release/`：
+
+```text
+include/            公共头（common / Calculate / Parse / View 全树）
+Lib/<arch>/<cfg>/   四个静态库 + PDB + ffmpeg/*.lib 导入库
+Bin/                FFmpeg DLL + colorMap（没有 CyMedia.dll）
+Demo/               CyMediaDisTest 源码 + CMake（用包内静态库构建）
+```
+
+`Demo/` 里的 `CMakeLists.txt` 会按 `CYMEDIA_PACKAGE_ROOT` 找 include 和四个 `.lib`，可直接在包内构建。详见
 [`CyMedia/README.md`](CyMedia/README.md#7-发布包)。
 
 ------
