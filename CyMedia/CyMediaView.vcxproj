@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
       <Configuration>Debug</Configuration>
@@ -110,7 +110,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
-      <AdditionalOptions>/utf-8 /FS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <PreprocessorDefinitions>CYMEDIA_STATIC;QT_NO_PRINTER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -120,7 +120,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
-      <AdditionalOptions>/utf-8 /FS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <PreprocessorDefinitions>CYMEDIA_STATIC;QT_NO_PRINTER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -130,7 +130,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
-      <AdditionalOptions>/utf-8 /FS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <PreprocessorDefinitions>CYMEDIA_STATIC;QT_NO_PRINTER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -140,7 +140,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
-      <AdditionalOptions>/utf-8 /FS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <PreprocessorDefinitions>CYMEDIA_STATIC;QT_NO_PRINTER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -256,15 +256,9 @@
     </QtTranslation>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="View\View\Display.cpp" />
     <ClCompile Include="View\View\Annotation\BaseItem.cpp" />
     <ClCompile Include="View\View\Annotation\DrawItem.cpp" />
     <ClCompile Include="View\View\Annotation\DrawItemTool.cpp" />
-    <ClCompile Include="View\View\Annotation\Item_Ellipse.cpp" />
-    <ClCompile Include="View\View\Annotation\Item_Line.cpp" />
-    <ClCompile Include="View\View\Annotation\Item_Point.cpp" />
-    <ClCompile Include="View\View\Annotation\Item_Polygon.cpp" />
-    <ClCompile Include="View\View\Annotation\Item_Rect.cpp" />
     <ClCompile Include="View\View\Annotation\ItemFactory.cpp" />
     <ClCompile Include="View\View\Annotation\ItemManager.cpp" />
     <ClCompile Include="View\View\Dialogs\LicenseW.cpp" />
@@ -280,7 +274,6 @@
     <ClCompile Include="View\View\Ui\DisplayToolBar.cpp" />
     <ClCompile Include="View\View\Ui\ImageShowWindow.cpp" />
     <ClCompile Include="View\View\Widgets\CyCellStepper.cpp" />
-    <ClCompile Include="View\View\Widgets\cycustomwidget.cpp" />
     <ClCompile Include="View\View\Widgets\CyHistogramView.cpp" />
     <ClCompile Include="View\View\Widgets\GrayMeasurement.cpp" />
     <ClCompile Include="View\View\Widgets\GrayStretch.cpp" />
@@ -290,39 +283,13 @@
     <ClCompile Include="View\common\ResourceInit.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="View\View\Display.h" />
     <ClInclude Include="View\View\DisplayTypes.h" />
-    <ClInclude Include="View\View\Annotation\BaseItem.h" />
     <ClInclude Include="View\View\Annotation\DrawItem.h" />
-    <ClInclude Include="View\View\Annotation\DrawItemTool.h" />
     <ClInclude Include="View\View\Annotation\IItemProvider.h" />
-    <ClInclude Include="View\View\Annotation\Item_Ellipse.h" />
-    <ClInclude Include="View\View\Annotation\Item_Line.h" />
-    <ClInclude Include="View\View\Annotation\Item_Point.h" />
-    <ClInclude Include="View\View\Annotation\Item_Polygon.h" />
-    <ClInclude Include="View\View\Annotation\Item_Rect.h" />
     <ClInclude Include="View\View\Annotation\ItemFactory.h" />
-    <ClInclude Include="View\View\Annotation\ItemManager.h" />
-    <ClInclude Include="View\View\Dialogs\LicenseW.h" />
-    <ClInclude Include="View\View\Dialogs\RawInfoDialog.h" />
-    <ClInclude Include="View\View\Dialogs\recordindicatordialog.h" />
     <ClInclude Include="View\View\Pipeline\ImagePipeline.h" />
     <ClInclude Include="View\View\Pipeline\ImageProcessor.h" />
-    <ClInclude Include="View\View\Render\CyDMediaDisScen.h" />
-    <ClInclude Include="View\View\Render\CyMediaDisView.h" />
-    <ClInclude Include="View\View\Render\CyMediaDisViewBckDraw.h" />
-    <ClInclude Include="View\View\Render\CyMediaDisViewThumbnail.h" />
-    <ClInclude Include="View\View\Session\CyMediaDisSession.h" />
-    <ClInclude Include="View\View\Ui\DisplayToolBar.h" />
-    <ClInclude Include="View\View\Ui\ImageShowWindow.h" />
-    <ClInclude Include="View\View\Widgets\CyCellStepper.h" />
-    <ClInclude Include="View\View\Widgets\cycustomwidget.h" />
-    <ClInclude Include="View\View\Widgets\CyHistogramView.h" />
-    <ClInclude Include="View\View\Widgets\GrayMeasurement.h" />
-    <ClInclude Include="View\View\Widgets\GrayStretch.h" />
-    <ClInclude Include="View\View\Widgets\ledindicator.h" />
     <ClInclude Include="common\CyMediaBaseDef.h" />
-    <ClInclude Include="common\CyMediaI18n.h" />
     <ClInclude Include="common\CyMediaLog.h" />
     <ClInclude Include="common\Export.h" />
     <ClInclude Include="common\ImageTypes.h" />
