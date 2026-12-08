@@ -242,6 +242,8 @@ namespace CyMedia {
                 QMutexLocker lock(&mutex);
                 for (uint32_t i = 0; i < stackSize; ++i) {
                     frameSlots[i].ready.store(false, std::memory_order_release);
+                    // 释放零拷贝帧对调用方缓冲的引用
+                    frameSlots[i].external.reset();
                 }
                 currentSlot.store(-1, std::memory_order_release);
                 writeSlot.store(0, std::memory_order_relaxed);
@@ -685,7 +687,9 @@ namespace CyMedia {
     void ImagePipeline::setFrameCache(bool enable) {
         d->enableCopyRawData.store(enable);
         if (false == enable) {
-            ;//马上释放缓存内存？
+            // 关闭缓存后立即丢弃已有原始帧，避免采样/重处理继续读到旧帧
+            QMutexLocker lock(&d->mutex);
+            d->raw.reset();
         }
     }
 
