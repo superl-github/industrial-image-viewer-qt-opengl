@@ -619,25 +619,185 @@ void demosaicAHD_Split(const T* data, int32_t width, int32_t height, ePixType fo
     }
 }
 
+//------------------------------------------------------------------------
+// AHD 快速内核（F5）
+//
+// 原实现把 R/G/B 分成三份 double 平面，逐像素用 safe() 做边界判断（一个像素
+// 最多 20 次），再选方向插值。这里：
+//  - 平面改 uint16（AHD 只对 <=16bit 走快速路径），四周各留 2 像素零边框，
+//    ±1/±2 取样不再需要边界判断（越界读出 0，与 safe() 一致）；
+//  - 梯度代价与插值拆开：先算 R/B 平面的四方向代价，再选方向取平均；
+//  - 全程 int 运算，与原 double 实现逐位等价（原值都是整数，和/绝对差都不溢出）。
+//
+// 另外，原实现在 R/B 像素上算的 gradH/gradV 两个分支取的是同一组四角像素，
+// 结果完全相同——这段梯度对输出没有影响，快速路径直接跳过。
+//------------------------------------------------------------------------
+struct AhdPlanes {
+    int32_t width = 0;
+    int32_t height = 0;
+    int32_t stride = 0;              // 每行 uint16 数 = width + 4
+    std::vector<uint16_t> plane[3];  // R/G/B，行列各留 2 像素零边框
+
+    uint16_t* row(int c, int32_t y) {
+        return plane[c].data() + static_cast<size_t>(y + 2) * stride + 2;
+    }
+};
+
+template<typename TSrc>
+bool buildAhdPlanes(const ImageShowInfo& info, const TSrc* src, AhdPlanes& out) {
+    if (!src || info.width <= 0 || info.height <= 0) return false;
+    out.width = info.width;
+    out.height = info.height;
+    out.stride = info.width + 4;
+    const size_t total = static_cast<size_t>(out.stride) * (info.height + 4);
+    for (int c = 0; c < 3; ++c) {
+        out.plane[c].assign(total, 0);
+    }
+    for (int32_t y = 0; y < info.height; ++y) {
+        const TSrc* srcRow = src + static_cast<size_t>(y) * info.width;
+        const size_t dstBase = static_cast<size_t>(y + 2) * out.stride + 2;
+        for (int32_t x = 0; x < info.width; ++x) {
+            const RGBChannel ch = getBayerColorType(info.format, x, y);
+            const int idx = (ch == Ch_R) ? 0 : (ch == Ch_G ? 1 : 2);
+            out.plane[idx][dstBase + x] = static_cast<uint16_t>(srcRow[x]);
+        }
+    }
+    return true;
+}
+
+inline RgbPixel demosaicPixelAHDFast(const AhdPlanes& p, ePixType format, int32_t x, int32_t y) {
+    const int32_t st = p.stride;
+    const uint16_t* R = p.plane[0].data() + static_cast<size_t>(y + 2) * st + (x + 2);
+    const uint16_t* G = p.plane[1].data() + static_cast<size_t>(y + 2) * st + (x + 2);
+    const uint16_t* B = p.plane[2].data() + static_cast<size_t>(y + 2) * st + (x + 2);
+
+    auto atR = [&](int32_t dx, int32_t dy) { return static_cast<int32_t>(R[dy * st + dx]); };
+    auto atG = [&](int32_t dx, int32_t dy) { return static_cast<int32_t>(G[dy * st + dx]); };
+    auto atB = [&](int32_t dx, int32_t dy) { return static_cast<int32_t>(B[dy * st + dx]); };
+    auto absDiff = [](int32_t a, int32_t b) { return a > b ? a - b : b - a; };
+
+    int32_t Rv = atR(0, 0);
+    int32_t Gv = atG(0, 0);
+    int32_t Bv = atB(0, 0);
+
+    const RGBChannel c = getBayerColorType(format, x, y);
+    if (c == Ch_G) {
+        // R 平面：四方向代价 + 选向插值
+        const int32_t rl = atR(-1, 0), rr = atR(1, 0);
+        const int32_t ru = atR(0, -1), rd = atR(0, 1);
+        int32_t gradH = absDiff(atR(-2, 0), atR(2, 0)) + absDiff(rl, rr);
+        int32_t gradV = absDiff(atR(0, -2), atR(0, 2)) + absDiff(ru, rd);
+        int32_t gradD1 = absDiff(atR(-2, -2), atR(2, 2)) + absDiff(atR(-1, -1), atR(1, 1));
+        int32_t gradD2 = absDiff(atR(-2, 2), atR(2, -2)) + absDiff(atR(-1, 1), atR(1, -1));
+
+        if (gradH <= gradV && gradH <= gradD1 && gradH <= gradD2) {
+            Rv = (rl + rr + 1) / 2;
+        }
+        else if (gradV <= gradD1 && gradV <= gradD2) {
+            Rv = (ru + rd + 1) / 2;
+        }
+        else if (gradD1 <= gradD2) {
+            Rv = (atR(-1, -1) + atR(1, 1) + 1) / 2;
+        }
+        else {
+            Rv = (atR(-1, 1) + atR(1, -1) + 1) / 2;
+        }
+
+        // B 平面同样处理
+        const int32_t bl = atB(-1, 0), br = atB(1, 0);
+        const int32_t bu = atB(0, -1), bd = atB(0, 1);
+        gradH = absDiff(atB(-2, 0), atB(2, 0)) + absDiff(bl, br);
+        gradV = absDiff(atB(0, -2), atB(0, 2)) + absDiff(bu, bd);
+        gradD1 = absDiff(atB(-2, -2), atB(2, 2)) + absDiff(atB(-1, -1), atB(1, 1));
+        gradD2 = absDiff(atB(-2, 2), atB(2, -2)) + absDiff(atB(-1, 1), atB(1, -1));
+
+        if (gradH <= gradV && gradH <= gradD1 && gradH <= gradD2) {
+            Bv = (bl + br + 1) / 2;
+        }
+        else if (gradV <= gradD1 && gradV <= gradD2) {
+            Bv = (bu + bd + 1) / 2;
+        }
+        else if (gradD1 <= gradD2) {
+            Bv = (atB(-1, -1) + atB(1, 1) + 1) / 2;
+        }
+        else {
+            Bv = (atB(-1, 1) + atB(1, -1) + 1) / 2;
+        }
+    }
+    else if (c == Ch_R) {
+        // G：色差恒定
+        const int32_t g1 = atG(-1, 0) + (Rv - atR(-1, 0));
+        const int32_t g2 = atG(1, 0) + (Rv - atR(1, 0));
+        const int32_t g3 = atG(0, -1) + (Rv - atR(0, -1));
+        const int32_t g4 = atG(0, 1) + (Rv - atR(0, 1));
+        Gv = std::clamp((g1 + g2 + g3 + g4 + 2) / 4, 0, 255);
+
+        // B：四角平均（原实现两个分支取同一组像素，结果相同）
+        Bv = (atB(-1, -1) + atB(1, -1) + atB(-1, 1) + atB(1, 1) + 2) / 4;
+    }
+    else {
+        // G：色差恒定
+        const int32_t g1 = atG(-1, 0) + (Bv - atB(-1, 0));
+        const int32_t g2 = atG(1, 0) + (Bv - atB(1, 0));
+        const int32_t g3 = atG(0, -1) + (Bv - atB(0, -1));
+        const int32_t g4 = atG(0, 1) + (Bv - atB(0, 1));
+        Gv = std::clamp((g1 + g2 + g3 + g4 + 2) / 4, 0, 255);
+
+        Rv = (atR(-1, -1) + atR(1, -1) + atR(-1, 1) + atR(1, 1) + 2) / 4;
+    }
+
+    return {
+        static_cast<uint32_t>(std::clamp(Rv, 0, 255)),
+        static_cast<uint32_t>(std::clamp(Gv, 0, 255)),
+        static_cast<uint32_t>(std::clamp(Bv, 0, 255))
+    };
+}
+
+/// AHD 数据源：<=16bit 用 uint16 padding 平面，>16bit 退回原 double 平面。
+struct AhdSource {
+    bool fast = false;
+    AhdPlanes planes;
+    std::vector<double> R, G, B;
+    ePixType format = MONO;
+    int32_t width = 0;
+    int32_t height = 0;
+
+    RgbPixel pixel(int32_t x, int32_t y) const {
+        if (fast) return demosaicPixelAHDFast(planes, format, x, y);
+        return demosaicPixelAHD(R, G, B, width, height, format, x, y);
+    }
+};
+
+inline bool buildAhdSource(const ImageShowInfo& info, const uint8_t* data, AhdSource& src) {
+    src.format = info.format;
+    src.width = info.width;
+    src.height = info.height;
+    if (info.bit <= 16) {
+        if (info.bit <= 8) {
+            if (!buildAhdPlanes(info, reinterpret_cast<const uint8_t*>(data), src.planes)) return false;
+        }
+        else {
+            if (!buildAhdPlanes(info, reinterpret_cast<const uint16_t*>(data), src.planes)) return false;
+        }
+        src.fast = true;
+        return true;
+    }
+    if (info.bit > 31) return false;
+    src.R.assign(static_cast<size_t>(info.width) * info.height, 0.0);
+    src.G.assign(static_cast<size_t>(info.width) * info.height, 0.0);
+    src.B.assign(static_cast<size_t>(info.width) * info.height, 0.0);
+    demosaicAHD_Split(reinterpret_cast<const uint32_t*>(data), info.width, info.height,
+        info.format, src.R, src.G, src.B);
+    return true;
+}
+
 bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, 
     std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram,
     std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel) {
     int32_t maxColor = (1U << info.bit) - 1;
 
-    // 分离 R, G, B 平面（未采样位置为 0）
-    std::vector<double> R(info.width * info.height, 0), G(info.width * info.height, 0), B(info.width * info.height, 0);
-    if (info.bit <= 8) {
-        demosaicAHD_Split((uint8_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else if (info.bit <= 16) {
-        demosaicAHD_Split((uint16_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else if (info.bit <= 31) {
-        demosaicAHD_Split((uint32_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else {
-        return false;
-    }
+    AhdSource ahd;
+    if (!buildAhdSource(info, data, ahd)) return false;
 
     int32_t pixelCount = info.width * info.height;
     int32_t validCount = 0;
@@ -655,7 +815,7 @@ bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data, 
         for (int32_t y = 0; y < info.height; ++y) {
             for (int32_t x = 0; x < info.width; ++x) {
                 if (mask->at(y * info.width + x)) {
-                    px = demosaicPixelAHD(R, G, B, info.width, info.height, info.format, x, y);
+                    px = ahd.pixel(x, y);
 
                     pRhi[px.r]++;
                     pGhi[px.g]++;
@@ -694,7 +854,7 @@ bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data, 
         validCount = pixelCount;
         for (int32_t y = 0; y < info.height; ++y) {
             for (int32_t x = 0; x < info.width; ++x) {
-                px = demosaicPixelAHD(R, G, B, info.width, info.height, info.format, x, y);
+                px = ahd.pixel(x, y);
                 pRhi[px.r]++;
                 pGhi[px.g]++;
                 pBhi[px.b]++;
@@ -734,27 +894,15 @@ bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data, 
 
 bool computeHistogram_Bayer_AHD_Stretch(const ImageShowInfo& info, const uint8_t* data,
     std::vector<double>& Rhistogram, CyMedia::StretchType type, bool bParallel) {
-    // 分离 R, G, B 平面（未采样位置为 0）
-    std::vector<double> R(info.width * info.height, 0), G(info.width * info.height, 0), B(info.width * info.height, 0);
-    if (info.bit <= 8) {
-        demosaicAHD_Split((uint8_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else if (info.bit <= 16) {
-        demosaicAHD_Split((uint16_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else if (info.bit <= 31) {
-        demosaicAHD_Split((uint32_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else {
-        return false;
-    }
+    AhdSource ahd;
+    if (!buildAhdSource(info, data, ahd)) return false;
 
     uint32_t bitMax = 1 << info.bit;
     int32_t pixelCount = info.width * info.height;
     double* pRhi = Rhistogram.data();
     // 定义一个 lambda 用于计算单像素的拉伸索引（避免重复代码）
     auto calcStretchIdx = [&](int32_t x, int32_t y) -> int32_t {
-        RgbPixel px = demosaicPixelAHD(R, G, B, info.width, info.height, info.format, x, y);
+        RgbPixel px = ahd.pixel(x, y);
         return CyMediaCalc::RGBT2StretchOneFast(px, type, bitMax);
         };
     if (bParallel) {
@@ -1011,7 +1159,7 @@ bool Bayer2RGB(const ImageShowInfo& info, const uint8_t* data, T* outdata, Demos
         }break;
 
         case CyMedia::DEMOSAIC_AHD: {
-            return Bayer2RGB_AHD(info, data, outdata);
+            return Bayer2RGB_AHD(info, data, outdata, bseria);
         }break;
     }
 
@@ -1095,7 +1243,7 @@ bool Bayer2RGB_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* outdat
     }break;
 
     case CyMedia::DEMOSAIC_AHD: {
-        return Bayer2RGB_AHD(info, data, outdata);
+        return Bayer2RGB_AHD(info, data, outdata, bseria);
     }break;
     }
 
@@ -1104,20 +1252,8 @@ bool Bayer2RGB_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* outdat
 
 template<typename T>
 bool Bayer2RGB_AHD(const ImageShowInfo& info, const uint8_t* data, T* outdata, bool seria/* = true*/) {
-    // 分离 R, G, B 平面（未采样位置为 0）
-    std::vector<double> R(info.width * info.height, 0), G(info.width * info.height, 0), B(info.width * info.height, 0);
-    if (info.bit <= 8) {
-        demosaicAHD_Split((uint8_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else if (info.bit <= 16) {
-        demosaicAHD_Split((uint16_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else if (info.bit <= 31) {
-        demosaicAHD_Split((uint32_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else {
-        return false;
-    }
+    AhdSource ahd;
+    if (!buildAhdSource(info, data, ahd)) return false;
     bool tSerial = seria;
     // 并行插值并输出
     if (false == tSerial) {
@@ -1125,7 +1261,7 @@ bool Bayer2RGB_AHD(const ImageShowInfo& info, const uint8_t* data, T* outdata, b
         concurrency::parallel_for(0, static_cast<int>(info.height), [&](int y) {
             for (int x = 0; x < info.width; ++x) {
                 int32_t idx = y * info.width + x;
-                RgbPixel tempColor = demosaicPixelAHD(R, G, B, info.width, info.height, info.format, x, y);
+                RgbPixel tempColor = ahd.pixel(x, y);
                 outdata[idx * 3 + 0] = static_cast<T>(tempColor.r);
                 outdata[idx * 3 + 1] = static_cast<T>(tempColor.g);
                 outdata[idx * 3 + 2] = static_cast<T>(tempColor.b);
@@ -1136,7 +1272,7 @@ bool Bayer2RGB_AHD(const ImageShowInfo& info, const uint8_t* data, T* outdata, b
         for (int y = 0; y < info.height; ++y) {
             for (int x = 0; x < info.width; ++x) {
                 int32_t idx = y * info.width + x;
-                RgbPixel tempColor = demosaicPixelAHD(R, G, B, info.width, info.height, info.format, x, y);
+                RgbPixel tempColor = ahd.pixel(x, y);
                 outdata[idx * 3 + 0] = static_cast<T>(tempColor.r);
                 outdata[idx * 3 + 1] = static_cast<T>(tempColor.g);
                 outdata[idx * 3 + 2] = static_cast<T>(tempColor.b);
@@ -1150,7 +1286,7 @@ bool Bayer2RGB_AHD(const ImageShowInfo& info, const uint8_t* data, T* outdata, b
         for (int y = 0; y < info.height; ++y) {
             for (int x = 0; x < info.width; ++x) {
                 int32_t idx = y * info.width + x;
-                RgbPixel tempColor = demosaicPixelAHD(R, G, B, info.width, info.height, info.format, x, y);
+                RgbPixel tempColor = ahd.pixel(x, y);
                 outdata[idx * 3 + 0] = static_cast<T>(tempColor.r);
                 outdata[idx * 3 + 1] = static_cast<T>(tempColor.g);
                 outdata[idx * 3 + 2] = static_cast<T>(tempColor.b);
@@ -1161,20 +1297,8 @@ bool Bayer2RGB_AHD(const ImageShowInfo& info, const uint8_t* data, T* outdata, b
     return true;
 }
 bool Bayer2RGB_AHD_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* outdata, bool seria/* = true*/) {
-    // 分离 R, G, B 平面（未采样位置为 0）
-    std::vector<double> R(info.width * info.height, 0), G(info.width * info.height, 0), B(info.width * info.height, 0);
-    if (info.bit <= 8) {
-        demosaicAHD_Split((uint8_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else if (info.bit <= 16) {
-        demosaicAHD_Split((uint16_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else if (info.bit <= 31) {
-        demosaicAHD_Split((uint32_t*)data, info.width, info.height, info.format, R, G, B);
-    }
-    else {
-        return false;
-    }
+    AhdSource ahd;
+    if (!buildAhdSource(info, data, ahd)) return false;
     bool tSerial = seria;
     float scale = 256.0 / (1 << info.bit);
     // 并行插值并输出
@@ -1183,7 +1307,7 @@ bool Bayer2RGB_AHD_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* ou
         concurrency::parallel_for(0, static_cast<int>(info.height), [&](int y) {
             for (int x = 0; x < info.width; ++x) {
                 int32_t idx = y * info.width + x;
-                RgbPixel tempColor = demosaicPixelAHD(R, G, B, info.width, info.height, info.format, x, y);
+                RgbPixel tempColor = ahd.pixel(x, y);
                 outdata[idx * 3 + 0] = (tempColor.r) * scale;
                 outdata[idx * 3 + 1] = (tempColor.g) * scale;
                 outdata[idx * 3 + 2] = (tempColor.b) * scale;
@@ -1194,7 +1318,7 @@ bool Bayer2RGB_AHD_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* ou
         for (int y = 0; y < info.height; ++y) {
             for (int x = 0; x < info.width; ++x) {
                 int32_t idx = y * info.width + x;
-                RgbPixel tempColor = demosaicPixelAHD(R, G, B, info.width, info.height, info.format, x, y);
+                RgbPixel tempColor = ahd.pixel(x, y);
                 outdata[idx * 3 + 0] = (tempColor.r) * scale;
                 outdata[idx * 3 + 1] = (tempColor.g) * scale;
                 outdata[idx * 3 + 2] = (tempColor.b) * scale;
@@ -1208,7 +1332,7 @@ bool Bayer2RGB_AHD_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* ou
         for (int y = 0; y < info.height; ++y) {
             for (int x = 0; x < info.width; ++x) {
                 int32_t idx = y * info.width + x;
-                RgbPixel tempColor = demosaicPixelAHD(R, G, B, info.width, info.height, info.format, x, y);
+                RgbPixel tempColor = ahd.pixel(x, y);
                 outdata[idx * 3 + 0] = (tempColor.r) * scale;
                 outdata[idx * 3 + 1] = (tempColor.g) * scale;
                 outdata[idx * 3 + 2] = (tempColor.b) * scale;
