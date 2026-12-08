@@ -103,8 +103,6 @@ namespace CyMedia {
         bool isRunning() const;
         bool hasImage() const;
         ImageShowInfo imageInfo() const;
-        /// 最近一帧信息引用（内部解析后的信息，无锁，供既有 API 返回引用；不要跨线程长期持有）。
-        const ImageShowInfo& imageInfoRef() const;
 
         /// 设置内部缓存图像使能，使能后，内部会根据帧率情况缓存数据供像素采样/参数变化后的重处理
         void setFrameCache(bool enable);

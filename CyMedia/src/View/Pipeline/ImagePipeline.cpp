@@ -671,10 +671,6 @@ namespace CyMedia {
         return d->imageInfo;
     }
 
-    const ImageShowInfo& ImagePipeline::imageInfoRef() const {
-        return d->imageInfo;
-    }
-
 
     void ImagePipeline::setFrameCache(bool enable) {
         d->enableCopyRawData.store(enable);
