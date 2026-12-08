@@ -1,6 +1,6 @@
 # CyMedia 库
 
-> 版本：`V 1.3.0`  
+> 版本：`V 2.0`  
 > 平台：Windows / Qt 5.14.2 / MSVC 2022  
 > 显示模块详细设计见源码树 `CyMedia/View/View/README.md`（发布包内为 `include/View/README.md`）。
 
@@ -8,15 +8,16 @@
 
 ## 1. 模块
 
-CyMedia 编译为 `CyMedia.dll` + `CyMedia.lib`。
+2.0 拆成四个静态库（没有 DLL），公共定义是 header-only 的 `CyMediaCommon`：
 
-| 模块 | 职责 | Qt UI 依赖 |
-| --- | --- | --- |
-| `Calculate` | 直方图、拉伸参数、Bayer/YUV 转换、颜色空间转换 | 否 |
-| `Parse` | 图像 Raw/BMP/PNG/JPEG；视频 Raw/AVI/MP4 | 否 |
-| `common` | 像素类型、图像信息、解析类型、日志、版本、导出宏 | 否 |
-| `View` | 图像显示、交互、标注、OpenGL 渲染、处理管线 | 是 |
-| `CyMediaDisTest` | 示例与冒烟测试程序 | 是 |
+| 目标 | 目录 | 职责 | 依赖 |
+| --- | --- | --- | --- |
+| `CyMediaCommon` | `common/` | 像素类型、解析类型、日志、版本、导出宏 | —（INTERFACE） |
+| `CyMediaCalc` | `Calc/Calculate/` | 直方图、拉伸参数、Bayer/YUV 转换、颜色空间转换 | Common |
+| `CyMediaImage` | `Image/Parse/` | 图像 Raw/BMP/JPG 读写 | Common + Calc + Qt Core |
+| `CyMediaVideo` | `Video/Parse/` | 视频 Raw/AVI/MP4（FFmpeg） | Common + FFmpeg + Qt Core |
+| `CyMediaView` | `View/` | 显示、交互、标注、OpenGL 渲染、处理管线、面板 | Common + Calc + Qt/OpenGL |
+| `CyMediaDisTest` | `../CyMediaDisTest/` | 示例与冒烟测试程序 | 四个模块 + Qt |
 
 ### 1.1 解析格式
 
@@ -149,15 +150,17 @@ display->setDrawMode(CyDisDrawItem::Rectangle);
 
 ### 4.2 Visual Studio
 
-打开根目录 `CyMedia.sln`，选择 `Debug|x64` 或 `Release|x64`：
+打开根目录 `CyMedia.sln`，选择 `Debug|x64` 或 `Release|x64`（Win32 需要对应 Qt 32 位安装）：
 
 ```text
-OutFile/x64/Release/CyMedia.dll
-OutFile/x64/Release/CyMedia.lib
+OutFile/x64/Release/CyMediaCalc.lib
+OutFile/x64/Release/CyMediaImage.lib
+OutFile/x64/Release/CyMediaVideo.lib
+OutFile/x64/Release/CyMediaView.lib
 OutFile/CyMediaDisTest/x64/Release/CyMediaDisTest.exe
 ```
 
-VS 工程由 Qt VS Tools（`QtMsBuild`）驱动。
+VS 工程由 Qt VS Tools（`QtMsBuild`）驱动；四个静态库工程的源文件列表分别对应 `Calc/Calculate`、`Image/Parse`、`Video/Parse`、`View`，demo 通过工程引用链接四个库并额外链接 FFmpeg 导入库。
 
 ### 4.3 CMake
 
@@ -179,7 +182,9 @@ cmake --build build-win32 --config Release --parallel
 
 | 选项 | 默认 | 说明 |
 | --- | --- | --- |
-| `CYMEDIA_BUILD_DEMO` | `ON` | 构建 `CyMediaDisTest` |
+| `CYMEDIA_BUILD_IMAGE` | `ON` | 构建 `CyMediaImage`（BMP/JPG/RAW） |
+| `CYMEDIA_BUILD_VIDEO` | `ON` | 构建 `CyMediaVideo`；只有它需要 FFmpeg |
+| `CYMEDIA_BUILD_DEMO` | 顶层 `ON` | 构建 `CyMediaDisTest`（需要 Image + Video） |
 | `CYMEDIA_DEPLOY_QT` | `OFF` | Demo 构建后执行 `windeployqt` |
 | `CMAKE_PREFIX_PATH` | — | Qt 安装目录 |
 
@@ -187,12 +192,12 @@ cmake --build build-win32 --config Release --parallel
 
 CMake 处理：
 
-- `.qrc`、`.ui` 与 `.cpp` 内的 `Q_OBJECT` / `.moc`；
+- `.qrc`、`.ui` 与 `Q_OBJECT` / `.moc`；
 - Demo 的 `App_*.qm` 翻译文件；
-- x64 / Win32 的 FFmpeg include/lib；
-- `CyMedia.dll`、FFmpeg DLL、Demo 翻译文件到输出目录。
+- x64 / Win32 的 FFmpeg include/lib（仅 `CyMediaVideo`）；
+- FFmpeg DLL、Demo 翻译文件到输出目录（不再拷贝 `CyMedia.dll`）。
 
-> 维护提示：源文件列表变化时，同步更新 `CyMedia.vcxproj`、`CyMedia.vcxproj.filters` 与对应 `CMakeLists.txt`，保持两套构建一致。
+> 维护提示：新增源文件时同步更新对应模块的 `CyMedia*.vcxproj` 与 `CyMedia/CMakeLists.txt`；四个模块互相独立，不要把 `Calculate` 的源文件塞进 View 工程。
 
 ### 4.4 CMake 安装
 
@@ -202,10 +207,13 @@ cmake --install build --config Release --prefix install
 
 ```text
 install/
-├── bin/CyMedia.dll
-├── bin/avcodec-*.dll ...          # FFmpeg runtime
+├── bin/avcodec-*.dll ...          # FFmpeg runtime（Video 模块）
 ├── bin/colorMap/                  # ColorMap 数据
-├── lib/CyMedia.lib
+├── lib/
+│   ├── CyMediaCalc.lib
+│   ├── CyMediaImage.lib
+│   ├── CyMediaVideo.lib
+│   └── CyMediaView.lib
 └── include/
     ├── CyMediaBaseDef.h
     ├── common/
@@ -221,14 +229,13 @@ Qt 运行库（`Qt5Core.dll`、`platforms/qwindows.dll` 等）由使用方用 `w
 ## 5. 运行依赖
 
 ```text
-CyMedia.dll
 Qt5Core.dll / Qt5Gui.dll / Qt5Widgets.dll / Qt5OpenGL.dll
 platforms/qwindows.dll
-avcodec-*.dll / avformat-*.dll / avutil-*.dll / swscale-*.dll ...
+avcodec-*.dll / avformat-*.dll / avutil-*.dll / swscale-*.dll ...   # 仅用到视频时
 colorMap/
 ```
 
-图标、GLSL、翻译通过 `.qrc` 编译进 DLL；ColorMap 从运行目录 `colorMap/` 读取。
+图标、GLSL、翻译通过 `.qrc` 编译进 `CyMediaView.lib`；ColorMap 从运行目录 `colorMap/` 读取。静态链接下资源由 `CyMedia::ensureResources()` 注册。
 
 ---
 
@@ -254,16 +261,16 @@ OutFile/CyMedia_Release/
 ├── README.md
 ├── include/
 │   ├── CyMediaBaseDef.h
-│   ├── View/
+│   ├── View/                  # 完整 View 头树（Demo 会直接 include）
 │   ├── Parse/
 │   ├── Calculate/
 │   └── common/
 ├── Bin/
-│   ├── x64/{Debug,Release}/CyMedia.dll + FFmpeg DLL
+│   ├── x64/{Debug,Release}/   # FFmpeg DLL（没有 CyMedia.dll）
 │   ├── Win32/{Debug,Release}/
 │   └── colorMap/
 ├── Lib/
-│   ├── x64/{Debug,Release}/CyMedia.lib + .pdb
+│   ├── x64/{Debug,Release}/   # 四个 .lib + PDB + ffmpeg/*.lib
 │   └── Win32/{Debug,Release}/
 └── Demo/
     └── CyMediaDisTest/        # 源码 + CMakeLists
