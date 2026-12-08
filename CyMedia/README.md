@@ -24,10 +24,10 @@ CyMedia 编译为 `CyMedia.dll` + `CyMedia.lib`。
 
 | 操作 | 格式 | 说明 |
 | --- | --- | --- |
-| 读取 | Raw（带 `ImageShowInfo` 头） | `openImage()` |
+| 读取 | Raw（v2 版本化头，兼容 v1） | `openImage()`；`magic=CYRW` + `version=2` + 40 字节头，v1 旧文件自动识别 |
 | 读取 | Raw（无头） | `openImage_NotHeaderRaw()`，调用方提供宽高/位深/格式/偏移 |
 | 读取 | BMP / PNG / JPEG | stb_image，8 位，Mono/RGB/RGBA |
-| 保存 | Raw（可带 `ImageShowInfo` 头） | `ImageSaveOpe::rawAddHead` 控制写头 |
+| 保存 | Raw（v2 头 / 纯数据） | `ImageSaveOpe::rawAddHead` 控制是否写 40 字节 v2 头 |
 | 保存 | BMP / PNG / JPEG | 仅 `info.bit == 8` |
 
 - `.tif/.tiff` 后缀可被 `getTypeByPath()` 识别，但 stb_image 不提供 TIFF 解码。
@@ -57,7 +57,7 @@ CyMedia/                       # 仓库根
 │   │   ├── common/            # 公共类型与日志
 │   │   └── View/              # 显示模块
 │   ├── resources/             # 图标、GLSL、翻译、ColorMap
-│   ├── 3rdparty/              # FFmpeg / QCustomPlot / stb_image
+│   ├── 3rdparty/              # FFmpeg / stb_image
 │   ├── CyMedia.vcxproj
 │   └── CMakeLists.txt
 ├── CyMediaDisTest/            # 示例程序
@@ -225,7 +225,7 @@ avcodec-*.dll / avformat-*.dll / avutil-*.dll / swscale-*.dll ...
 colorMap/
 ```
 
-图标、GLSL、翻译、QCustomPlot 通过 `.qrc` 编译进 DLL；ColorMap 从运行目录 `colorMap/` 读取。
+图标、GLSL、翻译通过 `.qrc` 编译进 DLL；ColorMap 从运行目录 `colorMap/` 读取。
 
 ---
 
@@ -233,7 +233,7 @@ colorMap/
 
 - 在 `QApplication` 创建前设置 `QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts)`。
 - `CyMediaDis::upImageData()` 可从采集线程调用；`ImagePipeline` 负责队列与处理线程。
-- 单帧/同步场景使用 `setDirectUpImage(true)`。
+- 低延迟：`setImageStackNum(1~3)` + 零拷贝 `ImagePipeline::submit(info, FrameBuffer)`；完全自管帧循环用 `setExternalSource(true)`。
 - 工作线程的 OpenGL 上传依赖共享上下文，不跨线程直接操作渲染器。
 - `ImagePipeline::Sink::onFrame()` 在工作线程执行；渲染上传在该回调内完成，尺寸/渲染完成信号排队到 UI 线程。
 
@@ -305,5 +305,4 @@ Demo 的 CMake 自动从包根目录查找 `include/`、`Lib/`、`Bin/`；包被
 
 - Qt 5.14.2（LGPL/商业许可）
 - FFmpeg（LGPL/GPL，按构建配置）
-- QCustomPlot（GPL/商业许可）
 - stb_image（public domain / MIT）

@@ -124,13 +124,12 @@ Session         ──> Render/CyMediaDisView       （只依赖一个渲染目�
       ▼
 ┌──────────────────────── ImagePipeline ────────────────────────┐
 │ 1. 校验尺寸、位深、长度、上限                                  │
-│ 2. 直接模式：当前线程同步处理                                  │
-│ 3. 队列模式：取空闲 slot → 拷贝 → ready → 唤醒工作线程          │
-│ 4. 工作线程等待渲染端 OpenGL ready                             │
-│ 5. 保存原始帧副本（像素采样、参数变化后的重处理）              │
-│ 6. ImageProcessor：Bayer/YUV/MJPG/MonoPacked → 统一格式        │
-│ 7. 更新 dataFps / dataSlow                                     │
-│ 8. Sink::onFrame(PipelineFrame)                                │
+│ 2. 队列模式：取空闲 slot → 拷贝（零拷贝提交则持 shared_ptr）→ ready → 唤醒工作线程 │
+│ 3. 工作线程等待渲染端 OpenGL ready                             │
+│ 4. 保存原始帧副本（像素采样、参数变化后的重处理）              │
+│ 5. ImageProcessor：Bayer/YUV/MJPG/MonoPacked → 统一格式        │
+│ 6. 更新 dataFps / dataSlow                                     │
+│ 7. Sink::onFrame(PipelineFrame)                                │
 └────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -156,7 +155,6 @@ Session         ──> Render/CyMediaDisView       （只依赖一个渲染目�
 | --- | --- |
 | 普通推流 | `upImageData()` 校验并入队后返回；处理在 `ImagePipeline` 工作线程 |
 | 低帧率（< 2.1 FPS） | `dataSlow = true`，逐帧保存原始副本，面板与采样按低帧率策略更新 |
-| 直接模式 | `setDirectUpImage(true)`：不入队，在调用线程同步处理 |
 | 参数重处理 | 拉伸/去马赛克/YUV 参数变化时调用 `requestReprocess()`，使用原始帧副本 |
 | 清空 | `clearImage()` 停止线程、清队列、清原始帧；短窗口内拒绝新帧 |
 
@@ -268,19 +266,15 @@ CyMedia::ImageShowInfo info(width, height, bit, CyMedia::MONO);
 display->upImageData(info, data);          // data 返回后可释放
 ```
 
-低延迟/单帧：
-
-```cpp
-display->setDirectUpImage(true);
-display->upImageData(info, data);
-```
+低延迟：把 `setImageStackNum(1~3)` 与零拷贝 `ImagePipeline::submit(info, FrameBuffer)` 组合使用；
+需要完全自管帧循环时用外源模式（见 5.1）。
 
 ### 6.2 图像增强
 
 ```cpp
 display->setColorMap("jet");
 display->setStretchType(CyMedia::stretch_HSV);
-display->setStreaChPara(20, 235);
+display->setStretchPara(20, 235);
 display->setDemosaic(CyMedia::DEMOSAIC_MALVA);
 display->setYUVMethod(CyMedia::BT601);
 ```
@@ -291,7 +285,7 @@ display->setYUVMethod(CyMedia::BT601);
 display->zoomIn();
 display->zoomOut();
 display->zoomAuto();
-display->zoomraw(true);
+display->zoomRaw(true);
 display->setThumbnailAutoEnable(true);
 display->setToolBarVisible(true);
 ```
@@ -299,18 +293,17 @@ display->setToolBarVisible(true);
 ### 6.4 标注
 
 ```cpp
-connect(display, &CyMedia::CyMediaDis::itemDrawed,
-        [](QUuid id) { /* 保存 UUID */ });
-
 display->setDrawMode(CyDisDrawItem::Rectangle);
-QUuid id = display->addItem(CyDisDrawItem::Rectangle);
+CyDisDrawItem::AnnotationId id = display->addItem(CyDisDrawItem::Rectangle);
 display->setItemSelected(id);
-display->removeItme(id);
+display->removeItem(id);
 display->clearItem();
 ```
 
-`items()` / `getItem()` 返回 `CyDisDrawItem::BaseItem*`，属于标注高级接口；
-解引用时包含 `View/Annotation/BaseItem.h`。常规业务使用 UUID API。
+门面不再重发 `itemDrawed/itemRemoved/itemSelected`，也不再暴露 `items()/getItem()`。
+需要监听标注事件时用会话装配方式直接连 `ItemManager` 的
+`itemAdded/itemRemoved/itemSelectionChanged/itemGeometryChanged`
+（见 `CyMediaDisTest/CySessionWindow.cpp`）。
 
 ### 6.5 辅助面板（可选）
 
