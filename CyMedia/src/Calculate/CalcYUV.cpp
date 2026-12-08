@@ -4,6 +4,7 @@
 #include <vector>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 #if defined _MSC_VER
 #include <ppl.h>
@@ -441,53 +442,213 @@ bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data, st
     return true;
 }
 
+//------------------------------------------------------------------------
+// YUV→RGB / Y 的行专用内核（F2）
+//
+// 原实现逐像素调用 getYUV()：每个像素都要 switch 一次格式、算一次 x/2 和行偏移。
+// 这里把格式 switch 提到行外，每行只算一次行指针；4:2:2 的宏块与 4:2:0 的 UV
+// 行按 2 像素成对处理，U/V 每对只取一次。数值仍走 YUVtoRGB（同样的 double
+// 常量与截断），所以输出与旧实现逐字节一致。
+//------------------------------------------------------------------------
+namespace {
+    template<bool SwapUV>
+    inline void yuvRowPacked422(const uint8_t* row, int w, uint8_t* out) {
+        int x = 0;
+        for (; x + 1 < w; x += 2) {
+            const uint8_t* p = row + x * 2;
+            const uint8_t u = SwapUV ? p[3] : p[1];
+            const uint8_t v = SwapUV ? p[1] : p[3];
+            uint8_t r = 0, g = 0, b = 0;
+            YUVtoRGB(p[0], u, v, r, g, b);
+            out[x * 3 + 0] = r; out[x * 3 + 1] = g; out[x * 3 + 2] = b;
+            YUVtoRGB(p[2], u, v, r, g, b);
+            out[(x + 1) * 3 + 0] = r; out[(x + 1) * 3 + 1] = g; out[(x + 1) * 3 + 2] = b;
+        }
+        if (x < w) {
+            const int macro = (x / 2) * 4;
+            const uint8_t u = SwapUV ? row[macro + 3] : row[macro + 1];
+            const uint8_t v = SwapUV ? row[macro + 1] : row[macro + 3];
+            uint8_t r = 0, g = 0, b = 0;
+            YUVtoRGB(row[x * 2], u, v, r, g, b);
+            out[x * 3 + 0] = r; out[x * 3 + 1] = g; out[x * 3 + 2] = b;
+        }
+    }
+
+    inline void yuvGrayRowPacked422(const uint8_t* row, int w, uint8_t* out) {
+        for (int x = 0; x < w; ++x) {
+            out[x] = row[x * 2];
+        }
+    }
+
+    /// 4:2:2 平面：U/V 与 Y 同高，每两列共用一个 UV。
+    template<bool SwapUV>
+    inline void yuvRowPlanar422(const uint8_t* yrow, const uint8_t* urow,
+        const uint8_t* vrow, int w, uint8_t* out) {
+        const uint8_t* up = SwapUV ? vrow : urow;
+        const uint8_t* vp = SwapUV ? urow : vrow;
+        int x = 0;
+        for (; x + 1 < w; x += 2) {
+            const uint8_t u = up[x >> 1];
+            const uint8_t v = vp[x >> 1];
+            uint8_t r = 0, g = 0, b = 0;
+            YUVtoRGB(yrow[x], u, v, r, g, b);
+            out[x * 3 + 0] = r; out[x * 3 + 1] = g; out[x * 3 + 2] = b;
+            YUVtoRGB(yrow[x + 1], u, v, r, g, b);
+            out[(x + 1) * 3 + 0] = r; out[(x + 1) * 3 + 1] = g; out[(x + 1) * 3 + 2] = b;
+        }
+        if (x < w) {
+            const uint8_t u = up[x >> 1];
+            const uint8_t v = vp[x >> 1];
+            uint8_t r = 0, g = 0, b = 0;
+            YUVtoRGB(yrow[x], u, v, r, g, b);
+            out[x * 3 + 0] = r; out[x * 3 + 1] = g; out[x * 3 + 2] = b;
+        }
+    }
+
+    /// 4:2:0 半平面（NV12/NV21）：UV 交错，每两列共用一个 UV 对。
+    template<bool SwapUV>
+    inline void yuvRowSemiPlanar420(const uint8_t* yrow, const uint8_t* uvrow,
+        int w, uint8_t* out) {
+        int x = 0;
+        for (; x + 1 < w; x += 2) {
+            const uint8_t* uv = uvrow + (x >> 1) * 2;
+            const uint8_t u = SwapUV ? uv[1] : uv[0];
+            const uint8_t v = SwapUV ? uv[0] : uv[1];
+            uint8_t r = 0, g = 0, b = 0;
+            YUVtoRGB(yrow[x], u, v, r, g, b);
+            out[x * 3 + 0] = r; out[x * 3 + 1] = g; out[x * 3 + 2] = b;
+            YUVtoRGB(yrow[x + 1], u, v, r, g, b);
+            out[(x + 1) * 3 + 0] = r; out[(x + 1) * 3 + 1] = g; out[(x + 1) * 3 + 2] = b;
+        }
+        if (x < w) {
+            const uint8_t* uv = uvrow + (x >> 1) * 2;
+            const uint8_t u = SwapUV ? uv[1] : uv[0];
+            const uint8_t v = SwapUV ? uv[0] : uv[1];
+            uint8_t r = 0, g = 0, b = 0;
+            YUVtoRGB(yrow[x], u, v, r, g, b);
+            out[x * 3 + 0] = r; out[x * 3 + 1] = g; out[x * 3 + 2] = b;
+        }
+    }
+}
+
 bool YUV2RGBConver(const ImageShowInfo& info, const uint8_t* __restrict data,
     uint8_t* __restrict outdata, YUVTransMethod func) {
     if (!info.isYUV() || data == nullptr || outdata == nullptr)
         return false;
 
-    int w = info.width;
-    int h = info.height;
-    int total = w * h;
+    const int w = info.width;
+    const int h = info.height;
+    if (w <= 0 || h <= 0) return false;
+
     const bool gray = (func == YUVTRANS_Y);
+    const size_t outStride = static_cast<size_t>(w) * (gray ? 1 : 3);
 
-    // 定义并行任务（每个像素独立转换）
-    auto convert_pixel = [&](int h) {
-        int y = h;
-        uint8_t Y, U, V;
-        for (int x = 0; x < w; x++) {
-            if (!getYUV(info, data, x, y, Y, U, V)) return;
-            if (gray) {
-                outdata[y * w + x] = Y;
-            }
-            else {
-                uint8_t R, G, B;
-                YUVtoRGB(Y, U, V, R, G, B);
-                outdata[(y * w + x) * 3 + 0] = R;
-                outdata[(y * w + x) * 3 + 1] = G;
-                outdata[(y * w + x) * 3 + 2] = B;
-            }
-        }
-        };
-
-    // 并行选择
+    auto runRows = [&](auto&& rowFn) {
 #if defined _MSC_VER
-    // Windows 平台使用 PPL
-    concurrency::parallel_for(0, h, convert_pixel);
+        concurrency::parallel_for(0, h, [&](int y) {
+            rowFn(y, outdata + static_cast<size_t>(y) * outStride);
+            });
 #elif defined _OPENMP
-    // 支持 OpenMP 时使用
 #pragma omp parallel for
-    for (int idx = 0; idx < h; ++idx) {
-        convert_pixel(idx);
-    }
+        for (int y = 0; y < h; ++y) {
+            rowFn(y, outdata + static_cast<size_t>(y) * outStride);
+        }
 #else
-    // 串行回退
-    for (int idx = 0; idx < h; ++idx) {
-        convert_pixel(idx);
-    }
+        for (int y = 0; y < h; ++y) {
+            rowFn(y, outdata + static_cast<size_t>(y) * outStride);
+        }
 #endif
+    };
 
-    return true;
+    const size_t ySize = static_cast<size_t>(w) * h;
+    const int uvW = w / 2;
+
+    switch (info.format) {
+    case FOURCC_YUY2:
+        runRows([&](int y, uint8_t* out) {
+            const uint8_t* row = data + static_cast<size_t>(y) * w * 2;
+            if (gray) yuvGrayRowPacked422(row, w, out);
+            else yuvRowPacked422<false>(row, w, out);
+            });
+        return true;
+    case FOURCC_YVYU:
+        runRows([&](int y, uint8_t* out) {
+            const uint8_t* row = data + static_cast<size_t>(y) * w * 2;
+            if (gray) yuvGrayRowPacked422(row, w, out);
+            else yuvRowPacked422<true>(row, w, out);
+            });
+        return true;
+    case FOURCC_I422: {
+        const uint8_t* uplane = data + ySize;
+        const uint8_t* vplane = uplane + static_cast<size_t>(uvW) * h;
+        runRows([&](int y, uint8_t* out) {
+            const uint8_t* yrow = data + static_cast<size_t>(y) * w;
+            if (gray) std::memcpy(out, yrow, static_cast<size_t>(w));
+            else yuvRowPlanar422<false>(yrow, uplane + static_cast<size_t>(y) * uvW,
+                vplane + static_cast<size_t>(y) * uvW, w, out);
+            });
+        return true;
+    }
+    case FOURCC_YV16: {
+        const uint8_t* vplane = data + ySize;
+        const uint8_t* uplane = vplane + static_cast<size_t>(uvW) * h;
+        runRows([&](int y, uint8_t* out) {
+            const uint8_t* yrow = data + static_cast<size_t>(y) * w;
+            if (gray) std::memcpy(out, yrow, static_cast<size_t>(w));
+            else yuvRowPlanar422<true>(yrow, uplane + static_cast<size_t>(y) * uvW,
+                vplane + static_cast<size_t>(y) * uvW, w, out);
+            });
+        return true;
+    }
+    case FOURCC_I420: {
+        const uint8_t* uplane = data + ySize;
+        const uint8_t* vplane = uplane + static_cast<size_t>(uvW) * (h / 2);
+        runRows([&](int y, uint8_t* out) {
+            const uint8_t* yrow = data + static_cast<size_t>(y) * w;
+            if (gray) std::memcpy(out, yrow, static_cast<size_t>(w));
+            else {
+                const size_t uvRow = static_cast<size_t>(y >> 1) * uvW;
+                yuvRowPlanar422<false>(yrow, uplane + uvRow, vplane + uvRow, w, out);
+            }
+            });
+        return true;
+    }
+    case FOURCC_YV12: {
+        const uint8_t* vplane = data + ySize;
+        const uint8_t* uplane = vplane + static_cast<size_t>(uvW) * (h / 2);
+        runRows([&](int y, uint8_t* out) {
+            const uint8_t* yrow = data + static_cast<size_t>(y) * w;
+            if (gray) std::memcpy(out, yrow, static_cast<size_t>(w));
+            else {
+                const size_t uvRow = static_cast<size_t>(y >> 1) * uvW;
+                yuvRowPlanar422<true>(yrow, uplane + uvRow, vplane + uvRow, w, out);
+            }
+            });
+        return true;
+    }
+    case FOURCC_NV12: {
+        const uint8_t* uvplane = data + ySize;
+        runRows([&](int y, uint8_t* out) {
+            const uint8_t* yrow = data + static_cast<size_t>(y) * w;
+            if (gray) std::memcpy(out, yrow, static_cast<size_t>(w));
+            else yuvRowSemiPlanar420<false>(yrow,
+                uvplane + static_cast<size_t>(y >> 1) * w, w, out);
+            });
+        return true;
+    }
+    case FOURCC_NV21: {
+        const uint8_t* uvplane = data + ySize;
+        runRows([&](int y, uint8_t* out) {
+            const uint8_t* yrow = data + static_cast<size_t>(y) * w;
+            if (gray) std::memcpy(out, yrow, static_cast<size_t>(w));
+            else yuvRowSemiPlanar420<true>(yrow,
+                uvplane + static_cast<size_t>(y >> 1) * w, w, out);
+            });
+        return true;
+    }
+    default:
+        return false;
+    }
 }
 
 } // namespace CyMediaCalc_YUV
