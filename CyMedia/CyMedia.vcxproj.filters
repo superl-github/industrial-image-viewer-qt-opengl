@@ -72,6 +72,9 @@
     <ClInclude Include="src\common\CyMediaLog.h">
       <Filter>src\common</Filter>
     </ClInclude>
+    <ClInclude Include="src\common\ResourceInit.h">
+      <Filter>src\common</Filter>
+    </ClInclude>
     <ClInclude Include="src\Calculate\Calculate.h">
       <Filter>src\Calculate</Filter>
     </ClInclude>
@@ -156,6 +159,9 @@
     <ClCompile Include="src\Calculate\CalcYUV.cpp">
       <Filter>src\Calculate</Filter>
     </ClCompile>
+    <ClCompile Include="src\Calculate\StbImageImpl.cpp">
+      <Filter>src\Calculate</Filter>
+    </ClCompile>
     <ClCompile Include="src\Calculate\CalcColor.cpp">
       <Filter>src\Calculate</Filter>
     </ClCompile>
@@ -178,6 +184,9 @@
       <Filter>src\Parse</Filter>
     </ClCompile>
     <ClCompile Include="src\common\CyMediaLog.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="src\common\ResourceInit.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
     <ClCompile Include="src\View\Pipeline\ImagePipeline.cpp">

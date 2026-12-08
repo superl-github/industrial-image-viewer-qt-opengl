@@ -71,6 +71,7 @@
     <QtMoc Include="src\View\Render\CyMediaDisViewThumbnail.h" />
     <QtMoc Include="src\View\Session\CyMediaDisSession.h" />
     <ClInclude Include="src\common\CyMediaLog.h" />
+    <ClInclude Include="src\common\ResourceInit.h" />
     <QtMoc Include="src\View\Dialogs\LicenseW.h" />
     <QtMoc Include="src\View\Dialogs\RawInfoDialog.h" />
     <QtMoc Include="src\View\Ui\ImageShowWindow.h" />
@@ -84,6 +85,7 @@
     <ClCompile Include="src\Calculate\CalcMono.cpp" />
     <ClCompile Include="src\Calculate\CalcRgb.cpp" />
     <ClCompile Include="src\Calculate\CalcYUV.cpp" />
+    <ClCompile Include="src\Calculate\StbImageImpl.cpp" />
     <ClCompile Include="src\common\CyMediaI18n.cpp" />
     <ClCompile Include="src\Parse\ImageParse.cpp" />
     <ClCompile Include="src\Parse\VideoParse.cpp" />
@@ -100,6 +102,7 @@
     <ClCompile Include="src\View\Pipeline\ImageProcessor.cpp" />
     <ClCompile Include="src\View\Session\CyMediaDisSession.cpp" />
     <ClCompile Include="src\common\CyMediaLog.cpp" />
+    <ClCompile Include="src\common\ResourceInit.cpp" />
     <ClCompile Include="src\View\Ui\ImageShowWindow.cpp" />
     <ClCompile Include="src\View\Ui\DisplayToolBar.cpp" />
     <ClCompile Include="src\View\Dialogs\LicenseW.cpp" />

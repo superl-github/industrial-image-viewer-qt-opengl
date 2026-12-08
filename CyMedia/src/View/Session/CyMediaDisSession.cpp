@@ -6,6 +6,7 @@
 
 #include "../../common/CyMediaI18n.h"
 #include "../../common/CyMediaLog.h"
+#include "../../common/ResourceInit.h"
 #include "../../Calculate/Calculate.h"
 #include "../Annotation/DrawItem.h"
 #include "../Render/CyMediaDisView.h"
@@ -101,6 +102,7 @@ CyMediaDisSession::CyMediaDisSession(QObject* parent /*= nullptr*/)
 }
 
 void CyMediaDisSession::initSession() {
+    CyMedia::ensureResources();
     // 队列信号需要注册元类型。放在会话里而不是门面构造，保证只用 CyMediaDisSession
     // 独立装配时 imageInfoChange / imageDataDone 的 queued 连接也能真正投递。
     qRegisterMetaType<CyMedia::ImageShowInfo>("CyMedia::ImageShowInfo");

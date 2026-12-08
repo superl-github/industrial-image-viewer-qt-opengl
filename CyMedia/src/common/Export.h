@@ -12,7 +12,10 @@
 #endif
 
 #if defined(_WIN32)
-#  if defined(CYMEDIA_EXPORT)
+#  if defined(CYMEDIA_STATIC)
+     // 静态库/源码集成：不做 dllimport/dllexport。
+#    define CYMEDIA_LIB
+#  elif defined(CYMEDIA_EXPORT)
 #    define CYMEDIA_LIB __declspec(dllexport)
 #  else
 #    define CYMEDIA_LIB __declspec(dllimport)

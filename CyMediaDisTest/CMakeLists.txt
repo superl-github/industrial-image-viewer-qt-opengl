@@ -144,15 +144,21 @@ endif()
 # ---------------------------------------------------------------------------
 set(CYMEDIA_DEMO_RUNTIME_DIR "$<TARGET_FILE_DIR:CyMediaDisTest>")
 
+if(NOT DEFINED CYMEDIA_BUILD_SHARED OR CYMEDIA_BUILD_SHARED)
+    add_custom_command(TARGET CyMediaDisTest POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE:CyMedia>"
+            "${CYMEDIA_DEMO_RUNTIME_DIR}"
+        COMMENT "Copying CyMedia runtime next to CyMediaDisTest"
+    )
+endif()
+
 add_custom_command(TARGET CyMediaDisTest POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "$<TARGET_FILE:CyMedia>"
-        "${CYMEDIA_DEMO_RUNTIME_DIR}"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/App_en_US.qm"
         "${CMAKE_CURRENT_SOURCE_DIR}/App_zh_CN.qm"
         "${CYMEDIA_DEMO_RUNTIME_DIR}"
-    COMMENT "Copying CyMedia runtime next to CyMediaDisTest"
+    COMMENT "Copying demo translations next to CyMediaDisTest"
 )
 
 if(DEFINED CYMEDIA_FFMPEG_BIN_DIR AND EXISTS "${CYMEDIA_FFMPEG_BIN_DIR}")

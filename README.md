@@ -435,7 +435,7 @@ display->setExternalSource(false);
 - **编译器**: MSVC 2022（v143）；CMake 构建当前仅支持 Windows。
 - **第三方**: FFmpeg（`CyMedia/3rdparty/ffmpeg`）、stb_image（均在仓库内）。
   `3rdparty/qcustomplot` 已从仓库彻底删除（编译单元、头文件、include 目录、VS 工程条目、源码目录都不在了），面板统一用自绘 `CyHistogramView`。
-- **导出宏**：库目标定义 `CYMEDIA_EXPORT`；使用方不要定义该宏。
+- **导出宏**：共享库构建时库目标定义 `CYMEDIA_EXPORT`；静态库/源码集成时目标会向使用方传递 `CYMEDIA_STATIC`（此时 `CYMEDIA_LIB` 为空）。使用方不要自行定义 `CYMEDIA_EXPORT`。
 
 ### 6.1 Visual Studio
 
@@ -472,7 +472,9 @@ cmake --build build-win32 --config Release --parallel
 
 | 选项 | 默认 | 说明 |
 | --- | --- | --- |
-| `CYMEDIA_BUILD_DEMO` | `ON` | 构建 `CyMediaDisTest` |
+| `CYMEDIA_BUILD_SHARED` | `ON` | `ON` 生成 DLL；`OFF` 生成静态库（源码集成推荐） |
+| `CYMEDIA_ENABLE_MEDIAIO` | `ON` | 是否编译 `Parse/*`（FFmpeg/RAW/视频）；`OFF` 时完全不要求 FFmpeg |
+| `CYMEDIA_BUILD_DEMO` | 顶层工程 `ON`，被 `add_subdirectory` 时 `OFF` | 构建 `CyMediaDisTest`；依赖 MediaIO |
 | `CYMEDIA_DEPLOY_QT` | `OFF` | Demo 构建后执行 `windeployqt` |
 | `CMAKE_PREFIX_PATH` | — | Qt 安装目录 |
 
@@ -480,13 +482,34 @@ cmake --build build-win32 --config Release --parallel
 
 CMake 目标：
 
-- `CyMediaRender`：`OBJECT` 库，编译 `Calculate` + `Annotation` + `View/Render`（不依赖 FFmpeg/Parse/Widgets）；
+- `CyMediaRender`：`OBJECT` 库，编译 `Calculate` + `Annotation` + `View/Render`（不依赖 FFmpeg/Parse/Widgets；`stb_image` 实现也在这里）；
 - `CyMediaWidgets`：`OBJECT` 库，编译 `GrayStretch` / `GrayMeasurement` / `CyHistogramView` / `CyCellStepper`；
-- `CyMediaMediaIO`：`OBJECT` 库，编译 `Parse/*`（含 FFmpeg）；
-- `CyMedia`：兼容的 `SHARED` 库，包含门面/会话/管线/对话框，并用 `$<TARGET_OBJECTS:...>` 汇总上面三个对象库，导出符号与安装布局保持不变；
-- `CyMediaDisTest`：可选 Demo，自动复制 `CyMedia.dll`、FFmpeg DLL 和翻译文件到输出目录。
+- `CyMediaMediaIO`：`OBJECT` 库，编译 `Parse/*`（含 FFmpeg）；`CYMEDIA_ENABLE_MEDIAIO=OFF` 时不生成；
+- `CyMedia`：`SHARED` 或 `STATIC` 库（由 `CYMEDIA_BUILD_SHARED` 决定），包含门面/会话/管线/对话框，并用 `$<TARGET_OBJECTS:...>` 汇总对象库；
+- `CyMediaDisTest`：可选 Demo，共享库模式下自动复制 `CyMedia.dll`、FFmpeg DLL 和翻译文件到输出目录。
 
-安装/SDK：`cmake --install` 只安装 6 个公共头——`View/Display.h`、`View/DisplayTypes.h`、`View/Session/CyMediaDisSession.h`、`View/Widgets/CyHistogramView.h`、`View/Annotation/IItemProvider.h`、`View/Pipeline/ImagePipeline.h`（+ `common/*`、`Parse/*.h`、`Calculate/*.h` 与 `common/CyMediaBaseDef.h`）。标注实现头、辅助面板头、对话框头不再对外安装。
+#### 6.2.1 源码集成（推荐）
+
+作为子目录引入，和宿主用同一套编译器/Qt 一起编译，不涉及 DLL 边界：
+
+```cmake
+set(CYMEDIA_BUILD_SHARED OFF CACHE BOOL "" FORCE)   # 静态库
+set(CYMEDIA_ENABLE_MEDIAIO OFF CACHE BOOL "" FORCE) # 不要 FFmpeg/Parse
+set(CYMEDIA_BUILD_DEMO OFF CACHE BOOL "" FORCE)     # 不构建 demo
+add_subdirectory(path/to/CyMedia CyMedia)
+
+add_executable(MyApp main.cpp)
+target_link_libraries(MyApp PRIVATE CyMedia Qt5::Widgets)
+```
+
+要点：
+
+- 公共头是 UTF-8；`/utf-8` 已作为 `INTERFACE` 编译选项从 `CyMedia` 传给消费者，中文 Windows 代码页下不会解析坏。
+- 静态链接时 Qt 资源（GLSL/图标/翻译）不会被链接器自动保留；库在 `CyMediaDis` / `CyMediaDisSession` 构造时调用 `CyMedia::ensureResources()`，消费者无需手动 `Q_INIT_RESOURCE`。
+- `CYMEDIA_ENABLE_MEDIAIO=OFF` 时只保留显示/标注/测量/直方图，不需要 FFmpeg 目录；需要文件/视频解析时再打开。
+- 静态库与宿主必须使用同一 CRT（默认 `/MD`）和同一 Qt 版本。
+
+安装/SDK：`cmake --install` 只安装 6 个 View 公共头——`View/Display.h`、`View/DisplayTypes.h`、`View/Session/CyMediaDisSession.h`、`View/Widgets/CyHistogramView.h`、`View/Annotation/IItemProvider.h`、`View/Pipeline/ImagePipeline.h`（+ `common/*`、`Calculate/*.h` 与 `common/CyMediaBaseDef.h`；`CYMEDIA_ENABLE_MEDIAIO=ON` 时再加 `Parse/*.h` 与 FFmpeg DLL）。标注实现头、辅助面板头、对话框头不再对外安装。
 
 详细命令、安装规则和 CMake 选项见 [`CyMedia/README.md`](CyMedia/README.md#4-构建)。
 

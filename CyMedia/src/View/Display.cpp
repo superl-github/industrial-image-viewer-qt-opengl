@@ -2,6 +2,7 @@
 
 #include "../common/CyMediaI18n.h"
 #include "../common/CyMediaLog.h"
+#include "../common/ResourceInit.h"
 #include "Session/CyMediaDisSession.h"
 #include "Render/CyDMediaDisScen.h"
 #include "Render/CyMediaDisView.h"
@@ -106,6 +107,7 @@ QWidget* CyMediaDis::imgShow(CyMedia::ImageShowInfo info, void* data, const QStr
 CyMediaDis::CyMediaDis(QWidget* parent /* = nullptr */)
     : QFrame(parent)
     , d(new CyMediaDis::privateData(this)) {
+    CyMedia::ensureResources();
     d->initGUI();
     setDrawMode(CyDisDrawItem::Invalid);
     setThemeColor(d->mThemeColor);

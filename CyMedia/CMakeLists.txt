@@ -13,15 +13,25 @@ set(CYMEDIA_FFMPEG_INCLUDE_DIR "${CYMEDIA_FFMPEG_ROOT}/include/${CYMEDIA_ARCH}")
 set(CYMEDIA_FFMPEG_LIB_DIR "${CYMEDIA_FFMPEG_ROOT}/Lib/${CYMEDIA_ARCH}")
 set(CYMEDIA_FFMPEG_BIN_DIR "${CYMEDIA_FFMPEG_ROOT}/Bin/${CYMEDIA_ARCH}")
 
-if(NOT EXISTS "${CYMEDIA_FFMPEG_INCLUDE_DIR}")
-    message(FATAL_ERROR "FFmpeg include directory not found: ${CYMEDIA_FFMPEG_INCLUDE_DIR}")
-endif()
-if(NOT EXISTS "${CYMEDIA_FFMPEG_LIB_DIR}")
-    message(FATAL_ERROR "FFmpeg library directory not found: ${CYMEDIA_FFMPEG_LIB_DIR}")
+if(CYMEDIA_ENABLE_MEDIAIO)
+    if(NOT EXISTS "${CYMEDIA_FFMPEG_INCLUDE_DIR}")
+        message(FATAL_ERROR "FFmpeg include directory not found: ${CYMEDIA_FFMPEG_INCLUDE_DIR}")
+    endif()
+    if(NOT EXISTS "${CYMEDIA_FFMPEG_LIB_DIR}")
+        message(FATAL_ERROR "FFmpeg library directory not found: ${CYMEDIA_FFMPEG_LIB_DIR}")
+    endif()
+    # Make the runtime path available to the demo target.
+    set(CYMEDIA_FFMPEG_BIN_DIR "${CYMEDIA_FFMPEG_BIN_DIR}" PARENT_SCOPE)
 endif()
 
-# Make the runtime path available to the demo target.
-set(CYMEDIA_FFMPEG_BIN_DIR "${CYMEDIA_FFMPEG_BIN_DIR}" PARENT_SCOPE)
+# 共享库导出符号；静态库/源码集成时所有 CYMEDIA_LIB 展开为空。
+if(CYMEDIA_BUILD_SHARED)
+    set(CYMEDIA_LIBRARY_TYPE SHARED)
+    set(CYMEDIA_LIB_DEFINITIONS CYMEDIA_EXPORT)
+else()
+    set(CYMEDIA_LIBRARY_TYPE STATIC)
+    set(CYMEDIA_LIB_DEFINITIONS CYMEDIA_STATIC)
+endif()
 
 # ---------------------------------------------------------------------------
 # Sources（按 E6 拆分为 Render / Widgets / MediaIO / App 四组）
@@ -34,6 +44,7 @@ set(CYMEDIA_RENDER_SOURCES
     src/Calculate/CalcRgb.cpp
     src/Calculate/CalcYUV.cpp
     src/Calculate/Calculate.cpp
+    src/Calculate/StbImageImpl.cpp
 
     src/View/Annotation/BaseItem.cpp
     src/View/Annotation/DrawItem.cpp
@@ -74,6 +85,7 @@ set(CYMEDIA_MEDIAIO_SOURCES
 set(CYMEDIA_APP_SOURCES
     src/common/CyMediaLog.cpp
     src/common/CyMediaI18n.cpp
+    src/common/ResourceInit.cpp
 
     src/View/Display.cpp
     src/View/Dialogs/RawInfoDialog.cpp
@@ -124,6 +136,7 @@ set(CYMEDIA_HEADERS
     src/common/ImageTypes.h
     src/common/ParseTypes.h
     src/common/CyMediaLog.h
+    src/common/ResourceInit.h
 
     src/I18n/CyMedia_en_US.ts
     src/I18n/CyMedia_zh_CN.ts
@@ -168,16 +181,21 @@ set(CYMEDIA_HEADERS
 # ---------------------------------------------------------------------------
 add_library(CyMediaRender OBJECT ${CYMEDIA_RENDER_SOURCES})
 add_library(CyMediaWidgets OBJECT ${CYMEDIA_WIDGET_SOURCES})
-add_library(CyMediaMediaIO OBJECT ${CYMEDIA_MEDIAIO_SOURCES})
 
-foreach(_cy_tgt CyMediaRender CyMediaWidgets CyMediaMediaIO)
+set(CYMEDIA_OBJECT_TARGETS CyMediaRender CyMediaWidgets)
+if(CYMEDIA_ENABLE_MEDIAIO)
+    add_library(CyMediaMediaIO OBJECT ${CYMEDIA_MEDIAIO_SOURCES})
+    list(APPEND CYMEDIA_OBJECT_TARGETS CyMediaMediaIO)
+endif()
+
+foreach(_cy_tgt IN LISTS CYMEDIA_OBJECT_TARGETS)
     target_include_directories(${_cy_tgt} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/src/common
         ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/stb_image
     )
     target_compile_definitions(${_cy_tgt} PRIVATE
-        CYMEDIA_EXPORT
+        ${CYMEDIA_LIB_DEFINITIONS}
         QT_NO_PRINTER
     )
     if(MSVC)
@@ -185,17 +203,27 @@ foreach(_cy_tgt CyMediaRender CyMediaWidgets CyMediaMediaIO)
     endif()
 endforeach()
 
-target_include_directories(CyMediaMediaIO PRIVATE ${CYMEDIA_FFMPEG_INCLUDE_DIR})
+if(CYMEDIA_ENABLE_MEDIAIO)
+    target_include_directories(CyMediaMediaIO PRIVATE ${CYMEDIA_FFMPEG_INCLUDE_DIR})
+endif()
 target_link_libraries(CyMediaRender PRIVATE Qt5::Core Qt5::Gui Qt5::Widgets Qt5::OpenGL)
 target_link_libraries(CyMediaWidgets PRIVATE Qt5::Core Qt5::Gui Qt5::Widgets)
-target_link_libraries(CyMediaMediaIO PRIVATE Qt5::Core)
+if(CYMEDIA_ENABLE_MEDIAIO)
+    target_link_libraries(CyMediaMediaIO PRIVATE Qt5::Core)
+endif()
 
-add_library(CyMedia SHARED
-    ${CYMEDIA_APP_SOURCES}
-    CyMedia.qrc
+set(CYMEDIA_LINK_OBJECTS
     $<TARGET_OBJECTS:CyMediaRender>
     $<TARGET_OBJECTS:CyMediaWidgets>
-    $<TARGET_OBJECTS:CyMediaMediaIO>
+)
+if(CYMEDIA_ENABLE_MEDIAIO)
+    list(APPEND CYMEDIA_LINK_OBJECTS $<TARGET_OBJECTS:CyMediaMediaIO>)
+endif()
+
+add_library(CyMedia ${CYMEDIA_LIBRARY_TYPE}
+    ${CYMEDIA_APP_SOURCES}
+    CyMedia.qrc
+    ${CYMEDIA_LINK_OBJECTS}
 )
 
 # ---------------------------------------------------------------------------
@@ -209,16 +237,24 @@ target_include_directories(CyMedia
         $<INSTALL_INTERFACE:include/common>
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/stb_image
-        ${CYMEDIA_FFMPEG_INCLUDE_DIR}
 )
+if(CYMEDIA_ENABLE_MEDIAIO)
+    target_include_directories(CyMedia PRIVATE ${CYMEDIA_FFMPEG_INCLUDE_DIR})
+endif()
 
-target_compile_definitions(CyMedia PRIVATE
-    CYMEDIA_EXPORT
-    QT_NO_PRINTER
-)
+target_compile_definitions(CyMedia PRIVATE QT_NO_PRINTER)
+if(CYMEDIA_BUILD_SHARED)
+    target_compile_definitions(CyMedia PRIVATE CYMEDIA_EXPORT)
+else()
+    # 静态库：消费者包含公共头时不能看到 dllimport。
+    target_compile_definitions(CyMedia PUBLIC CYMEDIA_STATIC)
+endif()
 
 if(MSVC)
-    target_compile_options(CyMedia PRIVATE /utf-8 /MP)
+    # 公共头里有 UTF-8 中文注释；/utf-8 作为 INTERFACE 选项传给消费者，
+    # 否则中文 Windows 代码页（936）下会把注释解析坏。
+    target_compile_options(CyMedia PUBLIC /utf-8)
+    target_compile_options(CyMedia PRIVATE /MP)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -232,44 +268,46 @@ target_link_libraries(CyMedia
         Qt5::OpenGL
 )
 
-if(CYMEDIA_ARCH STREQUAL "Win32")
-    set(CYMEDIA_FFMPEG_LIBS
-        avcodec-63
-        avdevice-63
-        avfilter-12
-        avformat-63
-        avutil-61
-        swresample-7
-        swscale-10
-    )
-else()
-    set(CYMEDIA_FFMPEG_LIBS
-        avcodec
-        avdevice
-        avfilter
-        avformat
-        avutil
-        swresample
-        swscale
-    )
-endif()
-
-set(CYMEDIA_FFMPEG_LINK_LIBS)
-foreach(_ffmpeg_name IN LISTS CYMEDIA_FFMPEG_LIBS)
-    string(REPLACE "-" "_" _ffmpeg_var "${_ffmpeg_name}")
-    find_library(FFMPEG_${_ffmpeg_var}_LIBRARY
-        NAMES ${_ffmpeg_name}
-        PATHS "${CYMEDIA_FFMPEG_LIB_DIR}"
-        NO_DEFAULT_PATH
-    )
-    if(NOT FFMPEG_${_ffmpeg_var}_LIBRARY)
-        message(FATAL_ERROR
-            "FFmpeg library '${_ffmpeg_name}' not found in ${CYMEDIA_FFMPEG_LIB_DIR}")
+if(CYMEDIA_ENABLE_MEDIAIO)
+    if(CYMEDIA_ARCH STREQUAL "Win32")
+        set(CYMEDIA_FFMPEG_LIBS
+            avcodec-63
+            avdevice-63
+            avfilter-12
+            avformat-63
+            avutil-61
+            swresample-7
+            swscale-10
+        )
+    else()
+        set(CYMEDIA_FFMPEG_LIBS
+            avcodec
+            avdevice
+            avfilter
+            avformat
+            avutil
+            swresample
+            swscale
+        )
     endif()
-    list(APPEND CYMEDIA_FFMPEG_LINK_LIBS ${FFMPEG_${_ffmpeg_var}_LIBRARY})
-endforeach()
 
-target_link_libraries(CyMedia PRIVATE ${CYMEDIA_FFMPEG_LINK_LIBS})
+    set(CYMEDIA_FFMPEG_LINK_LIBS)
+    foreach(_ffmpeg_name IN LISTS CYMEDIA_FFMPEG_LIBS)
+        string(REPLACE "-" "_" _ffmpeg_var "${_ffmpeg_name}")
+        find_library(FFMPEG_${_ffmpeg_var}_LIBRARY
+            NAMES ${_ffmpeg_name}
+            PATHS "${CYMEDIA_FFMPEG_LIB_DIR}"
+            NO_DEFAULT_PATH
+        )
+        if(NOT FFMPEG_${_ffmpeg_var}_LIBRARY)
+            message(FATAL_ERROR
+                "FFmpeg library '${_ffmpeg_name}' not found in ${CYMEDIA_FFMPEG_LIB_DIR}")
+        endif()
+        list(APPEND CYMEDIA_FFMPEG_LINK_LIBS ${FFMPEG_${_ffmpeg_var}_LIBRARY})
+    endforeach()
+
+    target_link_libraries(CyMedia PRIVATE ${CYMEDIA_FFMPEG_LINK_LIBS})
+endif()
 
 # ---------------------------------------------------------------------------
 # Installation (headers + binary)
@@ -301,23 +339,27 @@ install(DIRECTORY src/View/
         PATTERN "ImagePipeline.h"
         PATTERN "README.md"
 )
-install(FILES
-    src/Parse/ImageParse.h
-    src/Parse/VideoParse.h
-    src/Parse/VideoParseBase.h
-    src/Parse/FileFunc.h
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/Parse
-)
+if(CYMEDIA_ENABLE_MEDIAIO)
+    install(FILES
+        src/Parse/ImageParse.h
+        src/Parse/VideoParse.h
+        src/Parse/VideoParseBase.h
+        src/Parse/FileFunc.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/Parse
+    )
+endif()
 install(DIRECTORY src/Calculate/
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/Calculate
     FILES_MATCHING PATTERN "*.h"
 )
 
 # Runtime data required by the parser / color map renderer.
-install(DIRECTORY "${CYMEDIA_FFMPEG_BIN_DIR}/"
-    DESTINATION ${CMAKE_INSTALL_BINDIR}
-    FILES_MATCHING PATTERN "*.dll"
-)
+if(CYMEDIA_ENABLE_MEDIAIO)
+    install(DIRECTORY "${CYMEDIA_FFMPEG_BIN_DIR}/"
+        DESTINATION ${CMAKE_INSTALL_BINDIR}
+        FILES_MATCHING PATTERN "*.dll"
+    )
+endif()
 install(DIRECTORY resources/colorMap_ALL/
     DESTINATION ${CMAKE_INSTALL_BINDIR}/colorMap
 )
