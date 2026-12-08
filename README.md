@@ -30,7 +30,7 @@ CyMedia/
 │   │   ├── common/          # 公共定义 + 日志
 │   │   └── View/            # 显示模块：Session / Pipeline / Render / Annotation / Widgets / Ui / Dialogs
 │   ├── resources/           # ICONS / GLSL / translate / colorMap
-│   ├── 3rdparty/            # FFmpeg / stb_image（qcustomplot 源码保留，但已不参与构建）
+│   ├── 3rdparty/            # FFmpeg / stb_image
 │   ├── CyMedia.vcxproj
 │   └── CMakeLists.txt
 ├── CyMediaDisTest/          # 示例/冒烟测试程序
@@ -93,7 +93,7 @@ mindmap
     依赖与配置
       Qt（Widgets, OpenGL, Core）
       OpenGL 3.3+
-      FFmpeg / stb_image（qcustomplot 源码保留，但不再参与构建）
+      FFmpeg / stb_image
 ```
 
 
@@ -435,7 +435,7 @@ display->setExternalSource(false);
 - **OpenGL**: 3.3 Core Profile。
 - **编译器**: MSVC 2022（v143）；CMake 构建当前仅支持 Windows。
 - **第三方**: FFmpeg（`CyMedia/3rdparty/ffmpeg`）、stb_image（均在仓库内）。
-  `3rdparty/qcustomplot` 源码仍保留在仓库里，但已从所有构建中移除（编译单元、头文件、include 目录、VS 工程条目都已删除），面板统一用自绘 `CyHistogramView`。
+  `3rdparty/qcustomplot` 已从仓库彻底删除（编译单元、头文件、include 目录、VS 工程条目、源码目录都不在了），面板统一用自绘 `CyHistogramView`。
 - **导出宏**：库目标定义 `CYMEDIA_EXPORT`；使用方不要定义该宏。
 
 ### 6.1 Visual Studio
@@ -475,12 +475,9 @@ cmake --build build-win32 --config Release --parallel
 | --- | --- | --- |
 | `CYMEDIA_BUILD_DEMO` | `ON` | 构建 `CyMediaDisTest` |
 | `CYMEDIA_DEPLOY_QT` | `OFF` | Demo 构建后执行 `windeployqt` |
-| `CYMEDIA_BUILD_TESTS` | `OFF` | 预留：构建 `tests/smoke` 无头冒烟测试并注册到 CTest（当前仓库未包含该目录） |
 | `CMAKE_PREFIX_PATH` | — | Qt 安装目录 |
 
 只构建库：追加 `-DCYMEDIA_BUILD_DEMO=OFF`。
-
-无头 smoke 测试的 CMake 入口仍在顶层 `CMakeLists.txt` 里（`tests/smoke`），但该目录当前不在仓库中；不要在没有该目录时打开 `CYMEDIA_BUILD_TESTS`。
 
 CMake 目标：
 
