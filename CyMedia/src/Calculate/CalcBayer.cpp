@@ -11,6 +11,8 @@
 #   include <omp.h>
 #endif
 
+using namespace CyMedia;
+
 namespace CyMediaCalc_Bayer {
 
 // 获取自适应并行阈值
