@@ -120,6 +120,9 @@
     <ClInclude Include="src\View\Pipeline\ImageProcessor.h">
       <Filter>src\View\Pipeline</Filter>
     </ClInclude>
+    <ClInclude Include="src\View\Annotation\AnnotationTypes.h">
+      <Filter>src\View\Annotation</Filter>
+    </ClInclude>
     <ClInclude Include="src\View\Annotation\DrawItem.h">
       <Filter>src\View\Annotation</Filter>
     </ClInclude>

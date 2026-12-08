@@ -48,6 +48,7 @@
     <ClInclude Include="src\Parse\VideoParseFfmpeg.h" />
     <ClInclude Include="src\Parse\VideoParseRaw.h" />
     <ClInclude Include="src\Parse\FileFunc.h" />
+    <ClInclude Include="src\View\Annotation\AnnotationTypes.h" />
     <ClInclude Include="src\View\Annotation\DrawItem.h" />
     <ClInclude Include="src\View\Annotation\IItemProvider.h" />
     <ClInclude Include="src\View\Annotation\ItemFactory.h" />
