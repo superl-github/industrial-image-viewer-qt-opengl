@@ -1161,10 +1161,10 @@ void CyMediaDisViewBckDraw::updateTextureFormat(const CyMedia::ImageShowInfo& in
     pTex->packTexHeight = info.height;
     pTex->bitMul = 1.0;
     if (info.bit > 8 && info.bit < 16) {
-        pTex->bitMul = 65535.0f / (1 << info.bit);
+        pTex->bitMul = 65535.0f / float(info.bitRange());
     }
     else if (info.bit > 16 && info.bit <= 31) {
-        pTex->bitMul = INT_MAX * 1.0f / (1 << info.bit);
+        pTex->bitMul = INT_MAX * 1.0f / float(info.bitRange());
     }
     else if (info.bit > 31) {
         // 着色器位深缩放按 31 位设计，超过 31 位时保持 1.0，避免未定义移位。

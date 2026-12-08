@@ -232,7 +232,7 @@ namespace CyMedia {
                     
                 }
                 else if (info.bit <= 16){
-                    float scale = 256.0 / (1 << info.bit);
+                    float scale = static_cast<float>(256.0 / double(info.bitRange()));
                     uint16_t* psrc = (uint16_t*)data;
                     opeImageData = new uint8_t[info.width * info.height];
                     for (int h = 0; h < info.height; h++) {
@@ -243,7 +243,7 @@ namespace CyMedia {
                     writeData = opeImageData;
                 }
                 else if (info.bit <= 31) {
-                    float scale = 256.0 / (1 << info.bit);
+                    float scale = static_cast<float>(256.0 / double(info.bitRange()));
                     uint32_t* psrc = (uint32_t*)data;
                     opeImageData = new uint8_t[info.width * info.height];
                     for (int h = 0; h < info.height; h++) {

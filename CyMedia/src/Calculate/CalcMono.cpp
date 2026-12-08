@@ -90,7 +90,7 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
         maxVal = 255;
     }
     else if (info.bit <= 31) {
-        maxVal = (1U << info.bit) - 1;
+        maxVal = info.bitMax();
     }
     else {
         return false;
@@ -426,7 +426,7 @@ bool MonoConvert(const ImageShowInfo& info, const uint8_t* data, uint16_t* outda
         maxVal = 4095; // 2^12 - 1
     }
     else if (isMono && info.bit <= 16) {
-        maxVal = (1U << info.bit) - 1;
+        maxVal = info.bitMax();
         if (maxVal > 65535) maxVal = 65535; // 安全上限
     }
     else {
@@ -496,7 +496,7 @@ bool MonoConvert_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* outd
         bitMax = 4096;
     }
     else if (isMono && info.bit <= 16) {
-        bitMax = (1U << info.bit);
+        bitMax = info.bitRange();
         if (maxVal > 65536) maxVal = 65536; // 安全上限
     }
     else {

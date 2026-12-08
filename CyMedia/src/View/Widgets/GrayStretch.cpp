@@ -142,7 +142,7 @@ bool CyMediaDisGrayStretch::upImageData(CyMedia::ImageShowInfo& info, uint8_t* d
 
     d->mImageBit = info.bit;
     //计算直方图（31 位时 1<<31 不适合用 int 表示）
-    const double maxBitValue = (info.bit >= 31) ? 2147483648.0 : double(1u << info.bit);
+    const double maxBitValue = double(info.bitRange());
     int stretchMax = int(maxBitValue - 1);
     if (d->mStretchType == CyMedia::stretch_Lab) {
         stretchMax = 100;

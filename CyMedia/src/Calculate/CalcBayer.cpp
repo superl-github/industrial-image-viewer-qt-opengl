@@ -87,7 +87,7 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
     if (false == info.isBayer()) return false;
     if (!data) return false;if (info.bit >= 32) return false;
         
-    int32_t bitMax = 1U << info.bit;
+    int32_t bitMax = static_cast<int32_t>(info.bitRange());
     int32_t pixelCount = info.width * info.height;
     int32_t validCount = 0;
 
@@ -235,7 +235,7 @@ bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data, st
     if (false == info.isBayer()) return false;
     if (!data) return false;if (info.bit >= 32) return false;
 
-    int32_t bitMax = (1U << info.bit) - 1;
+    int32_t bitMax = static_cast<int32_t>(info.bitMax());
     // 桶数 = 最大灰度值 + 1。原来按 bitMax 分配，饱和像素（灰度 == bitMax）会写到末尾之外。
     const size_t binCount = static_cast<size_t>(bitMax) + 1;
     int32_t pixelCount = info.width * info.height;
@@ -335,7 +335,7 @@ bool bayer2RGB_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* outdat
 
 
 inline RgbPixel getBayerPixelColor_Bilinear(const ImageShowInfo& info, const uint8_t* pdata, int32_t x, int32_t y) {
-    uint32_t maxColor = (1U << info.bit) - 1;
+    uint32_t maxColor = info.bitMax();
     auto centerColor = getBayerColorType(info.format, x, y);
     int32_t centerVal = safeAt(pdata, info.bit, info.width, info.height, x, y);
 
@@ -395,7 +395,7 @@ static RGBChannel getBayerColorType(ePixType fmt, int x, int y) {
     }
 }
 inline RgbPixel getBayerPixelColor_Malvar(const ImageShowInfo& info, const uint8_t* data, int32_t x, int32_t y) {
-    uint32_t bitMax = (1U << info.bit);
+    uint32_t bitMax = info.bitRange();
     uint32_t colorMaX = bitMax - 1;
     int cx = static_cast<int>(x), cy = static_cast<int>(y);
     auto c = getBayerColorType(info.format, cx, cy);
@@ -794,7 +794,7 @@ inline bool buildAhdSource(const ImageShowInfo& info, const uint8_t* data, AhdSo
 bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, 
     std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram,
     std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel) {
-    int32_t maxColor = (1U << info.bit) - 1;
+    int32_t maxColor = static_cast<int32_t>(info.bitMax());
 
     AhdSource ahd;
     if (!buildAhdSource(info, data, ahd)) return false;
@@ -897,7 +897,7 @@ bool computeHistogram_Bayer_AHD_Stretch(const ImageShowInfo& info, const uint8_t
     AhdSource ahd;
     if (!buildAhdSource(info, data, ahd)) return false;
 
-    uint32_t bitMax = 1 << info.bit;
+    uint32_t bitMax = info.bitRange();
     int32_t pixelCount = info.width * info.height;
     double* pRhi = Rhistogram.data();
     // 定义一个 lambda 用于计算单像素的拉伸索引（避免重复代码）
@@ -1021,7 +1021,7 @@ void bilinearRows(const ImageShowInfo& info, const TSrc* src, TOut* out, float s
     const int32_t h = info.height;
     if (w <= 0 || h <= 0 || !src || !out) return;
 
-    const uint32_t maxColor = (1u << info.bit) - 1;
+    const uint32_t maxColor = info.bitMax();
     const bool rRowEven = (info.format == BAYERRG || info.format == BAYERGR);
     const uint8_t* raw = reinterpret_cast<const uint8_t*>(src);
 
@@ -1179,7 +1179,7 @@ bool Bayer2RGB_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* outdat
     const int32_t threshold = get_parallel_threshold_bayer_conver(cpuCores, func);
     bool bseria = totalPixels < threshold;
 
-    float scale = 256.0 / (1 << info.bit);
+    float scale = static_cast<float>(256.0 / double(info.bitRange()));
 
     // 双线性走行内区快速内核（带 8bit 缩放）；>16bit 退回通用实现
     if (func == CyMedia::DEMOSAIC_BILINEAR) {
@@ -1300,7 +1300,7 @@ bool Bayer2RGB_AHD_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* ou
     AhdSource ahd;
     if (!buildAhdSource(info, data, ahd)) return false;
     bool tSerial = seria;
-    float scale = 256.0 / (1 << info.bit);
+    float scale = static_cast<float>(256.0 / double(info.bitRange()));
     // 并行插值并输出
     if (false == tSerial) {
 #if defined _MSC_VER

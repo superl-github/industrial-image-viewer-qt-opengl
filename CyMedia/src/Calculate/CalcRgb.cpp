@@ -54,8 +54,8 @@ void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::ve
     std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel,
     double& finalSumR, double& finalSumG, double& finalSumB, int32_t& maskNum) {
     const int32_t totalPixels = info.width * info.height;
-    const int32_t histSize = (1U << info.bit);
-    const int32_t maxVal = (1 << info.bit) - 1;   // 用于 16/32 位，8 位时也可统一用 255
+    const int32_t histSize = static_cast<int32_t>(info.bitRange());
+    const int32_t maxVal = static_cast<int32_t>(info.bitMax());   // 用于 16/32 位，8 位时也可统一用 255
 
     // 获取 CPU 核心数
     static int32_t cpuCores = []() {
@@ -275,7 +275,7 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
         return false;
     }
 
-    int32_t histSize = (1U << info.bit);
+    int32_t histSize = static_cast<int32_t>(info.bitRange());
     Rhistogram.assign(histSize, 0);
     Ghistogram.assign(histSize, 0);
     Bhistogram.assign(histSize, 0);
@@ -408,7 +408,7 @@ template<typename T>
 void computeHistogram_RGBTrans_impl(const ImageShowInfo& info, const T* pData,
     std::vector<double>& histogram, StretchType type, float maxValF) {
     const int32_t totalPixels = info.width * info.height;
-    const int32_t maxBitValue = (1 << info.bit);
+    const int32_t maxBitValue = static_cast<int32_t>(info.bitRange());
 
     // 获取 CPU 核心数
     static int32_t cpuCores = []() {
@@ -526,7 +526,7 @@ bool computeHistogram_Stretch(const ImageShowInfo& info, const uint8_t* data, st
         return false;
     }
 
-    const uint32_t bitMax = (1 << info.bit);
+    const uint32_t bitMax = info.bitRange();
     if (type == stretch_Lab) {
         histogram.assign(100, 0.0);
     }
