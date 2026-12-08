@@ -21,19 +21,17 @@
 #include "../../common/ImageTypes.h"
 #include "../DisplayTypes.h"
 
-#include <QWidget>
-#include <QTabWidget>
-#include <QSpinBox>
-#include <QComboBox>
-#include <QBoxLayout>
-#include <QRadioButton>
-#include <QAction>
-#include <QCheckBox>
-#include <QPointF>
+#include <QColor>
 #include <QPainterPath>
+#include <QPointF>
+#include <QSize>
+#include <QWidget>
 #include <vector>
 
 class CyHistogramView;
+class QAction;
+class QCloseEvent;
+class QShowEvent;
 
 /**
  * @brief 当前 ROI 的值快照（GUI 线程写入、图像工作线程读取）。
@@ -80,23 +78,6 @@ public:
         std::vector<double> Uniformity = std::vector<double>(3);
 
         std::vector<int32_t> currentGray = std::vector<int32_t>(3);
-
-        ~threeChannelTestInfo() {
-            ave.clear();
-            ave.shrink_to_fit();
-
-            max.clear();
-            max.shrink_to_fit();
-
-            min.clear();
-            min.shrink_to_fit();
-
-            std.clear();
-            std.shrink_to_fit();
-
-            Uniformity.clear();
-            Uniformity.shrink_to_fit();
-        }
     };
 
 public:
@@ -106,9 +87,9 @@ public:
     /**
      * @brief 设置测量目标配置（必须从 GUI 线程调用）。
      * @details 由外部决定测什么：
-     *          - 	ype == Invalid：统计整幅图像；
-     *          - 	ype == Point：采样该点；
-     *          - 	ype == Line：出沿线剖面；
+     *          - type == Invalid：统计整幅图像；
+     *          - type == Point：采样该点；
+     *          - type == Line：出沿线剖面；
      *          - 其它类型：统计该 ROI 区域。
      *          面板不再查询标注层、也不再监听 item 的移动，只认这一份配置。
      *          多个 ROI 时由外部传入"当前选中"的那一个。

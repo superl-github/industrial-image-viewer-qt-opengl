@@ -13,7 +13,10 @@
 #include <QThread>
 #include <QToolBar>
 #include <QPushButton>
+#include <QAction>
 #include <QActionGroup>
+#include <QCheckBox>
+#include <QBoxLayout>
 #include <QSignalBlocker>
 #include <QLabel>
 #include <QGridLayout>
