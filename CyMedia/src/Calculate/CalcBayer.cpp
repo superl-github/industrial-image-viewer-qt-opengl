@@ -820,6 +820,120 @@ bool computeHistogram_Bayer_AHD_Stretch(const ImageShowInfo& info, const uint8_t
     return true;
 }
 
+//------------------------------------------------------------------------
+// 双线性去马赛克快速内核（F1）
+//
+// 原实现逐像素调用 safeAt()：每个邻居都要做一次边界判断 + 一条位深分支链，
+// 一个像素最多 9 次。内区（x∈[1,w-2]、y∈[1,h-2]）的四个邻居一定在图内，
+// 可以按行指针直接取值，只有四条边上的像素退回 getBayerPixelColor_Bilinear。
+// 逐像素算术与原实现完全一致（同样的 +2/4、+1/2 取整与 maxColor 截断），
+// 因此输出逐字节相同。
+//------------------------------------------------------------------------
+template<typename TSrc>
+inline RgbPixel bilinearInnerPixel(const TSrc* ym1, const TSrc* y0, const TSrc* yp1,
+    int32_t x, RGBChannel c, bool isRGRow) {
+    const uint32_t l = y0[x - 1];
+    const uint32_t r = y0[x + 1];
+    const uint32_t u = ym1[x];
+    const uint32_t d = yp1[x];
+    const uint32_t ul = ym1[x - 1];
+    const uint32_t ur = ym1[x + 1];
+    const uint32_t dl = yp1[x - 1];
+    const uint32_t dr = yp1[x + 1];
+
+    uint32_t R = 0, G = 0, B = 0;
+    if (c == Ch_R) {
+        R = y0[x];
+        G = (l + r + u + d + 2) / 4;
+        B = (ul + ur + dl + dr + 2) / 4;
+    }
+    else if (c == Ch_B) {
+        B = y0[x];
+        G = (l + r + u + d + 2) / 4;
+        R = (ul + ur + dl + dr + 2) / 4;
+    }
+    else { // G
+        G = y0[x];
+        if (isRGRow) {
+            R = (l + r + 1) / 2;
+            B = (u + d + 1) / 2;
+        }
+        else {
+            B = (l + r + 1) / 2;
+            R = (u + d + 1) / 2;
+        }
+    }
+    return { R, G, B };
+}
+
+/// 逐行双线性转换：内区走快速内核，边界走通用实现。Scaled 时按 scale 缩到 8bit。
+template<typename TSrc, typename TOut, bool Scaled>
+void bilinearRows(const ImageShowInfo& info, const TSrc* src, TOut* out, float scale, bool parallel) {
+    const int32_t w = info.width;
+    const int32_t h = info.height;
+    if (w <= 0 || h <= 0 || !src || !out) return;
+
+    const uint32_t maxColor = (1u << info.bit) - 1;
+    const bool rRowEven = (info.format == BAYERRG || info.format == BAYERGR);
+    const uint8_t* raw = reinterpret_cast<const uint8_t*>(src);
+
+    auto storePixel = [&](TOut* dst, const RgbPixel& px) {
+        const uint32_t rr = (px.r < maxColor) ? px.r : maxColor;
+        const uint32_t gg = (px.g < maxColor) ? px.g : maxColor;
+        const uint32_t bb = (px.b < maxColor) ? px.b : maxColor;
+        if constexpr (Scaled) {
+            dst[0] = static_cast<TOut>(rr * scale);
+            dst[1] = static_cast<TOut>(gg * scale);
+            dst[2] = static_cast<TOut>(bb * scale);
+        }
+        else {
+            dst[0] = static_cast<TOut>(rr);
+            dst[1] = static_cast<TOut>(gg);
+            dst[2] = static_cast<TOut>(bb);
+        }
+    };
+
+    auto convertRow = [&](int32_t y) {
+        TOut* dst = out + static_cast<size_t>(y) * w * 3;
+        if (y <= 0 || y >= h - 1 || w < 3) {
+            for (int32_t x = 0; x < w; ++x) {
+                storePixel(dst + static_cast<size_t>(x) * 3,
+                    calcCoordinateColor(info, raw, x, y, DEMOSAIC_BILINEAR));
+            }
+            return;
+        }
+
+        const TSrc* ym1 = src + static_cast<size_t>(y - 1) * w;
+        const TSrc* y0 = src + static_cast<size_t>(y) * w;
+        const TSrc* yp1 = src + static_cast<size_t>(y + 1) * w;
+        const bool isRGRow = rRowEven ? ((y & 1) == 0) : ((y & 1) == 1);
+        const RGBChannel cOdd = getBayerColorType(info.format, 1, y);
+        const RGBChannel cEven = getBayerColorType(info.format, 0, y);
+
+        // 左右两个边界像素：邻居会越界，走通用实现
+        storePixel(dst, calcCoordinateColor(info, raw, 0, y, DEMOSAIC_BILINEAR));
+        for (int32_t x = 1; x < w - 1; ++x) {
+            const RGBChannel c = (x & 1) ? cOdd : cEven;
+            storePixel(dst + static_cast<size_t>(x) * 3,
+                bilinearInnerPixel(ym1, y0, yp1, x, c, isRGRow));
+        }
+        storePixel(dst + static_cast<size_t>(w - 1) * 3,
+            calcCoordinateColor(info, raw, w - 1, y, DEMOSAIC_BILINEAR));
+    };
+
+    if (parallel && h > 1) {
+#if defined _MSC_VER
+        concurrency::parallel_for(0, h, [&](int y) { convertRow(y); });
+        return;
+#elif defined _OPENMP
+#pragma omp parallel for
+        for (int y = 0; y < h; ++y) convertRow(y);
+        return;
+#endif
+    }
+    for (int32_t y = 0; y < h; ++y) convertRow(y);
+}
+
 template<typename T>
 bool Bayer2RGB(const ImageShowInfo& info, const uint8_t* data, T* outdata, DemosaicingMethod func/* = BILINEAR*/) {
     if (!data || !outdata) return false;
@@ -834,6 +948,19 @@ bool Bayer2RGB(const ImageShowInfo& info, const uint8_t* data, T* outdata, Demos
     //计算并行计算阈值
     const int32_t threshold = get_parallel_threshold_bayer_conver(cpuCores, func);
     bool bseria = totalPixels < threshold;
+
+    // 双线性走行内区快速内核；>16bit 没有对应源类型，退回通用实现
+    if (func == CyMedia::DEMOSAIC_BILINEAR) {
+        if (info.bit <= 8) {
+            bilinearRows<uint8_t, T, false>(info, data, outdata, 1.0f, !bseria);
+            return true;
+        }
+        if (info.bit <= 16) {
+            bilinearRows<uint16_t, T, false>(
+                info, reinterpret_cast<const uint16_t*>(data), outdata, 1.0f, !bseria);
+            return true;
+        }
+    }
 
     switch (func) {
         case CyMedia::DEMOSAIC_NONE:
@@ -905,6 +1032,20 @@ bool Bayer2RGB_8(const ImageShowInfo& info, const uint8_t* data, uint8_t* outdat
     bool bseria = totalPixels < threshold;
 
     float scale = 256.0 / (1 << info.bit);
+
+    // 双线性走行内区快速内核（带 8bit 缩放）；>16bit 退回通用实现
+    if (func == CyMedia::DEMOSAIC_BILINEAR) {
+        if (info.bit <= 8) {
+            bilinearRows<uint8_t, uint8_t, true>(info, data, outdata, scale, !bseria);
+            return true;
+        }
+        if (info.bit <= 16) {
+            bilinearRows<uint16_t, uint8_t, true>(
+                info, reinterpret_cast<const uint16_t*>(data), outdata, scale, !bseria);
+            return true;
+        }
+    }
+
     switch (func) {
     case CyMedia::DEMOSAIC_NONE:
     case CyMedia::DEMOSAIC_BILINEAR:
