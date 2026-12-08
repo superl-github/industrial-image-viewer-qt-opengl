@@ -7,14 +7,17 @@
 > - 发布包：[`GenRelease.bat`](GenRelease.bat)
 
 ## 1. 概述
-CyMedia 是一个基于 **Qt5.14.2** 和 **OpenGL** 的 C++ 库，主要用于：
-- **高性能图像显示**（支持 Mono、Bayer、RGB、RGBA、多种 YUV 格式，8/16/31 位深度）
+CyMedia 是一个基于 **Qt5.14.2** 和 **OpenGL** 的 C++ 库（**2.0**），主要用于：
+- **高性能图像显示**（Mono、Bayer、RGB、RGBA、多种 YUV 格式，8~31 位深度）
 - **图像计算**（直方图统计、灰度拉伸、颜色空间转换、均匀度等）
 - **交互式绘图**（点、线、矩形、椭圆、多边形等 ROI 标注）
-- **图像文件解析/保存**：Raw（带/不带头）+ BMP、PNG、JPEG（8 位）
+- **图像文件解析/保存**：Raw（**v2 版本化头**，兼容 v1 旧文件）+ BMP、PNG、JPEG（8 位）
 - **视频文件解析**：带自定义头的 Raw 视频、AVI、MP4（FFmpeg），输出 RGB888
+- **零拷贝帧输入**：`ImagePipeline::submit(info, shared_ptr<const FrameBuffer>)`，省掉入队与原始帧缓存两次整帧 memcpy
 
-内部采用 **双缓冲纹理**、**OpenGL 着色器** 实现高效渲染，并提供了灰度拉伸、颜色映射、Bayer 去马赛克、YUV 转换等图像增强功能，适用于**工业相机**、**医疗影像**、**科研采集**等场景。
+内部采用 **双缓冲纹理**、**OpenGL 着色器** 实现高效渲染，并提供了灰度拉伸、颜色映射、Bayer 去马赛克（双线性 / Malvar / AHD）、YUV 转换等图像增强功能，适用于**工业相机**、**医疗影像**、**科研采集**等场景。
+
+2.0 的定位是"渲染引擎 + 可选管线"：库只负责渲染、标注、计算与文件 I/O，帧队列/处理线程/门面/会话都按需装配；安装出来的 SDK 只包含 7 个公共头（见 6.2）。
 
 ### 1.1 当前目录结构
 
@@ -27,7 +30,7 @@ CyMedia/
 │   │   ├── common/          # 公共定义 + 日志
 │   │   └── View/            # 显示模块：Session / Pipeline / Render / Annotation / Widgets / Ui / Dialogs
 │   ├── resources/           # ICONS / GLSL / translate / colorMap
-│   ├── 3rdparty/            # FFmpeg / QCustomPlot / stb_image
+│   ├── 3rdparty/            # FFmpeg / stb_image（qcustomplot 源码保留，但已不参与构建）
 │   ├── CyMedia.vcxproj
 │   └── CMakeLists.txt
 ├── CyMediaDisTest/          # 示例/冒烟测试程序
@@ -50,6 +53,7 @@ mindmap
       ::: 门面 + UI 适配
       图像管线 Pipeline
         帧队列 / 工作线程 / 统计 ImagePipeline
+        零拷贝帧输入 FrameBuffer / shared_ptr 提交
         格式转换 ImageProcessor
       渲染层 Render
         核心控件 CyMediaDisView
@@ -78,7 +82,7 @@ mindmap
       图像格式解包（Mono10P/12P 等）
     解析模块 CyMediaParse
       ::: 文件读写
-      图像：Raw（带/不带头）、BMP/PNG/JPEG（8 位）
+      图像：Raw（v2 版本化头，兼容 v1 旧头）、BMP/PNG/JPEG（8 位）
       视频：Raw（自定义头）、AVI、MP4（FFmpeg → RGB888）
     公共定义 CyMediaBaseDef
       ::: 枚举、结构、回调
@@ -89,7 +93,7 @@ mindmap
     依赖与配置
       Qt（Widgets, OpenGL, Core）
       OpenGL 3.3+
-      FFmpeg / QCustomPlot / stb_image
+      FFmpeg / stb_image（qcustomplot 源码保留，但不再参与构建）
 ```
 
 
@@ -109,22 +113,31 @@ mindmap
 | :------------------------ | :----------------------------------------------------------- |
 | `CyMediaDis`              | 主窗口控件（继承 QFrame），装配视图、工具栏与标注，对外提供图像更新、缩放、绘制、语言切换等接口；帧相关逻辑委托 `CyMediaDisSession`。 |
 | `CyMediaDisSession`       | 无 UI 的显示会话：帧队列/工作线程、共享上传上下文、拉伸状态、面板喂养。可配合 `CyMediaDisView` 脱离门面自行装配。 |
-| `ImagePipeline` / `ImageProcessor` | 与 UI 无关的帧缓存、工作线程、格式转换、帧率统计与像素采样。 |
+| `ImagePipeline` / `ImageProcessor` | 与 UI 无关的帧缓存、工作线程、格式转换、帧率统计与像素采样；支持 `shared_ptr<const FrameBuffer>` 零拷贝提交。 |
 | `CyMediaDisView`          | 基于 `QGraphicsView` 的视图控件，负责显示图像、处理鼠标/键盘交互（缩放、平移、旋转）、管理缩略图。 |
 | `CyMediaDisViewBckDraw`   | OpenGL 渲染引擎，管理纹理、着色器、双缓冲，支持多线程异步上传图像数据。 |
 | `CyMediaDisViewThumbnail` | 缩略图导航小窗口，显示全景缩略图并标识当前视口位置，支持拖拽定位。 |
 | `CyDMediaDisScen`         | `QGraphicsScene` 派生类，提供鼠标位置信号和文件拖放支持。    |
 | `DisplayToolBar`          | 顶部缩放/翻转工具栏，独立于门面实现。                       |
-| `CyMediaDis_GetRawInfoDialog` | RAW/裸视频参数对话框，头文件位于 `View/Dialogs/`。         |
+| `GetRawInfoDialog`        | RAW/裸视频参数对话框，头文件位于 `View/Dialogs/`。         |
 
 #### 主要功能接口（`CyMediaDis`）
 
 - **图像更新**
   `bool upImageData(ImageShowInfo info, uint8_t* data, bool force)`
-  支持多线程调用，内部会转发给渲染后端。
+  支持多线程调用；帧进入有界队列，由工作线程处理后交给渲染层。`force=true` 时队列满会覆盖最早帧。
+- **零拷贝更新（高级）**
+  `ImagePipeline::submit(info, std::shared_ptr<const FrameBuffer>, force)`
+  帧数据由调用方持有（`FrameBuffer::owner` 保证生命周期），管线不再做入队与原始帧缓存两次整帧拷贝；同一块缓冲在 `onFrame()` 返回前不得复用。
+- **帧缓存**
+  `setFrameCache(bool)` / `isFrameCacheEnabled()`
+  打开后保留最近一帧原始数据，供鼠标像素采样与参数变化后的重处理。
+- **外源模式**
+  `setExternalSource(bool)` / `isExternalSource()` / `releaseUploadContext()`
+  完全绕过内部管线：`upImageData()` 在调用线程直接上传纹理，适用于相机回调/多窗口等自管帧循环的场景；关闭前需先停推流并释放上传上下文。
 - **灰度拉伸**
   `void setStretchType(StretchType type)`
-  `void setStreaChPara(uint32_t start, uint32_t end)`
+  `void setStretchPara(uint32_t start, uint32_t end)`
   支持 Gray / HSV / Lab 三种拉伸方式。
 - **Bayer 去马赛克**
   `void setDemosaic(DemosaicingMethod method)`
@@ -138,7 +151,9 @@ mindmap
 - **绘图标注**
   `QUuid addItem(ItemType type)` 添加图形，`removeItem` 清除图形，支持点、线、矩形、椭圆、多边形。
   图形可选中、拖拽、修改尺寸；增删/选中/几何变化统一由 `ItemManager` 的信号发布
-  （`itemAdded` / `itemRemoved` / `itemSelectionChanged` / `itemGeometryChanged`）。
+  （`itemAdded` / `itemRemoved` / `itemSelectionChanged` / `itemGeometryChanged`），
+  门面不再重发这些事件，也不再暴露 `items()/getItem()` 等 `BaseItem*` 接口。
+  灰色测量面板只接收 `setRoiSnapshot(type, point, path, preview)`，不再查询标注层。
 - **缩略图**
   `void setThumbnailEnable(bool enable)` 控制缩略图是否启用。
 - **工具面板**
@@ -153,7 +168,7 @@ mindmap
 #### 渲染后端（`CyMediaDisViewBckDraw`）关键点
 
 - 使用 **OpenGL 3.3 Core Profile**，着色器动态编译（根据图像格式选择 variant）。
-- 双缓冲纹理（前台/后台）配合 `GLsync` 同步对象，支持子线程更新纹理。
+- 双缓冲纹理（前台/后台），纹理上传用 `glFlush()` 提交，跨共享上下文由驱动保证可见性（不再每帧 `glFenceSync` 忙等）。
 - 支持 **Mono（含 10/12-bit packed）**、**Bayer**、**RGB/RGBA**、**YUV（Packed/Planar/Semi-Planar）**。
 - 自动处理 8/16/32 位数据，并转换为浮点纹理或整数纹理。
 - 提供 **FPS 统计**（渲染帧率 / 纹理上传帧率）。
@@ -175,14 +190,14 @@ mindmap
 
 | 函数                                                         | 功能                                                         |
 | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| `computeGrayHistogram` / `computeRGBHistogram` / `computeBayerHistogram` / `computerYUVHistogram` | 计算直方图（支持 Mask 过滤）和统计量（均值、最大/最小、标准差、均匀度） |
+| `computeGrayHistogram` / `computeRGBHistogram` / `computeBayerHistogram` / `computerYUVHistogram` | 计算直方图（Mask 过滤或 `RoiSpan` 扫描线区间）和统计量（均值、最大/最小、标准差、均匀度） |
 | `computeGrayStretchPara`                                     | 根据直方图自动计算拉伸起始/结束值                            |
-| `bayer2RGB` / `YUV2RGB` / `monoUnPack`                       | 格式转换（Bayer → RGB, YUV → RGB, 10/12-bit packed → 16-bit） |
+| `bayer2RGB` / `YUV2RGB` / `monoUnPack`                       | 格式转换（Bayer → RGB / YUV → RGB / 10、12-bit packed → 16-bit）；Bayer 双线性与 AHD 均为行内核 |
 | `RGBPixel2Strtch` / `RGBT2StretchOneFast`                    | 将 RGB 像素转换为灰度/HSV-V/Lab 亮度值，用于拉伸             |
 | `srgb2linear` / `linear2srgb` / `RGBPixel2LAB`               | sRGB ↔ 线性 RGB / Lab 转换                                   |
 | `copyAlignImage`                                             | 图像内存对齐复制                                             |
 
-> **注意**：计算模块部分函数支持 `std::vector<uint8_t>` 作为 mask，用于 ROI 统计。
+> **ROI 统计**：`compute*Histogram` 末尾新增可选 `const std::vector<RoiSpan>* spans` 参数（默认 `nullptr`，旧 mask 用法不变）。面板在 ROI 变化时把矩形/椭圆/多边形压成每行 `[x0,x1)` 区间，只遍历 ROI 覆盖的像素；掩码路径保留做回退与对拍。Bayer 的 AHD 走 uint16 padded 平面内核，输出与旧 double 实现逐位一致。`mask` 参数已进入兼容状态，新代码优先用 spans。
 
 ------
 
@@ -194,17 +209,18 @@ mindmap
 
 | 能力 | 格式 | 说明 |
 | --- | --- | --- |
-| 读取 | Raw（带 `ImageShowInfo` 头） | `openImage()`；文件长度校验 `sizeof(ImageShowInfo) + info.length` |
+| 读取 | Raw（v2 版本化头，兼容 v1 旧头） | `openImage()`；校验 `magic= CYRW`、`version`、`headerSize`，并要求 `dataOffset + length == fileSize`；v1 文件（旧 21 字节 packed 头）自动识别 |
 | 读取 | Raw（无头） | `openImage_NotHeaderRaw()`；调用方提供 `info`、`dataOffset` |
 | 读取 | BMP / PNG / JPEG | `openImage()`；stb_image 解码为 8 位，通道数映射为 Mono/RGB/RGBA |
-| 保存 | Raw（可带 `ImageShowInfo` 头） | `saveImageToFile()`；`ImageSaveOpe::rawAddHead` 控制是否写头 |
+| 保存 | Raw（v2 头 / 纯数据） | `saveImageToFile()`；`ImageSaveOpe::rawAddHead` 控制是否写 40 字节 v2 头 |
 | 保存 | BMP / PNG / JPEG | `saveImageToFile()`；仅 `info.bit == 8` |
 
 说明：
 
 - `getTypeByPath()` 识别 `.raw`、`.bmp`、`.tif/.tiff`、`.png`、`.jpg/.jpeg`。
 - TIFF 后缀可以被识别，但当前图像解码基于 stb_image，TIFF 解码不在支持范围内。
-- 带图像头的 Raw 头结构是 `CyMedia::ImageShowInfo`，读写时按该结构校验长度。
+- **`.raw` 文件头不再是 `ImageShowInfo` 的内存镜像**：v2 头是显式的 `magic + version + headerSize + 固定宽度字段`（40 字节，含 `stride` 与 `uint64` length），定义见 `Parse/RawImageFormat.h`；v1 旧文件仍可读，但新写出的都是 v2。外部工具若要读写 `.raw`，请按 v2 头解析，不要 `memcpy(sizeof(ImageShowInfo))`。
+- `FileFunc` 与 `CyMediaImageParse` 的 RAW 读写都走同一套头；`FileFunc::saveImageToFile` 现在会正确按 `addRawHeader` 写头/不写头。
 - 保存路径只支持 8 位数据；非 8 位返回 `ParseResult::UNSUPPORTED`。
 
 #### 视频
@@ -228,13 +244,16 @@ mindmap
 
 | 头文件 | 内容 |
 | --- | --- |
-| `common/ImageTypes.h` | `ePixType`、`ePixelValueType`、`ImageShowInfo`、`ImageColorOpe`、色彩参数与像素结构 |
+| `common/ImageTypes.h` | `ePixType`、`ePixelValueType`、`ImageShowInfo`、`ImageColorOpe`、色彩参数与像素结构；`ImageShowInfo` 为自然对齐（无 `#pragma pack`），`length` 是 `uint64_t`、`bit` 是 `uint8_t`、新增 `stride`，并提供 `bitRange()/bitMax()` |
 | `common/ParseTypes.h` | `ImageSuffix`、`VideoSuffix`、`ParseResult`、`VideoParseInfo`、`FrameCallback` |
 | `common/Log.h` | `LogLevel`、`LogCallback` |
 | `common/Language.h` | `eLanguage` |
 | `common/Version.h` | `VERSION` |
 | `common/Export.h` | `CYMEDIA_LIB` 导入/导出宏 |
 | `common/CyMediaBaseDef.h` | 聚合头，一次引入上述定义 |
+| `View/DisplayTypes.h` | 显示层轻量类型（`ItemType`、`StretchRange`、`ImageFrameCallback`） |
+| `View/Annotation/AnnotationTypes.h` | 标注公共值类型：`AnnotationId`、`RoiGeometry`、`AnnotationStyle`（`ItemType` 由其转出） |
+| `Parse/RawImageFormat.h` | `.raw` v2 文件头（`HeaderV2`）与 v1 兼容解析（`HeaderV1`） |
 
 `Calculate`、`Parse`、`View` 分别引用所需的最小头文件；需要完整公共定义时使用
 `CyMediaBaseDef.h`。
@@ -303,7 +322,7 @@ display->clearItem();
 cpp
 
 ```
-#include "CyMediaCalc.h"
+#include "Calculate/Calculate.h"
 
 std::vector<double> histogram;
 double maxVal, minVal, ave;
@@ -313,7 +332,55 @@ CyMediaCalc::computeGrayHistogram(data, info, nullptr, false,
 // 自动计算拉伸参数
 int32_t start, end;
 CyMediaCalc::computeGrayStretchPara(histogram, start, end);
-display->setStreaChPara(start, end);
+display->setStretchPara(start, end);
+```
+
+### 4.4 零拷贝提交（大帧/相机回调）
+
+```cpp
+#include "View/Pipeline/ImagePipeline.h"
+
+// 外部缓冲的生命周期交给 shared_ptr 托管（相机 SDK 可用自定义 deleter）
+auto buf = std::make_shared<std::vector<uint8_t>>(len);
+auto fb = std::make_shared<CyMedia::FrameBuffer>();
+fb->data = buf->data();
+fb->length = static_cast<uint64_t>(buf->size());
+fb->owner = buf;                    // 保证管线使用期间数据有效
+
+// pipeline 是 CyMedia::ImagePipeline*；不再整帧 memcpy，槽位直接持有 shared_ptr
+pipeline->submit(info, fb, /*force=*/true);
+
+// 注意：同一块缓冲在 onFrame() 返回前不要复用；用完由 shared_ptr 自动释放。
+```
+
+### 4.5 Raw 文件读写（v2 头）
+
+```cpp
+#include "Parse/ImageParse.h"
+
+CyMedia::ImageColorOpe colorOpe;
+CyMedia::ImageSaveOpe saveOpe;      // rawAddHead = true（默认）写 40 字节 v2 头
+CyMedia::CyMediaImageParse::saveImageToFile(path, info, data, colorOpe, saveOpe);
+
+CyMedia::ImageShowInfo loaded;
+std::vector<uint8_t> bytes;
+auto ret = CyMedia::CyMediaImageParse::openImage(
+    path, CyMedia::ImageSuffix::RAW, loaded, bytes);
+// ret == ParseResult::OK；v1 旧文件也能读，loaded 里 stride/length 已填好
+```
+
+### 4.6 外源模式（自管帧循环）
+
+```cpp
+// 完全绕开内部队列/工作线程：调用线程直接上传纹理
+display->setExternalSource(true);
+// 每个采集线程固定使用同一个调用线程
+if (display->isRendererReady()) {
+    display->upImageData(info, data, true);   // 返回后 data 可释放（纹理已上传）
+}
+// 停止推流后，在创建上传上下文的那个线程里释放
+display->releaseUploadContext();
+display->setExternalSource(false);
 ```
 
 
@@ -336,7 +403,7 @@ display->setStreaChPara(start, end);
    并在渲染线程中使用 `CyMediaDisViewBckDraw::createSharedContext()` 创建共享上下文。
 
 2. **图像数据生命周期**
-   `upImageData` 内部会拷贝数据到纹理，调用后外部数据可立即释放（但需确保调用时数据有效）。
+   `upImageData` 默认走拷贝入队，调用返回后外部数据即可释放；零拷贝 `submit(FrameBuffer)` 则需要 `FrameBuffer::owner` 保证数据在 `onFrame()` 返回前有效，且同一块缓冲不得提前复用。外源模式下 `upImageData` 在调用线程同步上传，返回后即可释放。
 
 3. **图形绘制**
 
@@ -354,6 +421,12 @@ display->setStreaChPara(start, end);
 6. **日志回调**
    可通过 `setLogCallback` 注册日志回调，便于调试。
 
+7. **2.0 接口变化速查**
+   - 删除：`CyMediaDis::items()` / `getItem()`、门面 `itemDrawed/itemRemoved/itemSelected`、`CyMediaDisSession::itemById`、`IItemProvider::itemById`、`setDirectUpImage/isDirectMode`、`ImagePipeline::setDirect/direct`、`ImagePipeline::imageInfoRef()`。
+   - 改名：`setCacheIamge` → `setFrameCache`、`isCacheIamgeEnablee` → `isFrameCacheEnabled`。
+   - 新增：`ItemManager::itemGeometryChanged(QUuid)`（拖动/缩放结束一次，tracking 模式 ~60Hz 合并）、`ImagePipeline::FrameBuffer` 与零拷贝 `submit`、`View/Annotation/AnnotationTypes.h`（`AnnotationId/RoiGeometry/AnnotationStyle`）、`.raw` v2 版本化头（兼容 v1）、`ImageShowInfo::stride` 与 `bitRange()/bitMax()`。
+   - 行为：Bayer 双线性 / YUV / AHD 都改为行内核（输出逐字节不变）；ROI 统计走 `RoiSpan` 扫描线；渲染层纹理比较改为逐字段 `operator==`。
+
 ------
 
 ## 6. 编译与依赖
@@ -361,8 +434,8 @@ display->setStreaChPara(start, end);
 - **Qt**: 5.14.2（需包含 Core、Gui、Widgets、OpenGL 模块）。
 - **OpenGL**: 3.3 Core Profile。
 - **编译器**: MSVC 2022（v143）；CMake 构建当前仅支持 Windows。
-- **第三方**: FFmpeg（`CyMedia/3rdparty/ffmpeg`）、QCustomPlot、stb_image（均在仓库内）。
-  QCustomPlot 仍保留在 `3rdparty`，但灰度拉伸/灰度测量面板已改为自绘 `CyHistogramView`，不再依赖它。
+- **第三方**: FFmpeg（`CyMedia/3rdparty/ffmpeg`）、stb_image（均在仓库内）。
+  `3rdparty/qcustomplot` 源码仍保留在仓库里，但已从所有构建中移除（编译单元、头文件、include 目录、VS 工程条目都已删除），面板统一用自绘 `CyHistogramView`。
 - **导出宏**：库目标定义 `CYMEDIA_EXPORT`；使用方不要定义该宏。
 
 ### 6.1 Visual Studio
@@ -376,6 +449,7 @@ OutFile/CyMediaDisTest/x64/Release/CyMediaDisTest.exe
 ```
 
 VS 工程由 Qt VS Tools（`QtMsBuild`）驱动，需要本机安装 Qt VS Tools 并配置 Qt 5.14.2。
+VS 解决方案是单工程全源编译，等价于 CMake 里的 Render/Widgets/MediaIO 对象库 + `CyMedia` DLL；拆 target 目前只体现在 CMake 侧。
 
 ### 6.2 CMake
 
@@ -401,24 +475,22 @@ cmake --build build-win32 --config Release --parallel
 | --- | --- | --- |
 | `CYMEDIA_BUILD_DEMO` | `ON` | 构建 `CyMediaDisTest` |
 | `CYMEDIA_DEPLOY_QT` | `OFF` | Demo 构建后执行 `windeployqt` |
-| `CYMEDIA_BUILD_TESTS` | `OFF` | 构建 `tests/smoke` 无头冒烟测试并注册到 CTest |
+| `CYMEDIA_BUILD_TESTS` | `OFF` | 预留：构建 `tests/smoke` 无头冒烟测试并注册到 CTest（当前仓库未包含该目录） |
 | `CMAKE_PREFIX_PATH` | — | Qt 安装目录 |
 
 只构建库：追加 `-DCYMEDIA_BUILD_DEMO=OFF`。
 
-冒烟测试（不需要显示器和 GPU，用 Qt offscreen 平台）：
-
-```powershell
-cmake -S . -B build -DCYMEDIA_BUILD_TESTS=ON `
-      -DCMAKE_PREFIX_PATH="C:/Qt/Qt5.14.2/5.14.2/msvc2017_64"
-cmake --build build --config Debug --target cymedia_smoke
-ctest --test-dir build -C Debug -R cymedia_smoke --output-on-failure
-```
+无头 smoke 测试的 CMake 入口仍在顶层 `CMakeLists.txt` 里（`tests/smoke`），但该目录当前不在仓库中；不要在没有该目录时打开 `CYMEDIA_BUILD_TESTS`。
 
 CMake 目标：
 
-- `CyMedia`：`SHARED` 库，自动处理 `AUTOMOC/AUTORCC/AUTOUIC`；
+- `CyMediaRender`：`OBJECT` 库，编译 `Calculate` + `Annotation` + `View/Render`（不依赖 FFmpeg/Parse/Widgets）；
+- `CyMediaWidgets`：`OBJECT` 库，编译 `GrayStretch` / `GrayMeasurement` / `CyHistogramView` / `CyCellStepper`；
+- `CyMediaMediaIO`：`OBJECT` 库，编译 `Parse/*`（含 FFmpeg）；
+- `CyMedia`：兼容的 `SHARED` 库，包含门面/会话/管线/对话框，并用 `$<TARGET_OBJECTS:...>` 汇总上面三个对象库，导出符号与安装布局保持不变；
 - `CyMediaDisTest`：可选 Demo，自动复制 `CyMedia.dll`、FFmpeg DLL 和翻译文件到输出目录。
+
+安装/SDK：`cmake --install` 只安装 7 个公共头——`View/Display.h`、`View/DisplayTypes.h`、`View/Session/CyMediaDisSession.h`、`View/Widgets/CyHistogramView.h`、`View/Annotation/AnnotationTypes.h`、`View/Annotation/IItemProvider.h`、`View/Pipeline/ImagePipeline.h`（+ `common/*`、`Parse/*.h`、`Calculate/*.h` 与 `common/CyMediaBaseDef.h`）。标注实现头、辅助面板头、对话框头不再对外安装。
 
 详细命令、安装规则和 CMake 选项见 [`CyMedia/README.md`](CyMedia/README.md#4-构建)。
 
@@ -437,12 +509,12 @@ GenRelease.bat clean    :: 清空输出目录后生成
 
 ## 7. 设计约定
 
-1. **模块方向**：`View` 依赖 `common`、`Calculate`、`Parse`；后三者不依赖 `View`。
-2. **公共类型**：图像类型、解析类型、日志、语言、版本、导出宏分别位于 `common/` 下的独立头文件；`CyMediaBaseDef.h` 是聚合入口。
-3. **服务端**：`ImagePipeline` 负责帧队列、线程、统计和像素采样；`ImageProcessor` 负责 CPU 格式转换。
-4. **渲染层**：`Render` 负责视图、缩略图、场景与 OpenGL 纹理/着色器。
-5. **标注层**：`Annotation` 负责图形项、选中状态和绘制工具；常规业务使用 UUID API。
-6. **界面层**：`Ui`、`Widgets`、`Dialogs` 提供工具栏、面板与对话框。
-7. **构建**：VS 工程与 CMake 共用同一份源文件；发布脚本生成头文件、库、DLL、ColorMap 和 Demo 源码包。
+1. **模块方向**：`View(Render/Annotation)` 依赖 `common` + `Calculate`，不依赖 `Parse`/FFmpeg；`Widgets` 只依赖 Render；`Parse`（MediaIO）依赖 `common` + `Calculate` + FFmpeg；门面/会话/管线是可选装配层。
+2. **公共类型**：图像类型、解析类型、日志、语言、版本、导出宏分别位于 `common/` 下；标注值类型在 `View/Annotation/AnnotationTypes.h`；`.raw` 文件头在 `Parse/RawImageFormat.h`。`CyMediaBaseDef.h` 是聚合入口。
+3. **服务端**：`ImagePipeline` 负责帧队列、线程、统计和像素采样（可选）；支持 `FrameBuffer` 零拷贝提交；`ImageProcessor` 负责 CPU 格式转换（Bayer/YUV/AHD/MJPG/打包格式）。
+4. **渲染层**：`Render` 负责视图、缩略图、场景与 OpenGL 纹理/着色器，可在任意线程直接 `upBackGround()` 上传。
+5. **标注层**：`Annotation` 负责图形项、选中状态和绘制工具；外部只通过 UUID API 与 `ItemManager` 信号交互，不再拿到 `BaseItem*`。
+6. **界面层**：`Ui`、`Widgets`、`Dialogs` 提供工具栏、面板与对话框；面板数据由 `setRoiSnapshot` 值快照驱动。
+7. **构建**：VS 工程是等价的单工程全源编译；CMake 拆成 Render/Widgets/MediaIO 三个对象库 + 兼容 `CyMedia` DLL。发布脚本生成头文件、库、DLL、ColorMap 和 Demo 源码包。
 
 ------
