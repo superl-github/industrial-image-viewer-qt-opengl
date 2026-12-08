@@ -40,9 +40,6 @@
     <Filter Include="src\View\Dialogs">
       <UniqueIdentifier>{6f1c2d84-5a7b-4e63-8c19-7b0e4a2d5f66}</UniqueIdentifier>
     </Filter>
-    <Filter Include="3rdparty\qcustomplot">
-      <UniqueIdentifier>{d6fed337-7fe1-4d93-9834-793081102af2}</UniqueIdentifier>
-    </Filter>
     <Filter Include="3rdparty\stb_image">
       <UniqueIdentifier>{de1ca932-2326-4c9f-bfde-48a89320e92a}</UniqueIdentifier>
     </Filter>
@@ -237,9 +234,6 @@
     <ClCompile Include="src\View\Dialogs\RawInfoDialog.cpp">
       <Filter>src\View\Dialogs</Filter>
     </ClCompile>
-    <ClCompile Include="3rdparty\qcustomplot\qcustomplot.cpp">
-      <Filter>3rdparty\qcustomplot</Filter>
-    </ClCompile>
     <ClCompile Include="src\common\CyMediaI18n.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
@@ -346,9 +340,6 @@
     </QtMoc>
     <QtMoc Include="src\View\Widgets\GrayMeasurement.h">
       <Filter>src\View\Widgets</Filter>
-    </QtMoc>
-    <QtMoc Include="3rdparty\qcustomplot\qcustomplot.h">
-      <Filter>3rdparty\qcustomplot</Filter>
     </QtMoc>
     <QtMoc Include="src\common\CyMediaI18n.h">
       <Filter>src\common</Filter>

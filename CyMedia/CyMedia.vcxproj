@@ -24,7 +24,6 @@
     <QtMoc Include="src\View\Widgets\GrayStretch.h" />
     <QtMoc Include="src\View\Widgets\CyHistogramView.h" />
     <QtMoc Include="src\View\Widgets\CyCellStepper.h" />
-    <QtMoc Include="3rdparty\qcustomplot\qcustomplot.h" />
     <ClInclude Include="3rdparty\stb_image\stb_image.h" />
     <ClInclude Include="3rdparty\stb_image\stb_image_write.h" />
     <ClInclude Include="resource.h" />
@@ -78,7 +77,6 @@
     <QtMoc Include="src\View\Display.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="3rdparty\qcustomplot\qcustomplot.cpp" />
     <ClCompile Include="src\Calculate\CalcColor.cpp" />
     <ClCompile Include="src\Calculate\Calculate.cpp" />
     <ClCompile Include="src\Calculate\CalcBayer.cpp" />
@@ -308,7 +306,7 @@
       <LanguageStandard>stdcpp17</LanguageStandard>
       <PreprocessorDefinitions>CYMEDIA_EXPORT;QT_NO_PRINTER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)src\;$(ProjectDir)3rdparty\ffmpeg\include\$(Platform)\;$(ProjectDir)3rdparty\qcustomplot\;$(ProjectDir)3rdparty\stb_image\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src\;$(ProjectDir)3rdparty\ffmpeg\include\$(Platform)\;$(ProjectDir)3rdparty\stb_image\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <PostBuildEvent>
       <Command>mkdir "$(SolutionDir)OutFile\CyMediaDisTest\$(Platform)\$(Configuration)\" 2&gt;nul
@@ -339,7 +337,7 @@ xcopy /y /d /i /e "$(ProjectDir)3rdparty\ffmpeg\Bin\$(Platform)\*" "$(SolutionDi
       <LanguageStandard>stdcpp17</LanguageStandard>
       <PreprocessorDefinitions>CYMEDIA_EXPORT;QT_NO_PRINTER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)src\;$(ProjectDir)3rdparty\ffmpeg\include\$(Platform)\;$(ProjectDir)3rdparty\qcustomplot\;$(ProjectDir)3rdparty\stb_image\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src\;$(ProjectDir)3rdparty\ffmpeg\include\$(Platform)\;$(ProjectDir)3rdparty\stb_image\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <PostBuildEvent>
       <Command>mkdir "$(SolutionDir)OutFile\CyMediaDisTest\$(Platform)\$(Configuration)\" 2&gt;nul
@@ -360,7 +358,7 @@ xcopy /y /d /i /e "$(ProjectDir)3rdparty\ffmpeg\Bin\$(Platform)\*" "$(SolutionDi
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
       <PreprocessorDefinitions>CYMEDIA_EXPORT;QT_NO_PRINTER</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)src\;$(ProjectDir)3rdparty\ffmpeg\include\$(Platform)\;$(ProjectDir)3rdparty\qcustomplot\;$(ProjectDir)3rdparty\stb_image\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src\;$(ProjectDir)3rdparty\ffmpeg\include\$(Platform)\;$(ProjectDir)3rdparty\stb_image\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <QtMoc>
       <QtMocDir>$(SolutionDir)OutFile\BuildTemp\$(ProjectName)\$(Platform)\$(Configuration)\moc\</QtMocDir>
@@ -386,7 +384,7 @@ xcopy /y /d /i /e "$(ProjectDir)3rdparty\ffmpeg\Bin\$(Platform)\*" "$(SolutionDi
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
       <PreprocessorDefinitions>CYMEDIA_EXPORT;QT_NO_PRINTER</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)src\;$(ProjectDir)3rdparty\ffmpeg\include\$(Platform)\;$(ProjectDir)3rdparty\qcustomplot\;$(ProjectDir)3rdparty\stb_image\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src\;$(ProjectDir)3rdparty\ffmpeg\include\$(Platform)\;$(ProjectDir)3rdparty\stb_image\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <QtMoc>
       <QtMocDir>$(SolutionDir)OutFile\BuildTemp\$(ProjectName)\$(Platform)\$(Configuration)\moc\</QtMocDir>

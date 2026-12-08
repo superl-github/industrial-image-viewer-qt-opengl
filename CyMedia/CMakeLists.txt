@@ -27,8 +27,6 @@ set(CYMEDIA_FFMPEG_BIN_DIR "${CYMEDIA_FFMPEG_BIN_DIR}" PARENT_SCOPE)
 # Sources
 # ---------------------------------------------------------------------------
 set(CYMEDIA_SOURCES
-    3rdparty/qcustomplot/qcustomplot.cpp
-
     src/Calculate/CalcBayer.cpp
     src/Calculate/CalcColor.cpp
     src/Calculate/CalcMono.cpp
@@ -78,7 +76,6 @@ set(CYMEDIA_SOURCES
 )
 
 set(CYMEDIA_HEADERS
-    3rdparty/qcustomplot/qcustomplot.h
     3rdparty/stb_image/stb_image.h
     3rdparty/stb_image/stb_image_write.h
 
@@ -159,7 +156,6 @@ target_include_directories(CyMedia
         $<INSTALL_INTERFACE:include>
         $<INSTALL_INTERFACE:include/common>
     PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/qcustomplot
         ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/stb_image
         ${CYMEDIA_FFMPEG_INCLUDE_DIR}
 )
