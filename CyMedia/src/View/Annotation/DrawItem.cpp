@@ -17,69 +17,6 @@ namespace CyDisDrawItem {
     }
 
     //===== 工具函数 =====
-    QImage pathToMask(const QPainterPath& scenePath, const QSize& imageSize) {
-        QImage mask(imageSize, QImage::Format_Grayscale8);
-        mask.fill(Qt::black); // 0 = background
-
-        QPainter painter(&mask);
-        painter.setRenderHint(QPainter::Antialiasing, false); // 关闭抗锯齿，得到硬边缘
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(Qt::white); // 255 = foreground
-
-        // 将 scene 坐标映射到图像像素坐标（假设 scene 原点 = 图像原点，1:1）
-        // 如果有缩放/偏移，需传入 QTransform
-        painter.drawPath(scenePath);
-
-        return mask;
-    }
-
-    bool pathToMask(const QPainterPath& scenePath, const QSize& imageSize, std::vector<uint8_t>& outMask) {
-        const int width = imageSize.width();
-        const int height = imageSize.height();
-        if (width <= 0 || height <= 0 || scenePath.isEmpty()) {
-            return false;
-        }
-        // 整块清零后交给栅格化；需要缓存的调用方请直接用 rasterizePathMask 并自行增量清零。
-        outMask.assign(static_cast<size_t>(width) * static_cast<size_t>(height), 0);
-        return rasterizePathMask(scenePath, imageSize, outMask);
-    }
-
-    bool rasterizePathMask(const QPainterPath& scenePath, const QSize& imageSize, std::vector<uint8_t>& outMask) {
-        const int width = imageSize.width();
-        const int height = imageSize.height();
-        const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
-
-        if (width <= 0 || height <= 0 || scenePath.isEmpty()) {
-            return false;
-        }
-        if (outMask.size() != pixelCount) {
-            return false;
-        }
-
-        if (false == isClosedPath(scenePath)) {
-            return false;
-        }
-
-        QImage maskImg(
-            reinterpret_cast<uchar*>(outMask.data()), // 外部数据指针
-            width,
-            height,
-            width, // bytesPerLine = width (no padding)
-            QImage::Format_Grayscale8
-        );
-
-        QPainter painter(&maskImg);
-        painter.setRenderHint(QPainter::Antialiasing, false); // 关闭抗锯齿 → 硬边缘
-        //painter.setPen(Qt::NoPen);
-        QPen pen(Qt::white, 1); // 白色，宽度为1像素
-        painter.setPen(pen);
-        painter.setBrush(Qt::white);
-        painter.drawPath(scenePath);
-        painter.end();
-
-        return true;
-    }
-
     bool pathToSpans(const QPainterPath& scenePath, const QSize& imageSize,
         QRect* boundsOut, std::vector<CyMedia::RoiSpan>* spansOut) {
         if (spansOut) {

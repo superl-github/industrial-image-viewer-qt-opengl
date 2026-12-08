@@ -37,16 +37,15 @@ namespace CyMediaCalc {
      * @brief 计算单色（灰度）图像的直方图及统计信息。
      * @param pData         图像数据指针。
      * @param imageinfo     图像信息（必须为 Mono 格式）。
-     * @param calcMask      可选掩码图像（与图像同尺寸，非零像素参与计算）。
-     * @param useMask       是否启用掩码。
      * @param histogramVec  输出直方图向量（大小为 2^bit 或 256 等，取决于位深）。
      * @param maxPixel      输出最大像素值（可为 nullptr）。
      * @param minPixel      输出最小像素值（可为 nullptr）。
      * @param avePixel      输出平均像素值（可为 nullptr）。
+     * @param spans         可选 ROI 扫描线区间；非空时只统计 ROI 覆盖的像素，为空时统计整幅图像。
      * @return 成功返回 true，否则 false（如格式不是单色）。
      */
     bool CYMEDIA_LIB computeGrayHistogram(
-        uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask,
+        uint8_t* pData, CyMedia::ImageShowInfo& imageinfo,
         std::vector<double>& histogramVec,
         double* maxPixel, double* minPixel, double* avePixel,
         const std::vector<CyMedia::RoiSpan>* spans = nullptr);
@@ -55,18 +54,17 @@ namespace CyMediaCalc {
      * @brief 计算 RGB 图像的三通道直方图及统计信息。
      * @param pData         图像数据指针（必须是 RGB 格式）。
      * @param imageinfo     图像信息。
-     * @param calcMask      可选掩码。
-     * @param useMask       是否启用掩码。
      * @param Rhistogram    输出红色通道直方图。
      * @param Ghistogram    输出绿色通道直方图。
      * @param Bhistogram    输出蓝色通道直方图。
      * @param maxPixel      输出各通道最大值（向量大小为 3）。
      * @param minPixel      输出各通道最小值（向量大小为 3）。
      * @param avePixel      输出各通道平均值（向量大小为 3）。
+     * @param spans         可选 ROI 扫描线区间；非空时只统计 ROI 覆盖的像素。
      * @return 成功返回 true，否则 false。
      */
     bool CYMEDIA_LIB computeRGBHistogram(
-        uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask,
+        uint8_t* pData, CyMedia::ImageShowInfo& imageinfo,
         std::vector<double>& Rhistogram,
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,
@@ -90,8 +88,6 @@ namespace CyMediaCalc {
      * @brief 计算 Bayer 格式图像经去马赛克后的三通道直方图及统计信息。
      * @param pData         原始 Bayer 数据。
      * @param imageinfo     图像信息（须为 Bayer 格式）。
-     * @param calcMask      可选掩码。
-     * @param useMask       是否启用掩码。
      * @param Rhistogram    输出红色通道直方图。
      * @param Ghistogram    输出绿色通道直方图。
      * @param Bhistogram    输出蓝色通道直方图。
@@ -99,10 +95,11 @@ namespace CyMediaCalc {
      * @param minPixel      输出各通道最小值。
      * @param avePixel      输出各通道平均值。
      * @param func          去马赛克算法（默认双线性）。
+     * @param spans         可选 ROI 扫描线区间；非空时只统计 ROI 覆盖的像素。
      * @return 成功返回 true，否则 false。
      */
     bool CYMEDIA_LIB computeBayerHistogram(
-        uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask,
+        uint8_t* pData, CyMedia::ImageShowInfo& imageinfo,
         std::vector<double>& Rhistogram,
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,
@@ -130,8 +127,6 @@ namespace CyMediaCalc {
      * @brief 计算 YUV 格式图像转换到 RGB 后的三通道直方图及统计信息。
      * @param pData         YUV 数据。
      * @param imageinfo     图像信息（须为 YUV 格式）。
-     * @param calcMask      可选掩码。
-     * @param useMask       是否启用掩码。
      * @param Rhistogram    输出红色通道直方图。
      * @param Ghistogram    输出绿色通道直方图。
      * @param Bhistogram    输出蓝色通道直方图。
@@ -139,10 +134,11 @@ namespace CyMediaCalc {
      * @param minPixel      输出各通道最小值。
      * @param avePixel      输出各通道平均值。
      * @param func          YUV 转 RGB 方法（默认 BT.601）。
+     * @param spans         可选 ROI 扫描线区间；非空时只统计 ROI 覆盖的像素。
      * @return 成功返回 true，否则 false。
      */
     bool CYMEDIA_LIB computerYUVHistogram(
-        uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask,
+        uint8_t* pData, CyMedia::ImageShowInfo& imageinfo,
         std::vector<double>& Rhistogram,
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,

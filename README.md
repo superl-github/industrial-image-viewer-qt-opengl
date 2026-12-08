@@ -190,14 +190,14 @@ mindmap
 
 | 函数                                                         | 功能                                                         |
 | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| `computeGrayHistogram` / `computeRGBHistogram` / `computeBayerHistogram` / `computerYUVHistogram` | 计算直方图（Mask 过滤或 `RoiSpan` 扫描线区间）和统计量（均值、最大/最小、标准差、均匀度） |
+| `computeGrayHistogram` / `computeRGBHistogram` / `computeBayerHistogram` / `computerYUVHistogram` | 计算直方图（可选 `RoiSpan` 扫描线区间过滤）和统计量（均值、最大/最小、标准差、均匀度） |
 | `computeGrayStretchPara`                                     | 根据直方图自动计算拉伸起始/结束值                            |
 | `bayer2RGB` / `YUV2RGB` / `monoUnPack`                       | 格式转换（Bayer → RGB / YUV → RGB / 10、12-bit packed → 16-bit）；Bayer 双线性与 AHD 均为行内核 |
 | `RGBPixel2Strtch` / `RGBT2StretchOneFast`                    | 将 RGB 像素转换为灰度/HSV-V/Lab 亮度值，用于拉伸             |
 | `srgb2linear` / `linear2srgb` / `RGBPixel2LAB`               | sRGB ↔ 线性 RGB / Lab 转换                                   |
 | `copyAlignImage`                                             | 图像内存对齐复制                                             |
 
-> **ROI 统计**：`compute*Histogram` 末尾新增可选 `const std::vector<RoiSpan>* spans` 参数（默认 `nullptr`，旧 mask 用法不变）。面板在 ROI 变化时把矩形/椭圆/多边形压成每行 `[x0,x1)` 区间，只遍历 ROI 覆盖的像素；掩码路径保留做回退与对拍。Bayer 的 AHD 走 uint16 padded 平面内核，输出与旧 double 实现逐位一致。`mask` 参数已进入兼容状态，新代码优先用 spans。
+> **ROI 统计**：`compute*Histogram` 末尾有可选 `const std::vector<RoiSpan>* spans` 参数（默认 `nullptr`，统计整幅图像）。面板在 ROI 变化时把矩形/椭圆/多边形压成每行 `[x0,x1)` 区间，只遍历 ROI 覆盖的像素。2.0 起旧 `mask / useMask` 参数已移除：ROI 过滤统一走 spans，`DrawItem` 的 `pathToMask / rasterizePathMask` 一并删除。Bayer 的 AHD 走 uint16 padded 平面内核，输出与旧 double 实现逐位一致。
 
 ------
 
@@ -325,7 +325,7 @@ cpp
 
 std::vector<double> histogram;
 double maxVal, minVal, ave;
-CyMediaCalc::computeGrayHistogram(data, info, nullptr, false,
+CyMediaCalc::computeGrayHistogram(data, info,
                                    histogram, &maxVal, &minVal, &ave);
 
 // 自动计算拉伸参数

@@ -167,7 +167,6 @@ RgbPixel calcCoordinateColor(const ImageShowInfo& info, const uint8_t* pdata,
 }
 
 bool computeHistogram(const ImageShowInfo& info, const uint8_t* data,
-    std::vector<uint8_t>* mask, bool useMask,
     std::vector<double>& Rhistogram,
     std::vector<double>& Ghistogram,
     std::vector<double>& Bhistogram,
@@ -257,12 +256,6 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data,
     // 遍历所有像素
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            // 掩码过滤
-            if (useMask && mask != nullptr) {
-                if ((*mask)[y * w + x] == 0)
-                    continue;
-            }
-
             uint8_t Y, U, V;
             if (!getYUV(info, data, x, y, Y, U, V))
                 continue;

@@ -9,7 +9,7 @@ namespace CyMediaCalc_Bayer {
     CyMedia::RgbPixel calcCoordinateColor(const CyMedia::ImageShowInfo& info, const uint8_t* pdata, int32_t x, int32_t y, CyMedia::DemosaicingMethod func = CyMedia::DEMOSAIC_BILINEAR);
 
     //计算直方图
-    bool computeHistogram(const CyMedia::ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask,
+    bool computeHistogram(const CyMedia::ImageShowInfo& info, const uint8_t* data,
         std::vector<double>& Rhistogram,
         std::vector<double>& Ghistogram,
         std::vector<double>& Bhistogram,

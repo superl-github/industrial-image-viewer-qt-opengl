@@ -5,7 +5,7 @@
  * 本文件定义了整个绘图子系统的基础设施：
  * - ItemType：所有可绘制图形类型的枚举（包括 Point、Rectangle、Line、Ellipse、Polygon）。
  * - HandlePosition：图形编辑手柄的位置枚举（用于缩放/平移）。
- * - pathToMask：将 QPainterPath 转换为二值掩码图像的工具函数。
+ * - pathToSpans：把 QPainterPath 直接转成 ROI 扫描线区间（灰度统计用，不再生成整幅掩码）。
  * - drawItemIcon：根据 ItemType 生成对应的工具栏图标。
  *
  * 该文件被所有图形项类、工厂类及工具类包含，应保持轻量，避免引入具体类的依赖。
@@ -31,16 +31,6 @@ namespace CyDisDrawItem {
         BottomLeft, Bottom, BottomRight,
         Free,
     };
-
-    QImage CYMEDIA_LIB pathToMask(const QPainterPath& scenePath, const QSize& imageSize);
-    bool CYMEDIA_LIB pathToMask(const QPainterPath& scenePath, const QSize& imageSize, std::vector<uint8_t>& outMask);
-
-    /**
-     * @brief 只做栅格化，不重新分配/清零缓冲（供上层缓存掩码时增量刷新）。
-     * @param outMask 必须是 imageSize 大小、调用方已按要求清零的缓冲。
-     * @return 路径闭合且栅格化成功返回 true；未闭合/空路径返回 false。
-     */
-    bool CYMEDIA_LIB rasterizePathMask(const QPainterPath& scenePath, const QSize& imageSize, std::vector<uint8_t>& outMask);
 
     /**
      * @brief 直接把路径转成扫描线区间（不需要整幅掩码缓冲）。

@@ -157,7 +157,7 @@ bool CyMediaDisGrayStretch::upImageData(CyMedia::ImageShowInfo& info, uint8_t* d
     //更新直方图
     if (info.isMono()) {
         double maxV, minV, aveV;
-        CyMediaCalc::computeGrayHistogram(data, info, 0, false,
+        CyMediaCalc::computeGrayHistogram(data, info,
             d->mHisData,
             &maxV, &minV, &aveV);
     }

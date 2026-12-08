@@ -58,7 +58,7 @@ int32_t calcCoordinateColor_Mono12P_GVSP(const uint8_t* data, size_t idx) {
     return calcCoordinateColor_Mono12P(data, idx);
 }
 
-bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, std::vector<double>& histogram,
+bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vector<double>& histogram,
     double* maxPixel, double* minPixel, double* avePixel,
     const std::vector<RoiSpan>* spans) {
     if (info.special_pixel != PIXEL_VALUE_INT) {
@@ -79,10 +79,6 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
     }
 
     size_t pixelCount = static_cast<size_t>(info.width) * info.height;
-    // 调用方可能"声明有掩码却没给"（useMask=true, mask=nullptr），按整幅图像统计，避免空指针遍历。
-    if (useMask && mask == nullptr) {
-        useMask = false;
-    }
 
     // 确定最大灰度值（决定直方图 bins 数）
     uint32_t maxVal = 0;
@@ -197,31 +193,15 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
         uint32_t& lmax = localMax.local();
         uint32_t& lmin = localMin.local();
 
-        if (useMask && mask) {
-            for (size_t i = start; i < end; ++i) {
-                if ((*mask)[i]) {
-                    uint32_t gray = getMonoPixelValue(info, data, i);
-                    if (gray > maxVal) gray = maxVal;
+        for (size_t i = start; i < end; ++i) {
+            uint32_t gray = getMonoPixelValue(info, data, i);
+            if (gray > maxVal) gray = maxVal;
 
-                    hist[gray]++;
-                    cnt++;
-                    sum += gray;
-                    if (lmax < gray) lmax = gray;
-                    if (lmin > gray) lmin = gray;
-                }
-            }
-        }
-        else {
-            for (size_t i = start; i < end; ++i) {
-                uint32_t gray = getMonoPixelValue(info, data, i);
-                if (gray > maxVal) gray = maxVal;
-
-                hist[gray]++;
-                cnt++;
-                sum += gray;
-                if (lmax < gray) lmax = gray;
-                if (lmin > gray) lmin = gray;
-            }
+            hist[gray]++;
+            cnt++;
+            sum += gray;
+            if (lmax < gray) lmax = gray;
+            if (lmin > gray) lmin = gray;
         }
         });
 
@@ -254,40 +234,19 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
 
     // 遍历所有像素
     size_t validCount = 0;
-    if (useMask && mask) {
-        for (size_t i = 0; i < pixelCount; ++i) {
-            if ((*mask)[i]) {
-                uint32_t gray = getMonoPixelValue(info, data, i);
-                if (gray > maxVal) gray = maxVal;
+    for (size_t i = 0; i < pixelCount; ++i) {
+        uint32_t gray = getMonoPixelValue(info, data, i);
+        if (gray > maxVal) gray = maxVal;
 
-                histogram[gray]++;
+        histogram[gray]++;
 
-                tAve += gray;
-                validCount++;
-                if (tMax < gray) {
-                    tMax = gray;
-                }
-                if (tMin > gray) {
-                    tMin = gray;
-                }
-            }
+        tAve += gray;
+        validCount++;
+        if (tMax < gray) {
+            tMax = gray;
         }
-    }
-    else {
-        for (size_t i = 0; i < pixelCount; ++i) {
-            uint32_t gray = getMonoPixelValue(info, data, i);
-            if (gray > maxVal) gray = maxVal;
-
-            histogram[gray]++;
-
-            tAve += gray;
-            validCount++;
-            if (tMax < gray) {
-                tMax = gray;
-            }
-            if (tMin > gray) {
-                tMin = gray;
-            }
+        if (tMin > gray) {
+            tMin = gray;
         }
     }
     // 空集（ROI 不在图像内等）时不能除零：均值/极值都归 0。

@@ -613,13 +613,13 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::I
         }
         else {
             if (info.isBayer()) {
-                CyMediaCalc::computeGrayHistogram(data, info, nullptr, false,
+                CyMediaCalc::computeGrayHistogram(data, info,
                     d->mHistogramData[hisI_Gray],
                     &d->mHisTestData.max, &d->mHisTestData.min, &d->mHisTestData.ave,
                     d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
             }
             else if (info.isYUV()) {
-                CyMediaCalc::computerYUVHistogram(data, info, nullptr, false,
+                CyMediaCalc::computerYUVHistogram(data, info,
                     d->mHistogramData[hisI_Gray], d->mHistogramData[hisI_Gray], d->mHistogramData[hisI_Gray],
                     d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.YUVFunc,
                     d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
@@ -628,7 +628,7 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Mono(CyMedia::I
                 d->mHisTestData.ave = d->mRGBTestData.ave[0];
             }
             else {
-                CyMediaCalc::computeGrayHistogram(data, info, nullptr, false,
+                CyMediaCalc::computeGrayHistogram(data, info,
                     d->mHistogramData[hisI_Gray],
                     &d->mHisTestData.max, &d->mHisTestData.min, &d->mHisTestData.ave,
                     d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
@@ -707,7 +707,7 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_RGB(CyMedia::Im
             d->mRGBTestData.Uniformity.assign(d->mRGBTestData.Uniformity.size(), 0.0);
         }
         else {
-            CyMediaCalc::computeRGBHistogram(data, info, nullptr, false,
+            CyMediaCalc::computeRGBHistogram(data, info,
                 d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
                 d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave,
                 d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
@@ -793,7 +793,7 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_Bayer(CyMedia::
             d->mRGBTestData.Uniformity.assign(d->mRGBTestData.Uniformity.size(), 0.0);
         }
         else {
-            CyMediaCalc::computeBayerHistogram(data, info, nullptr, false,
+            CyMediaCalc::computeBayerHistogram(data, info,
                 d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
                 d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.bayerFunc,
                 d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);
@@ -899,7 +899,7 @@ CyMediaDisGrayTest::calcImageHisFlag CyMediaDisGrayTest::upImage_YUV(CyMedia::Im
             d->mRGBTestData.Uniformity.assign(d->mRGBTestData.Uniformity.size(), 0.0);
         }
         else {
-            CyMediaCalc::computerYUVHistogram(data, info, nullptr, false,
+            CyMediaCalc::computerYUVHistogram(data, info,
                 d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
                 d->mRGBTestData.max, d->mRGBTestData.min, d->mRGBTestData.ave, formatOpe.YUVFunc,
                     d->mMaskHaveData && !d->mMaskIsfullzero && !d->mMaskSpans.empty() ? &d->mMaskSpans : nullptr);

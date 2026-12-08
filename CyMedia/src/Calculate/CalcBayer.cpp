@@ -51,7 +51,7 @@ RgbPixel getBayerPixelColor_Malvar(const ImageShowInfo& info, const uint8_t* pda
 inline static RgbPixel demosaicPixelAHD(const std::vector<double>& R_plane, const std::vector<double>& G_plane, const std::vector<double>& B_plane, int32_t width, int32_t height, ePixType format, int32_t x, int32_t y);
 template<typename T>
 void demosaicAHD_Split(const T* data, int32_t width, int32_t height, ePixType format, std::vector<double>& R, std::vector<double>& G, std::vector<double>& B);
-bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel);
+bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel);
 bool computeHistogram_Bayer_AHD_Stretch(const ImageShowInfo& info, const uint8_t* data, std::vector<double>& Rhistogram, CyMedia::StretchType type, bool bParallel);
 template<typename T>
 bool Bayer2RGB(const ImageShowInfo& info, const uint8_t* data, T* outdata, DemosaicingMethod func = DEMOSAIC_BILINEAR);
@@ -82,7 +82,7 @@ RgbPixel calcCoordinateColor(const ImageShowInfo& info, const uint8_t* pdata, in
     return {};
 }
 
-bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, 
+bool computeHistogram(const ImageShowInfo& info, const uint8_t* data,
     std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram,
     std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, 
     DemosaicingMethod func/* = BILINEAR*/, const std::vector<RoiSpan>* spans) {
@@ -149,75 +149,36 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
         case CyMedia::DEMOSAIC_NONE:
         case CyMedia::DEMOSAIC_BILINEAR:
         case CyMedia::DEMOSAIC_MALVA: {
-            if (useMask && mask) {
-                for (uint32_t y = 0; y < info.height; ++y) {
-                    for (uint32_t x = 0; x < info.width; ++x) {
-                        if (mask->at(y * info.width + x)) {
-                            RgbPixel px = calcCoordinateColor(info, data, x, y, func);
-                            pRhi[px.r]++;
-                            pGhi[px.g]++;
-                            pBhi[px.b]++;
+            validCount = pixelCount;
+            for (uint32_t y = 0; y < info.height; ++y) {
+                for (uint32_t x = 0; x < info.width; ++x) {
+                    RgbPixel px = calcCoordinateColor(info, data, x, y, func);
+                    pRhi[px.r]++;
+                    pGhi[px.g]++;
+                    pBhi[px.b]++;
 
-                            pAve[0] += px.r;
-                            pAve[1] += px.g;
-                            pAve[2] += px.b;
+                    pAve[0] += px.r;
+                    pAve[1] += px.g;
+                    pAve[2] += px.b;
 
-                            if (pMax[0] < px.r) {
-                                pMax[0] = px.r;
-                            }
-                            if (pMax[1] < px.g) {
-                                pMax[1] = px.g;
-                            }
-                            if (pMax[2] < px.b) {
-                                pMax[2] = px.b;
-                            }
-
-                            if (pMin[0] > px.r) {
-                                pMin[0] = px.r;
-                            }
-                            if (pMin[1] > px.g) {
-                                pMin[1] = px.g;
-                            }
-                            if (pMin[2] > px.b) {
-                                pMin[2] = px.b;
-                            }
-                            validCount++;
-                        }
+                    if (pMax[0] < px.r) {
+                        pMax[0] = px.r;
                     }
-                }
-            }
-            else {
-                validCount = pixelCount;
-                for (uint32_t y = 0; y < info.height; ++y) {
-                    for (uint32_t x = 0; x < info.width; ++x) {
-                        RgbPixel px = calcCoordinateColor(info, data, x, y, func);
-                        pRhi[px.r]++;
-                        pGhi[px.g]++;
-                        pBhi[px.b]++;
+                    if (pMax[1] < px.g) {
+                        pMax[1] = px.g;
+                    }
+                    if (pMax[2] < px.b) {
+                        pMax[2] = px.b;
+                    }
 
-                        pAve[0] += px.r;
-                        pAve[1] += px.g;
-                        pAve[2] += px.b;
-
-                        if (pMax[0] < px.r) {
-                            pMax[0] = px.r;
-                        }
-                        if (pMax[1] < px.g) {
-                            pMax[1] = px.g;
-                        }
-                        if (pMax[2] < px.b) {
-                            pMax[2] = px.b;
-                        }
-
-                        if (pMin[0] > px.r) {
-                            pMin[0] = px.r;
-                        }
-                        if (pMin[1] > px.g) {
-                            pMin[1] = px.g;
-                        }
-                        if (pMin[2] > px.b) {
-                            pMin[2] = px.b;
-                        }
+                    if (pMin[0] > px.r) {
+                        pMin[0] = px.r;
+                    }
+                    if (pMin[1] > px.g) {
+                        pMin[1] = px.g;
+                    }
+                    if (pMin[2] > px.b) {
+                        pMin[2] = px.b;
                     }
                 }
             }
@@ -227,7 +188,7 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
         }break;
 
         case CyMedia::DEMOSAIC_AHD: {
-            computeHistogram_Bayer_AHD(info, data, mask, useMask, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel);
+            computeHistogram_Bayer_AHD(info, data, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel);
         }break;
     }
     return true;
@@ -804,16 +765,14 @@ inline bool buildAhdSource(const ImageShowInfo& info, const uint8_t* data, AhdSo
     return true;
 }
 
-bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, 
+bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data,
     std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram,
     std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel) {
-    int32_t maxColor = static_cast<int32_t>(info.bitMax());
-
     AhdSource ahd;
     if (!buildAhdSource(info, data, ahd)) return false;
 
     int32_t pixelCount = info.width * info.height;
-    int32_t validCount = 0;
+    int32_t validCount = pixelCount;
 
     double* pRhi = Rhistogram.data();
     double* pGhi = Ghistogram.data();
@@ -824,77 +783,35 @@ bool computeHistogram_Bayer_AHD(const ImageShowInfo& info, const uint8_t* data, 
     double* pAve = avePixel.data();
 
     RgbPixel px;
-    if (useMask && mask) {
-        for (int32_t y = 0; y < info.height; ++y) {
-            for (int32_t x = 0; x < info.width; ++x) {
-                if (mask->at(y * info.width + x)) {
-                    px = ahd.pixel(x, y);
+    for (int32_t y = 0; y < info.height; ++y) {
+        for (int32_t x = 0; x < info.width; ++x) {
+            px = ahd.pixel(x, y);
+            pRhi[px.r]++;
+            pGhi[px.g]++;
+            pBhi[px.b]++;
 
-                    pRhi[px.r]++;
-                    pGhi[px.g]++;
-                    pBhi[px.b]++;
+            pAve[0] += px.r;
+            pAve[1] += px.g;
+            pAve[2] += px.b;
 
-                    pAve[0] += px.r;
-                    pAve[1] += px.g;
-                    pAve[2] += px.b;
-
-                    if (pMax[0] < px.r) {
-                        pMax[0] = px.r;
-                    }
-                    if (pMax[1] < px.g) {
-                        pMax[1] = px.g;
-                    }
-                    if (pMax[2] < px.b) {
-                        pMax[2] = px.b;
-                    }
-
-                    if (pMin[0] > px.r) {
-                        pMin[0] = px.r;
-                    }
-                    if (pMin[1] > px.g) {
-                        pMin[1] = px.g;
-                    }
-                    if (pMin[2] > px.b) {
-                        pMin[2] = px.b;
-                    }
-
-                    validCount++;
-                }
+            if (pMax[0] < px.r) {
+                pMax[0] = px.r;
             }
-        }
-    }
-    else {
-        validCount = pixelCount;
-        for (int32_t y = 0; y < info.height; ++y) {
-            for (int32_t x = 0; x < info.width; ++x) {
-                px = ahd.pixel(x, y);
-                pRhi[px.r]++;
-                pGhi[px.g]++;
-                pBhi[px.b]++;
+            if (pMax[1] < px.g) {
+                pMax[1] = px.g;
+            }
+            if (pMax[2] < px.b) {
+                pMax[2] = px.b;
+            }
 
-                pAve[0] += px.r;
-                pAve[1] += px.g;
-                pAve[2] += px.b;
-
-                if (pMax[0] < px.r) {
-                    pMax[0] = px.r;
-                }
-                if (pMax[1] < px.g) {
-                    pMax[1] = px.g;
-                }
-                if (pMax[2] < px.b) {
-                    pMax[2] = px.b;
-                }
-
-                if (pMin[0] > px.r) {
-                    pMin[0] = px.r;
-                }
-                if (pMin[1] > px.g) {
-                    pMin[1] = px.g;
-                }
-                if (pMin[2] > px.b) {
-                    pMin[2] = px.b;
-                }
+            if (pMin[0] > px.r) {
+                pMin[0] = px.r;
+            }
+            if (pMin[1] > px.g) {
+                pMin[1] = px.g;
+            }
+            if (pMin[2] > px.b) {
+                pMin[2] = px.b;
             }
         }
     }

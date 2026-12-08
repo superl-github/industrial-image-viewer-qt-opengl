@@ -51,7 +51,7 @@ RgbPixel getPixelValue(const T* data, int32_t pixelI);
 RgbPixel calcCoordinateColor(const ImageShowInfo& info, const uint8_t* pdata, int32_t x, int32_t y);
 
 template<typename T>
-void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::vector<uint8_t>* mask, bool useMask,
+void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData,
     std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram,
     std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel,
     double& finalSumR, double& finalSumG, double& finalSumB, int32_t& maskNum) {
@@ -89,8 +89,6 @@ void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::ve
             });
 
         concurrency::parallel_for(0, totalPixels, [&](int32_t i) {
-            if (useMask && mask && !(*mask)[i]) return;
-
             const T* pix = pData + i * 3;
             int32_t r = static_cast<int32_t>(pix[0]);
             int32_t g = static_cast<int32_t>(pix[1]);
@@ -166,8 +164,6 @@ void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::ve
 
 #pragma omp for nowait
             for (int32_t i = 0; i < totalPixels; ++i) {
-                if (useMask && mask && !(*mask)[i]) continue;
-
                 const T* pix = pData + i * 3;
                 int32_t r = static_cast<int32_t>(pix[0]);
                 int32_t g = static_cast<int32_t>(pix[1]);
@@ -234,8 +230,6 @@ void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::ve
         int32_t minR = maxVal, minG = maxVal, minB = maxVal;
 
         for (int32_t i = 0; i < totalPixels; ++i) {
-            if (useMask && mask && !(*mask)[i]) continue;
-
             const T* pix = pData + i * 3;
             int32_t r = static_cast<int32_t>(pix[0]);
             int32_t g = static_cast<int32_t>(pix[1]);
@@ -270,7 +264,7 @@ void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::ve
     }
 }
 
-bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vector<uint8_t>* mask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram,
+bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram,
     std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel,
     const std::vector<RoiSpan>* spans) {
     if (!data || (!info.isRGB())) {
@@ -344,21 +338,21 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
     // 根据位深选择模板实例
     if (info.bit <= 8) {
         computeHistogram_RGB_impl<uint8_t>(info,
-            static_cast<const uint8_t*>(data), mask, useMask,
+            static_cast<const uint8_t*>(data),
             Rhistogram, Ghistogram, Bhistogram,
             maxPixel, minPixel, avePixel,
             finalSumR, finalSumG, finalSumB, maskNum);
     }
     else if (info.bit <= 16) {
         computeHistogram_RGB_impl<uint16_t>(info,
-            reinterpret_cast<const uint16_t*>(data), mask, useMask,
+            reinterpret_cast<const uint16_t*>(data),
             Rhistogram, Ghistogram, Bhistogram,
             maxPixel, minPixel, avePixel,
             finalSumR, finalSumG, finalSumB, maskNum);
     }
     else if (info.bit <= 31) {
         computeHistogram_RGB_impl<uint32_t>(info,
-            reinterpret_cast<const uint32_t*>(data), mask, useMask,
+            reinterpret_cast<const uint32_t*>(data),
             Rhistogram, Ghistogram, Bhistogram,
             maxPixel, minPixel, avePixel,
             finalSumR, finalSumG, finalSumB, maskNum);
@@ -463,8 +457,6 @@ void computeHistogram_RGBTrans_impl(const ImageShowInfo& info, const T* pData,
             if (info.format == BGR) {
 #pragma omp for nowait
                 for (int32_t i = 0; i < totalPixels; ++i) {
-                    if (useMask && mask && !(*mask)[i]) continue;
-
                     const T* pix = pData + i * 3;
                     RgbPixel rgb{ static_cast<int32_t>(pix[0]),
                                     static_cast<int32_t>(pix[1]),
@@ -476,8 +468,6 @@ void computeHistogram_RGBTrans_impl(const ImageShowInfo& info, const T* pData,
             else {
 #pragma omp for nowait
                 for (int32_t i = 0; i < totalPixels; ++i) {
-                    if (useMask && mask && !(*mask)[i]) continue;
-
                     const T* pix = pData + i * 3;
                     RgbPixel rgb{ static_cast<int32_t>(pix[2]),
                                     static_cast<int32_t>(pix[1]),

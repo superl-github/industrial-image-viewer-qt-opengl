@@ -145,7 +145,7 @@ double determineYAxisMax(std::vector<double>& his, int max_clipped_bins /*= 5*/,
     }
 }
 
-bool computeGrayHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& histogramVec,
+bool computeGrayHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<double>& histogramVec,
     double* maxPixel, double* minPixel, double* avePixel,
     const std::vector<RoiSpan>* spans) {
     // 单色，或 Bayer 在“跳过马赛克”模式下按原始单通道统计（数据布局与 MONO 一致）。
@@ -156,18 +156,18 @@ bool computeGrayHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<
         // 只把格式换成 MONO 视图交给单色统计，避免被 Mono 的格式检查挡掉。
         ImageShowInfo monoView = imageinfo;
         monoView.format = MONO;
-        return CyMediaCalc_Mono::computeHistogram(monoView, pData, calcMask, useMask, histogramVec,
+        return CyMediaCalc_Mono::computeHistogram(monoView, pData, histogramVec,
             maxPixel, minPixel, avePixel, spans);
     }
 
-    return CyMediaCalc_Mono::computeHistogram(imageinfo, pData, calcMask, useMask, histogramVec,
+    return CyMediaCalc_Mono::computeHistogram(imageinfo, pData, histogramVec,
         maxPixel, minPixel, avePixel, spans);
 }
 
-bool computeRGBHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, const std::vector<RoiSpan>* spans) {
+bool computeRGBHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, const std::vector<RoiSpan>* spans) {
     if (imageinfo.format != RGB && imageinfo.format != BGR)
         return false;
-    return CyMediaCalc_RGB::computeHistogram(imageinfo, pData, calcMask, useMask, Rhistogram, Ghistogram, Bhistogram,
+    return CyMediaCalc_RGB::computeHistogram(imageinfo, pData, Rhistogram, Ghistogram, Bhistogram,
         maxPixel, minPixel, avePixel, spans);
 }
 bool computeRGBHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<double>& histogram, StretchType strytchType /*= stretch_Gray*/) {
@@ -178,9 +178,9 @@ bool computeRGBHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<d
     return CyMediaCalc_RGB::computeHistogram_Stretch(imageinfo, pData, histogram, strytchType);
 }
 
-bool computeBayerHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, DemosaicingMethod func /*= BILINEAR*/, const std::vector<RoiSpan>* spans) {
+bool computeBayerHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, DemosaicingMethod func /*= BILINEAR*/, const std::vector<RoiSpan>* spans) {
     if (false == imageinfo.isBayer()) return false;
-    return CyMediaCalc_Bayer::computeHistogram(imageinfo, pData, calcMask, useMask, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel, func, spans);
+    return CyMediaCalc_Bayer::computeHistogram(imageinfo, pData, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel, func, spans);
 }
 
 bool computeBayerHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector<double>& histogram, StretchType type /*= stretch_None*/, DemosaicingMethod func/* = BILINEAR*/) {
@@ -190,14 +190,14 @@ bool computeBayerHistogram(uint8_t* pData, ImageShowInfo& imageinfo, std::vector
     if (func == DEMOSAIC_NONE) {
         // 原来直接把 Bayer 的 info 传给只接受 MONO 的单色统计，恒返回 false。
         double max, min, ave;
-        return computeGrayHistogram(pData, imageinfo, nullptr, false, histogram, &max, &min, &ave);
+        return computeGrayHistogram(pData, imageinfo, histogram, &max, &min, &ave);
     }
     return CyMediaCalc_Bayer::computeHistogram_Stretch(imageinfo, pData, histogram, func, type);
 }
 
-bool computerYUVHistogram(uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<uint8_t>* calcMask, bool useMask, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, YUVTransMethod func /*= YUVTRANS_NORMAL */, const std::vector<RoiSpan>* spans) {
+bool computerYUVHistogram(uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<double>& Rhistogram, std::vector<double>& Ghistogram, std::vector<double>& Bhistogram, std::vector<double>& maxPixel, std::vector<double>& minPixel, std::vector<double>& avePixel, YUVTransMethod func /*= YUVTRANS_NORMAL */, const std::vector<RoiSpan>* spans) {
     if (false == imageinfo.isYUV()) return false;
-    return CyMediaCalc_YUV::computeHistogram(imageinfo, pData, calcMask, useMask, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel, func, spans);
+    return CyMediaCalc_YUV::computeHistogram(imageinfo, pData, Rhistogram, Ghistogram, Bhistogram, maxPixel, minPixel, avePixel, func, spans);
 }
 
 bool computerYUVHistogram(uint8_t* pData, CyMedia::ImageShowInfo& imageinfo, std::vector<double>& histogram, StretchType type /*= stretch_None*/, YUVTransMethod func /*= YUVTRANS_NORMAL */) {
