@@ -144,24 +144,6 @@ namespace CyMedia {
             //    return false;
             //}
 
-            const Options opt = options();
-            if (directMode.load(std::memory_order_acquire)) {
-                WorkItem item;
-                item.info = info;
-                item.data = static_cast<uint8_t*>(data);
-                item.keepAlive = keepAlive;
-                item.isSource = false;
-                // 外部帧只需保住引用，不必再挑帧复制
-                item.copySource = keepAlive
-                    ? true
-                    : (dataSlow.load() || (++copyCounter >= 10));
-                if (copyCounter >= 10) copyCounter = 0;
-                item.updateDisplay = true;
-                item.updateStretch = true;
-                item.countFps = true;
-                process(item, directProcessor, opt);
-                return true;
-            }
 
             uint64_t droppedSnapshot = 0;
             uint64_t allocFailLen = 0;
@@ -224,34 +206,6 @@ namespace CyMedia {
         }
 
         void requestReprocess(bool updateDisplay, bool updateStretch, bool force) {
-            if (directMode.load(std::memory_order_acquire)) {
-                if (sink) sink->onNeedImage();
-                if (!haveImage.load(std::memory_order_acquire)) {
-                    CyMediaLog::instance().log_printf_Debug(
-                        "[ImagePipeline] reprocess skipped: no image (direct mode)");
-                    return;
-                }
-
-                WorkItem item;
-                {
-                    QMutexLocker lock(&mutex);
-                    if (!raw.valid()) {
-                        CyMediaLog::instance().log_printf_Warning(
-                            "[ImagePipeline] reprocess failed: raw frame missing (direct mode)");
-                        return;
-                    }
-                    item.info = raw.info;
-                    item.data = const_cast<uint8_t*>(raw.data());
-                    item.keepAlive = raw.external;
-                }
-                item.isSource = true;
-                item.copySource = false;
-                item.updateDisplay = updateDisplay;
-                item.updateStretch = updateStretch;
-                item.countFps = false;
-                process(item, directProcessor, options());
-                return;
-            }
 
             if (!haveImage.load(std::memory_order_acquire)) {
                 CyMediaLog::instance().log_printf_Debug(
@@ -325,26 +279,6 @@ namespace CyMedia {
             }
         }
 
-        void setDirect(bool direct) {
-            if (directMode.load(std::memory_order_acquire) == direct) return;
-
-            CyMediaLog::instance().log_printf_Info(
-                "[ImagePipeline] direct mode %s", direct ? "enabled" : "disabled");
-            stopThread();
-            directMode.store(direct, std::memory_order_release);
-            {
-                QMutexLocker lock(&mutex);
-                for (uint32_t i = 0; i < stackSize; ++i) {
-                    frameSlots[i].ready.store(false, std::memory_order_release);
-                }
-                currentSlot.store(-1, std::memory_order_release);
-                writeSlot.store(0, std::memory_order_relaxed);
-            }
-            if (direct) {
-                fpsTimer.restart();
-                fpsCount = 0;
-            }
-        }
 
         void setOptions(const Options& opt) {
             QMutexLocker lock(&mutex);
@@ -612,12 +546,11 @@ namespace CyMedia {
             const qint64 elapsed = fpsTimer.elapsed();
             if (elapsed <= 0) return;
 
-            const bool direct = directMode.load(std::memory_order_acquire);
             // 有帧时沿用原阈值（够 30 帧或 3s）；空闲时每 1s 结算一次，
             // 这样停采后 dataFps 会衰减到 0、dataSlow 回到 true
             const bool enough = idle
                 ? (elapsed >= kIdleFpsWindowMs)
-                : (direct ? (elapsed >= 1000) : (fpsCount >= 30 || elapsed >= 3000));
+                : (fpsCount >= 30 || elapsed >= 3000);
             if (!enough) return;
 
             const double fps = 1000.0 * double(fpsCount) / double(elapsed);
@@ -674,7 +607,6 @@ namespace CyMedia {
 
         QThread* thread = nullptr;
         std::atomic<bool> running{ false };
-        std::atomic<bool> directMode{ false };
         std::atomic<bool> haveImage{ false };
         std::atomic<bool> dataSlow{ true };
         std::atomic<double> dataFps{ 0.0 };
@@ -693,7 +625,6 @@ namespace CyMedia {
         void* imageCallbackUser = nullptr;
 
         ImageProcessor workerProcessor;
-        ImageProcessor directProcessor;
 
         QElapsedTimer fpsTimer;
         int64_t fpsCount = 0;
@@ -726,14 +657,6 @@ namespace CyMedia {
 
     uint32_t ImagePipeline::stackSize() const {
         return d->stackSize;
-    }
-
-    void ImagePipeline::setDirect(bool direct) {
-        d->setDirect(direct);
-    }
-
-    bool ImagePipeline::direct() const {
-        return d->directMode.load(std::memory_order_acquire);
     }
 
     void ImagePipeline::requestReprocess(bool updateDisplay, bool updateStretch, bool force) {

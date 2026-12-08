@@ -43,7 +43,7 @@
  *  业务连线（例如把面板的 ROI 形状切换接到自己的绘制工具）。
  *
  *  ## 线程模型
- *  - `upImageData()` / `setDirectUpImage()` / `registerImageCallBack()`：任意线程；
+ *  - `upImageData()` / `registerImageCallBack()`：任意线程；
  *  - 其余接口：对象所属线程（通常 UI）；
  *  - 信号默认在 UI 线程投递；
  *  - 外部帧源模式下，`upImageData()` 的调用线程必须固定，并由该线程调用
@@ -136,7 +136,6 @@ namespace CyMedia {
         //==================== ImagePipeline::Sink ====================
         bool isReady() const override;
         void onFrame(const PipelineFrame& frame) override;
-        void onNeedImage() override;
 
         //==================== CyDisDrawItem::IItemProvider ====================
         bool singleItemMode() const override;
@@ -152,9 +151,6 @@ namespace CyMedia {
          * @param force 队列满时是否覆盖最早帧。
          */
         bool upImageData(const CyMedia::ImageShowInfo& info, void* data, bool force = false);
-
-        bool isDirectMode() const;
-        void setDirectUpImage(bool flag);
 
         void registerImageCallBack(CyMedia::ImageFrameCallback func, void* pUser);
 

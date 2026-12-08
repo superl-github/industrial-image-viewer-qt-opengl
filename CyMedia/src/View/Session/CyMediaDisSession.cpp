@@ -208,10 +208,6 @@ bool CyMediaDisSession::drawing() const {
     return d->itemProvider && d->itemProvider->drawing();
 }
 
-void CyMediaDisSession::onNeedImage() {
-    emit needUpImage();
-}
-
 //========================================================================================
 // 图像输入
 //========================================================================================
@@ -241,14 +237,6 @@ bool CyMediaDisSession::upImageData(const CyMedia::ImageShowInfo& info, void* da
         return pushExternal(info, data);
     }
     return d->pipeline->submit(info, data, force);
-}
-
-bool CyMediaDisSession::isDirectMode() const {
-    return d->pipeline && d->pipeline->direct();
-}
-
-void CyMediaDisSession::setDirectUpImage(bool flag) {
-    d->pipeline->setDirect(flag);
 }
 
 void CyMediaDisSession::registerImageCallBack(CyMedia::ImageFrameCallback func, void* pUser) {

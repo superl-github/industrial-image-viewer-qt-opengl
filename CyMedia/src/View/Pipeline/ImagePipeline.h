@@ -71,8 +71,6 @@ namespace CyMedia {
             /// 收到一帧处理完成的数据。
             virtual void onFrame(const PipelineFrame& frame) = 0;
 
-            /// 直接模式下需要外部重新提供一帧（对应 needUpImage 信号）。
-            virtual void onNeedImage() {}
         };
 
         /// 每帧处理选项（由 UI 层在推帧前更新）。
@@ -110,10 +108,6 @@ namespace CyMedia {
         /// 设置缓存队列深度（1~10），会按需重启工作线程。
         void setStackSize(uint32_t num);
         uint32_t stackSize() const;
-
-        /// 直接模式：不排队，在调用线程同步处理。
-        void setDirect(bool direct);
-        bool direct() const;
 
         /// 请求用缓存的原始帧重处理（拉伸/直方图参数变化时）。
         void requestReprocess(bool updateDisplay, bool updateStretch = true, bool force = false);

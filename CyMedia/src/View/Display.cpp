@@ -240,14 +240,6 @@ bool CyMediaDis::upImageData(const CyMedia::ImageShowInfo& info, void* data, boo
     return d->upImageData(info, data, force);
 }
 
-bool CyMediaDis::isDirectMode() {
-    return d->isDirectMode();
-}
-
-void CyMediaDis::setDirectUpImage(bool flag) {
-    d->setDirectUpImage(flag);
-}
-
 void CyMediaDis::registerImageCallBack(CyMedia::ImageFrameCallback func, void* pUser) {
     d->registerImageCallBack(func, pUser);
 }

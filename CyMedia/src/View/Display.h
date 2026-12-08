@@ -47,7 +47,6 @@
  *  ## 线程模型（重要）
  *  - `upImageData()` 可从任意线程调用；内部有有界帧队列 + 独立处理线程。
  *  - 慢速数据源会自动逐帧缓存原始帧，便于参数变化后重处理；
- *    低延迟的单帧/同步场景可用 `setDirectUpImage(true)` 强制直接处理。
  *  - 所有信号默认在控件所属线程（通常是 UI 线程）投递。
  *  - OpenGL 需要 Qt 共享上下文，务必在 `QApplication` 之前设置
  *    `Qt::AA_ShareOpenGLContexts`。
@@ -93,7 +92,7 @@ namespace CyMedia {
      *  自己只新增"场景 + 视图 + 工具栏 + 标注交互 + 布局"的装配。
      *  不需要本门面提供的 UI 时，可单独使用 `CyMediaDisSession` + `CyMediaDisView`。
      * @threadsafety
-     *  upImageData / setDirectUpImage / registerImageCallBack：任意线程
+     *  upImageData / registerImageCallBack：任意线程
      *  其余所有 API：必须从对象所属线程（通常 UI）调用
      *  回调 registerImageCallBack：worker 线程执行
      */
@@ -195,11 +194,6 @@ namespace CyMedia {
          * @return 成功入队/处理返回 true。
          */
         bool upImageData(const CyMedia::ImageShowInfo& info, void* data, bool force = false);
-
-        /// 当前是否处于"直接处理、不入队"模式。
-        bool isDirectMode();
-        /// 设置直接处理模式（低帧率/单帧场景可降低延迟）。
-        void setDirectUpImage(bool flag);
 
         /// 注册处理完成回调（工作线程调用，禁止耗时操作）。
         void registerImageCallBack(CyMedia::ImageFrameCallback func, void* pUser);

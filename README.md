@@ -349,7 +349,7 @@ display->setStreaChPara(start, end);
 5. **性能调优**
 
    - 对于高分辨率图像，建议启用 OpenGL（默认开启）。
-   - 若图像更新频繁，可设置 `setImageStackNum(3~10)` 或使用 `setDirectUpImage(true)` 降低单帧延迟。
+   - 若图像更新频繁，可设置 `setImageStackNum(3~10)` 降低排队延迟；要求"外部线程直接上传、不经过内部管线"时用 `setExternalSource(true)`。
 
 6. **日志回调**
    可通过 `setLogCallback` 注册日志回调，便于调试。

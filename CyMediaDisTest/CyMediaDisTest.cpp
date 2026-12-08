@@ -110,7 +110,6 @@ void CyMediaDisTest::initGUI() {
     m_view = new CyMedia::CyMediaDis(this);
     m_view->setAcceptDrops(acceptDrops());
     m_view->setSceneAcceptDrop(acceptDrops());
-    m_view->setDirectUpImage(false);
     m_view->setYUVMethod(CyMedia::YUVTRANS_Y);
     m_view->setLogCallback(&CyMediaDisTest::cyMediaLogCallBack, this);
     m_view->setLogLevel(CyMedia::LogLevel::DEBUG);
