@@ -1,6 +1,8 @@
 #pragma once
 #include <QObject>
 #include <QList>
+#include <QSet>
+#include <QTimer>
 
 #include "BaseItem.h"
 
@@ -20,6 +22,11 @@ namespace CyDisDrawItem {
 		void itemAdded(QUuid id);
 		void itemRemoved(QUuid id);
 		void itemSelectionChanged(QUuid id, bool selected);
+		/// 某个标注项的几何发生变化。
+		/// @note 未开启 trackingGeometry() 时（默认）一次拖动/绘制结束发一次：
+		///       同一轮事件循环内的重复变化（几何 setter + 预览结束）会合并；
+		///       开启后拖动过程中按 ~60Hz 合并，避免逐帧刷爆消费者。
+		void itemGeometryChanged(QUuid id);
 
     public:
         void flushTrans();
@@ -47,8 +54,12 @@ namespace CyDisDrawItem {
     private slots:
         void onItemSelectionChanged();
         void onItemRemoveClicked(QUuid id);
+        void onItemGeometryChanged();
+        void flushItemGeometryChanged();
 
     private:
+        static constexpr int kGeometryThrottleMs = 16;
+
         QList<BaseItem*> m_items;
         QMap<QUuid, BaseItem*> mIdAndItemMap;
 
@@ -56,5 +67,9 @@ namespace CyDisDrawItem {
         BaseItem* m_selectedItem = nullptr;
 
         bool m_trackingGeometryChange = false;
+
+        /// 合并窗口内的待发几何变化（占位 60Hz；同一项只记一次）
+        QSet<QUuid> m_pendingGeometry;
+        QTimer m_geometryTimer;
     };
 }

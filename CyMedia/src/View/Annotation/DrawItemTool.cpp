@@ -220,7 +220,6 @@ namespace CyDisDrawItem {
         m_previewItem->setSelected(true);
         m_lastItem = m_previewItem;
         m_previewItem = nullptr;
-        emit drawItem(m_lastItem);
     }
 
     qreal DrawItemTool::computeHitTol(QGraphicsItem* item) const {

@@ -769,7 +769,6 @@ void CyMediaDis::privateData::initItem() {
     connect(drawmanager, &CyDisDrawItem::ItemManager::itemSelectionChanged,
         this, [this](QUuid id, bool selected) {
             if (selected) {
-                m_parent->emit itemSelected(id);
                 // 多个 ROI 时，测量"当前选中"的那一个
                 pushRoiConfig(drawmanager->getItem(id));
             }
@@ -864,7 +863,6 @@ void CyMediaDis::privateData::onAddItem(QUuid id) {
         id.toString().toUtf8().constData(), int(item->itemType()));
     // 外部决定测量目标：新画出的 ROI 默认成为当前测量对象
     pushRoiConfig(item);
-    m_parent->emit itemDrawed(id);
 }
 void CyMediaDis::privateData::onRemoveItem(QUuid id) {
     CyMediaLog::instance().log_printf_Debug(
@@ -873,7 +871,6 @@ void CyMediaDis::privateData::onRemoveItem(QUuid id) {
         // 当前测量对象被删除：回到整幅图像统计
         pushRoiConfig(nullptr);
     }
-    m_parent->emit itemRemoved(id);
 }
 
 void CyMediaDis::privateData::onLanguageChanged() {

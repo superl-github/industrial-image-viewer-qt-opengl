@@ -152,13 +152,10 @@ namespace CyMedia {
 
         //==================== 标注信号 ====================
         /// 绘制模式变化。
+        /// @note 标注项的增删/选中/几何变化不在本类重发，统一由
+        ///       `CyDisDrawItem::ItemManager` 的 itemAdded / itemRemoved /
+        ///       itemSelectionChanged / itemGeometryChanged 发布（会话装配时直接连接管理器）。
         void drawModeChange(CyDisDrawItem::ItemType mode);
-        /// 添加标注项（参数为 UUID）。
-        void itemDrawed(QUuid id);
-        /// 删除标注项。
-        void itemRemoved(QUuid id);
-        /// 选中标注项。
-        void itemSelected(QUuid id);
 
         /// 拉伸参数变化：type 0=None 1=Gray 2=HSV 3=Lab。
         /// 外部 API、内置面板、位深变化都会触发，供 App 双向同步。

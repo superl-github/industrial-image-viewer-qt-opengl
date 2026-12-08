@@ -9,7 +9,8 @@
  * - **关键设计**：创建预览项后，后续所有鼠标事件（移动、释放、双击）均直接转发给
  *   m_previewItem->onDrawMouseEvent，由图形项自身维护绘制状态机（如多边形累加顶点）。
  * - 支持替换模式（setReplaceMode），绘制新图形前自动移除上一个图形。
- * - 绘制完成（isDrawFinished 返回 true）或右键取消时，自动清理预览项并发出 drawItem 信号。
+ * - 绘制完成（isDrawFinished 返回 true）或右键取消时，自动清理预览项；
+ *   增删/选中/几何变化统一由 ItemManager 的信号对外发布。
  *
  */
 #pragma once
@@ -42,9 +43,6 @@ namespace CyDisDrawItem {
         bool replaceMode() const { return m_replaceMode; }
 
         bool isDrawing() const { return m_bIsDrawing; }
-
-    public:signals:
-        void drawItem(CyDisDrawItem::BaseItem* item);
 
     protected:
         bool eventFilter(QObject* obj, QEvent* event) override;

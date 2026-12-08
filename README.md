@@ -137,7 +137,8 @@ mindmap
   内置多种伪彩色映射（类似 OpenCV 的 colormap）。
 - **绘图标注**
   `QUuid addItem(ItemType type)` 添加图形，`removeItem` 清除图形，支持点、线、矩形、椭圆、多边形。
-  图形可选中、拖拽、修改尺寸，并发出 `itemDrawed` 等信号。
+  图形可选中、拖拽、修改尺寸；增删/选中/几何变化统一由 `ItemManager` 的信号发布
+  （`itemAdded` / `itemRemoved` / `itemSelectionChanged` / `itemGeometryChanged`）。
 - **缩略图**
   `void setThumbnailEnable(bool enable)` 控制缩略图是否启用。
 - **工具面板**
@@ -278,7 +279,7 @@ display->setGrayStretchVisible(true);
 
 
 
-### 4.2 绘制矩形标注并获取选中信号
+### 4.2 绘制矩形标注
 
 cpp
 
@@ -286,12 +287,10 @@ cpp
 // 切换到矩形绘制模式
 display->setDrawMode(CyDisDrawItem::ItemType::Rectangle);
 
-// 用户绘制完成后，会发出 itemDrawed 信号
-connect(display, &CyMedia::CyMediaDis::itemDrawed, [display](QUuid id){
-    // 获取该图形项
-    auto item = display->getItem(id);
-    // 可获取其路径或矩形区域
-});
+// 用户绘制完成后，标注项由内部 ItemManager 管理。
+// 需要监听增删/选中/几何变化时，用会话装配方式拿到 ItemManager
+// （见 CyMediaDisTest 的 CySessionWindow），直接连接它的信号：
+//   itemAdded / itemRemoved / itemSelectionChanged / itemGeometryChanged
 
 // 清空所有图形
 display->clearItem();

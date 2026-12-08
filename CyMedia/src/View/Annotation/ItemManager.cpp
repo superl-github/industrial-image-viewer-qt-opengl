@@ -11,6 +11,11 @@ namespace CyDisDrawItem {
             CyMediaLog::instance().log_printf_Error(
                 "[Annotation] ItemManager created with null scene, item operations are disabled");
         }
+        // 拖动时按 ~60Hz 合并几何变化，而不是每个鼠标移动事件都转发一次
+        m_geometryTimer.setSingleShot(true);
+        m_geometryTimer.setInterval(kGeometryThrottleMs);
+        connect(&m_geometryTimer, &QTimer::timeout,
+            this, &ItemManager::flushItemGeometryChanged);
     }
 
     ItemManager::~ItemManager() {
@@ -66,6 +71,10 @@ namespace CyDisDrawItem {
 		connect(item, &BaseItem::removeThis,
 			this, &ItemManager::onItemRemoveClicked,
 			Qt::UniqueConnection);
+        // 几何变化统一从管理器转发给外部
+        connect(item, &BaseItem::geometryChanged,
+            this, &ItemManager::onItemGeometryChanged,
+            Qt::UniqueConnection);
 
         emit itemAdded(item->id());
         CyMediaLog::instance().log_printf_Debug(
@@ -131,6 +140,9 @@ namespace CyDisDrawItem {
         mIdAndItemMap.remove(item->id());
         m_items.removeOne(item);
         disconnect(item, &BaseItem::selectedChanged, this, nullptr);
+        disconnect(item, &BaseItem::geometryChanged, this, nullptr);
+        m_pendingGeometry.remove(item->id());
+        if (m_pendingGeometry.isEmpty()) m_geometryTimer.stop();
 
         // 如果是当前选中项，清空
         if (m_selectedItem == item) m_selectedItem = nullptr;
@@ -165,6 +177,8 @@ namespace CyDisDrawItem {
             disconnect(item, &BaseItem::selectedChanged, this, nullptr);
 			item->setSelected(false);
 		}
+        m_pendingGeometry.clear();
+        m_geometryTimer.stop();
 
         for (auto* item : m_items) {
             if (m_scene) m_scene->removeItem(item);
@@ -223,5 +237,29 @@ namespace CyDisDrawItem {
 	void ItemManager::onItemRemoveClicked(QUuid id) {
         removeItem(id, true);
 	}
+
+    void ItemManager::onItemGeometryChanged() {
+        BaseItem* senderItem = qobject_cast<BaseItem*>(sender());
+        if (!senderItem) return;
+
+        const QUuid id = senderItem->id();
+        m_pendingGeometry.insert(id);
+        if (!m_geometryTimer.isActive()) {
+            // 默认模式：拖动/绘制结束时同一轮事件循环里可能来两次（几何 setter + 预览结束），
+            // 用 0ms 定时器合并到下一轮，保证"一次拖动一次事件"；
+            // 实时跟踪模式：每个鼠标移动都来一次，限到 ~60Hz。
+            m_geometryTimer.start(m_trackingGeometryChange ? kGeometryThrottleMs : 0);
+        }
+    }
+
+    void ItemManager::flushItemGeometryChanged() {
+        if (m_pendingGeometry.isEmpty()) return;
+
+        const QSet<QUuid> pending = m_pendingGeometry;
+        m_pendingGeometry.clear();
+        for (const QUuid& id : pending) {
+            emit itemGeometryChanged(id);
+        }
+    }
 
 }
