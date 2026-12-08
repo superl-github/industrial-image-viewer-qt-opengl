@@ -36,6 +36,7 @@ CyMediaDisTest::CyMediaDisTest(QWidget* parent)
 }
 
 CyMediaDisTest::~CyMediaDisTest() {
+    if (m_sessionWindow) delete m_sessionWindow;
     //停止回放
     closeReplay();
     //停止采集
