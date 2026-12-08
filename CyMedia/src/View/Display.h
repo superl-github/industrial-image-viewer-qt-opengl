@@ -137,7 +137,7 @@ namespace CyMedia {
          */
         void upPosPix(qint32 x, qint32 y, double r, double g, double b, bool isGray);
         /**
-         * @brief 鼠标所在像素的坐标，无图像数据用以计算时发出(setCacheIamge(false))，不会与 upPosPix 同时发出
+         * @brief 鼠标所在像素的坐标，无图像数据用以计算时发出(setFrameCache(false))，不会与 upPosPix 同时发出
          * @param signlR 为 true 时 r 表示灰度值，g/b 无效。
          */
         void upPos(qint32 x, qint32 y);
@@ -234,9 +234,9 @@ namespace CyMedia {
         void clearImage(void);
 
         /// 设置内部缓存图像使能，使能后，内部会根据帧率情况缓存数据供像素采样/参数变化后的重处理
-        void setCacheIamge(bool enable);
+        void setFrameCache(bool enable);
         /// 是否使能内部缓存输入图像
-        bool isCacheIamgeEnablee();
+        bool isFrameCacheEnabled();
         /// 内部缓存的最近一帧输入图像（无锁，外部调用可能读写冲突，由外部保证使用此接口时无数据输入)
         const uint8_t* latestCachedImage(CyMedia::ImageShowInfo& info);
 

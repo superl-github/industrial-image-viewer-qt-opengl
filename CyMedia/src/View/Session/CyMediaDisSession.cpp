@@ -379,12 +379,12 @@ void CyMediaDisSession::clearImage() {
     d->clearImageTime.start();
 }
 
-void CyMediaDisSession::setCacheIamge(bool enable) {
-    d->pipeline->cacheIamge(enable);
+void CyMediaDisSession::setFrameCache(bool enable) {
+    d->pipeline->setFrameCache(enable);
 }
 
-bool CyMediaDisSession::isCacheIamgeEnablee() {
-    return d->pipeline->isCacheIamgeEnablee();
+bool CyMediaDisSession::isFrameCacheEnabled() {
+    return d->pipeline->isFrameCacheEnabled();
 }
 
 const uint8_t* CyMediaDisSession::latestCachedImage(CyMedia::ImageShowInfo& info) {

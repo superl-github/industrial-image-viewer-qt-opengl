@@ -171,8 +171,8 @@ namespace CyMedia {
         bool hasImage() const;
         void clearImage();
 
-        void setCacheIamge(bool enable);
-        bool isCacheIamgeEnablee();
+        void setFrameCache(bool enable);
+        bool isFrameCacheEnabled();
         const uint8_t* latestCachedImage(CyMedia::ImageShowInfo& info);
 
         ImageShowInfo imageInfoCopy() const;

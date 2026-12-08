@@ -676,7 +676,7 @@ namespace CyMedia {
     }
 
 
-    void ImagePipeline::cacheIamge(bool enable) {
+    void ImagePipeline::setFrameCache(bool enable) {
         d->enableCopyRawData.store(enable);
         if (false == enable) {
             ;//马上释放缓存内存？
@@ -684,7 +684,7 @@ namespace CyMedia {
     }
 
 
-    bool ImagePipeline::isCacheIamgeEnablee() {
+    bool ImagePipeline::isFrameCacheEnabled() {
         return d->enableCopyRawData.load();
     }
 

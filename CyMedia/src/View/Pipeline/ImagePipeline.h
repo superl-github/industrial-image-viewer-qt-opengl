@@ -107,9 +107,9 @@ namespace CyMedia {
         const ImageShowInfo& imageInfoRef() const;
 
         /// 设置内部缓存图像使能，使能后，内部会根据帧率情况缓存数据供像素采样/参数变化后的重处理
-        void cacheIamge(bool enable);
+        void setFrameCache(bool enable);
         /// 是否使能内部缓存输入图像
-        bool isCacheIamgeEnablee();
+        bool isFrameCacheEnabled();
         /// 内部缓存的最近一帧输入图像（无锁，外部调用可能读写冲突，由外部保证使用此接口时无数据输入)
         const uint8_t* latestCachedImage(CyMedia::ImageShowInfo& cacheInfo);
 

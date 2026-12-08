@@ -284,12 +284,12 @@ void CyMediaDis::clearImage(void) {
     if (d) d->clearImage();
 }
 
-void CyMediaDis::setCacheIamge(bool enable) {
-    d->setCacheIamge(enable);
+void CyMediaDis::setFrameCache(bool enable) {
+    d->setFrameCache(enable);
 }
 
-bool CyMediaDis::isCacheIamgeEnablee() {
-    return d->isCacheIamgeEnablee();
+bool CyMediaDis::isFrameCacheEnabled() {
+    return d->isFrameCacheEnabled();
 }
 
 const uint8_t* CyMediaDis::latestCachedImage(CyMedia::ImageShowInfo& info) {
