@@ -34,6 +34,25 @@ namespace CyMedia {
             delete[] p;
 #endif
         }
+
+        /// 最近一帧原始数据：要么是内部拷贝（owned），要么是外部零拷贝帧（external）。
+        struct RawFrame {
+            std::shared_ptr<uint8_t[]> owned;
+            std::shared_ptr<const FrameBuffer> external;
+            ImageShowInfo info;
+
+            const uint8_t* data() const {
+                return external ? external->data : owned.get();
+            }
+            bool valid() const {
+                return info.length > 0 && data() != nullptr;
+            }
+            void reset() {
+                owned.reset();
+                external.reset();
+                info = ImageShowInfo();
+            }
+        };
     }
 
     class ImagePipeline::Impl {
@@ -41,6 +60,8 @@ namespace CyMedia {
         struct Slot {
             ImageShowInfo info;
             uint8_t* data = nullptr;
+            /// 非空表示该槽位引用外部零拷贝帧，此时 data 不参与处理。
+            std::shared_ptr<const FrameBuffer> external;
             uint32_t capacity = 0;
             bool isSource = false;
             bool copySource = true;
@@ -54,6 +75,9 @@ namespace CyMedia {
             Slot& operator=(const Slot&) = delete;
             ~Slot() { freeAligned(data); }
 
+            /// 本槽位实际要处理的数据（外部帧优先）。
+            const uint8_t* payload() const { return external ? external->data : data; }
+
             void ensureCapacity(uint32_t need) {
                 if (capacity >= need) return;
                 freeAligned(data);
@@ -66,6 +90,8 @@ namespace CyMedia {
         struct WorkItem {
             ImageShowInfo info;
             uint8_t* data = nullptr;
+            /// 零拷贝帧的持有者：保证 data 在处理期间有效。
+            std::shared_ptr<const FrameBuffer> keepAlive;
             bool isSource = false;
             bool copySource = true;
             bool updateDisplay = true;
@@ -82,6 +108,27 @@ namespace CyMedia {
         ~Impl() { stop(); }
 
         bool submit(const ImageShowInfo& info, void* data, bool force) {
+            return enqueue(info, data, nullptr, force);
+        }
+
+        bool submit(const ImageShowInfo& info, std::shared_ptr<const FrameBuffer> frame, bool force) {
+            if (!frame || !frame->data || frame->length < info.length) {
+                CyMediaLog::instance().log_printf_Error(
+                    "[ImagePipeline] invalid zero-copy frame: %dx%d len=%u buf=%p/%u",
+                    info.width, info.height, info.length,
+                    frame ? static_cast<const void*>(frame->data) : nullptr,
+                    frame ? frame->length : 0u);
+                return false;
+            }
+            // 先取指针再移走 shared_ptr：两者作为同一调用的实参时求值顺序不确定，
+            // 参数初始化可能先把 frame 移空，再求值 frame->data 就会解引用空指针。
+            const uint8_t* bytes = frame->data;
+            return enqueue(info, const_cast<uint8_t*>(bytes), std::move(frame), force);
+        }
+
+        /// 入队/直处理公共路径；keepAlive 非空表示零拷贝外部帧。
+        bool enqueue(const ImageShowInfo& info, void* data,
+            std::shared_ptr<const FrameBuffer> keepAlive, bool force) {
             if (!data || info.width <= 0 || info.height <= 0
                 || info.bit <= 0 || info.bit > 32 || info.length <= 0) {
                 CyMediaLog::instance().log_printf_Error(
@@ -102,8 +149,12 @@ namespace CyMedia {
                 WorkItem item;
                 item.info = info;
                 item.data = static_cast<uint8_t*>(data);
+                item.keepAlive = keepAlive;
                 item.isSource = false;
-                item.copySource = dataSlow.load() || (++copyCounter >= 10);
+                // 外部帧只需保住引用，不必再挑帧复制
+                item.copySource = keepAlive
+                    ? true
+                    : (dataSlow.load() || (++copyCounter >= 10));
                 if (copyCounter >= 10) copyCounter = 0;
                 item.updateDisplay = true;
                 item.updateStretch = true;
@@ -121,22 +172,34 @@ namespace CyMedia {
                     droppedSnapshot = ++droppedFrames;
                 }
                 else {
-                    // 深拷贝入队，upImageData 返回后调用方即可复用 data。
                     slot->info = info;
-                    slot->ensureCapacity(info.length);
-                    if (!slot->data) {
-                        allocFailLen = info.length;
-                        slot->ready.store(false, std::memory_order_release);
-                    }
-                    else {
-                        std::memcpy(slot->data, data, info.length);
+                    slot->external = keepAlive;
+                    if (keepAlive) {
+                        // 零拷贝：槽位只持有 shared_ptr，不再 memcpy
                         slot->isSource = false;
-                        slot->copySource = dataSlow.load(std::memory_order_relaxed) || (++copyCounter >= 10);
-                        if (copyCounter >= 10) copyCounter = 0;
+                        slot->copySource = true;
                         slot->updateDisplay = true;
                         slot->updateStretch = true;
                         slot->countFps = true;
                         slot->ready.store(true, std::memory_order_release);
+                    }
+                    else {
+                        // 深拷贝入队，upImageData 返回后调用方即可复用 data。
+                        slot->ensureCapacity(info.length);
+                        if (!slot->data) {
+                            allocFailLen = info.length;
+                            slot->ready.store(false, std::memory_order_release);
+                        }
+                        else {
+                            std::memcpy(slot->data, data, info.length);
+                            slot->isSource = false;
+                            slot->copySource = dataSlow.load(std::memory_order_relaxed) || (++copyCounter >= 10);
+                            if (copyCounter >= 10) copyCounter = 0;
+                            slot->updateDisplay = true;
+                            slot->updateStretch = true;
+                            slot->countFps = true;
+                            slot->ready.store(true, std::memory_order_release);
+                        }
                     }
                 }
             }
@@ -172,13 +235,14 @@ namespace CyMedia {
                 WorkItem item;
                 {
                     QMutexLocker lock(&mutex);
-                    if (!rawData || rawInfo.length == 0) {
+                    if (!raw.valid()) {
                         CyMediaLog::instance().log_printf_Warning(
                             "[ImagePipeline] reprocess failed: raw frame missing (direct mode)");
                         return;
                     }
-                    item.info = rawInfo;
-                    item.data = rawData.get();
+                    item.info = raw.info;
+                    item.data = const_cast<uint8_t*>(raw.data());
+                    item.keepAlive = raw.external;
                 }
                 item.isSource = true;
                 item.copySource = false;
@@ -227,8 +291,7 @@ namespace CyMedia {
                 }
                 currentSlot.store(-1, std::memory_order_release);
                 writeSlot.store(0, std::memory_order_relaxed);
-                rawData.reset();
-                rawInfo = ImageShowInfo();
+                raw.reset();
                 imageInfo = ImageShowInfo();
                 droppedFrames = 0;
             }
@@ -301,10 +364,10 @@ namespace CyMedia {
 
         bool samplePixel(int x, int y, double* r, double* g, double* b, bool* gray) {
             QMutexLocker lock(&mutex);
-            if (!rawData || rawInfo.length == 0) return false;
-            if (x < 0 || y < 0 || x >= rawInfo.width || y >= rawInfo.height) return false;
+            if (!raw.valid()) return false;
+            if (x < 0 || y < 0 || x >= raw.info.width || y >= raw.info.height) return false;
 
-            ImageShowInfo info = rawInfo;
+            ImageShowInfo info = raw.info;
             ImageColorOpe ope;
             ope.bayerFunc = optionsValue.demosaic;
             ope.YUVFunc = optionsValue.yuv;
@@ -313,7 +376,7 @@ namespace CyMedia {
             ope.stretch_E = optionsValue.stretchRange.end;
 
             double rr = 0.0, gg = 0.0, bb = 0.0;
-            CyMediaCalc::calcCoordinateColor(info, rawData.get(), x, y, &rr, &gg, &bb, ope);
+            CyMediaCalc::calcCoordinateColor(info, const_cast<uint8_t*>(raw.data()), x, y, &rr, &gg, &bb, ope);
             if (r) *r = rr;
             if (g) *g = gg;
             if (b) *b = bb;
@@ -407,7 +470,8 @@ namespace CyMedia {
                     if (idx >= 0) {
                         Slot& slot = frameSlots[idx];
                         item.info = slot.info;
-                        item.data = slot.data;
+                        item.data = const_cast<uint8_t*>(slot.payload());
+                        item.keepAlive = slot.external;
                         item.isSource = slot.isSource;
                         item.copySource = slot.copySource;
                         item.updateDisplay = slot.updateDisplay;
@@ -415,15 +479,16 @@ namespace CyMedia {
                         item.countFps = slot.countFps;
                         opt = optionsValue;
                         if (item.isSource) {
-                            if (!rawData || rawInfo.length == 0) {
+                            if (!raw.valid()) {
                                 CyMediaLog::instance().log_printf_Warning(
                                     "[ImagePipeline] reprocess skipped: raw frame unavailable");
                                 slot.ready.store(false, std::memory_order_release);
                                 currentSlot.store(-1, std::memory_order_release);
                                 continue;
                             }
-                            item.info = rawInfo;
-                            item.data = rawData.get();
+                            item.info = raw.info;
+                            item.data = const_cast<uint8_t*>(raw.data());
+                            item.keepAlive = raw.external;
                         }
                     }
                 }
@@ -438,6 +503,8 @@ namespace CyMedia {
                 {
                     QMutexLocker lock(&mutex);
                     frameSlots[idx].ready.store(false, std::memory_order_release);
+                    // 释放零拷贝帧对调用方缓冲的引用
+                    frameSlots[idx].external.reset();
                     currentSlot.store(-1, std::memory_order_release);
                 }
             }
@@ -458,8 +525,14 @@ namespace CyMedia {
             void* data = item.data;
 
             // 保存一份原始帧，供像素采样/参数变化后的重处理。
-            if (!item.isSource && item.copySource) {
-                copyRawFrame(info, static_cast<const uint8_t*>(data));
+            // 零拷贝帧只要 retain 引用，不必再复制整帧。
+            if (!item.isSource) {
+                if (item.keepAlive) {
+                    retainRawFrame(info, item.keepAlive);
+                }
+                else if (item.copySource) {
+                    copyRawFrame(info, static_cast<const uint8_t*>(data));
+                }
             }
 
             ImageProcessor::Context ctx;
@@ -514,11 +587,21 @@ namespace CyMedia {
         void copyRawFrame(const ImageShowInfo& info, const uint8_t* data) {
             if (false == enableCopyRawData.load()) return;
             QMutexLocker lock(&mutex);
-            if (!rawData || rawInfo.length != info.length) {
-                rawData.reset(new uint8_t[info.length]);
+            raw.external.reset();
+            if (!raw.owned || raw.info.length != info.length) {
+                raw.owned.reset(new uint8_t[info.length]);
             }
-            std::memcpy(rawData.get(), data, info.length);
-            rawInfo = info;
+            std::memcpy(raw.owned.get(), data, info.length);
+            raw.info = info;
+        }
+
+        /// 零拷贝帧：只保留 shared_ptr，不复制数据。
+        void retainRawFrame(const ImageShowInfo& info, const std::shared_ptr<const FrameBuffer>& frame) {
+            if (false == enableCopyRawData.load() || !frame) return;
+            QMutexLocker lock(&mutex);
+            raw.owned.reset();
+            raw.external = frame;
+            raw.info = info;
         }
 
         // idle = true：没有新帧时的定时结算（由 run() 的空闲等待超时触发）
@@ -603,8 +686,7 @@ namespace CyMedia {
 
         ImageShowInfo imageInfo;
         std::atomic<bool> enableCopyRawData{ true };
-        std::shared_ptr<uint8_t[]> rawData;
-        ImageShowInfo rawInfo;
+        RawFrame raw;
 
         Options optionsValue;
         ImageFrameCallback imageCallback;
@@ -631,6 +713,11 @@ namespace CyMedia {
 
     bool ImagePipeline::submit(const ImageShowInfo& info, void* data, bool force) {
         return d->submit(info, data, force);
+    }
+
+    bool ImagePipeline::submit(const ImageShowInfo& info,
+        std::shared_ptr<const FrameBuffer> frame, bool force) {
+        return d->submit(info, std::move(frame), force);
     }
 
     void ImagePipeline::setStackSize(uint32_t num) {
@@ -686,11 +773,11 @@ namespace CyMedia {
 
     const uint8_t* ImagePipeline::latestCachedImage(CyMedia::ImageShowInfo& cacheInfo) {
         //等待队列中无数据？
-        
+
         //返回
-        if (!d->rawData) return nullptr;
-        cacheInfo = d->rawInfo;
-        return d->rawData.get();
+        if (!d->raw.valid()) return nullptr;
+        cacheInfo = d->raw.info;
+        return d->raw.data();
     }
 
     double ImagePipeline::dataFps() const {

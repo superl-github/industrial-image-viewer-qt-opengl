@@ -21,8 +21,21 @@
 #include "../DisplayTypes.h"
 
 #include <cstdint>
+#include <memory>
 
 namespace CyMedia {
+    /**
+     * @brief 零拷贝帧缓冲：数据由调用方持有，管线只读、不再整帧复制。
+     * @details `owner` 用于把底层内存的生命周期绑到帧上（例如相机缓冲的自定义
+     *          deleter、`std::shared_ptr<uint8_t[]>` 或 vector 的持有者）。
+     *          管线承诺在 `onFrame()` 返回前不做任何写入。
+     */
+    struct FrameBuffer {
+        const uint8_t* data = nullptr;      ///< 数据起始地址
+        uint32_t length = 0;                ///< 有效字节数（应 >= info.length）
+        std::shared_ptr<const void> owner;  ///< 可选：持有底层内存，保证 data 存活
+    };
+
     /**
      * @brief 一帧已完成 CPU 处理、等待渲染/展示的数据。
      * @note `data` 只在 `Sink::onFrame()` 调用期间有效，实现方不得保存指针。
@@ -42,7 +55,7 @@ namespace CyMedia {
      * @class CyMedia::ImagePipeline
      * @brief 图像接收/缓存/处理线程/统计的纯服务端管线。
      */
-    class ImagePipeline {
+    class CYMEDIA_LIB ImagePipeline {
     public:
         /**
          * @brief 管线输出接收器。
@@ -84,6 +97,15 @@ namespace CyMedia {
         //==================== 输入 ====================
         /// 推入一帧；data 在返回后即可释放。
         bool submit(const ImageShowInfo& info, void* data, bool force = false);
+
+        /**
+         * @brief 推入一帧（零拷贝）：数据由调用方持有，管线不复制。
+         * @details 调用方通过 `FrameBuffer::owner` 保证内存在管线释放该帧前有效；
+         *          同一块缓冲在 `onFrame()` 返回前不得复用。适合相机回调/大帧场景，
+         *          省掉入队与原始帧缓存两次整帧 memcpy。
+         */
+        bool submit(const ImageShowInfo& info, std::shared_ptr<const FrameBuffer> frame,
+            bool force = false);
 
         /// 设置缓存队列深度（1~10），会按需重启工作线程。
         void setStackSize(uint32_t num);
