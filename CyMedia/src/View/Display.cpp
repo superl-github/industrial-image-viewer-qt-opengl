@@ -97,7 +97,7 @@ public:
 };
 
 QWidget* CyMediaDis::imgShow(CyMedia::ImageShowInfo info, void* data, const QString& title /*= {}*/, QWidget* parent /*= nullptr*/) {
-    auto* w = new CyMedia::ImageShowWindow();
+    auto* w = new CyMedia::ImageShowWindow(parent);
     w->upImageData(info, data);
     w->setWindowTitle(title);
     return w;

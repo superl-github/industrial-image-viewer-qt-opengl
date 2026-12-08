@@ -187,7 +187,7 @@ void CyMediaDisView::MyViewPrivateData::upThumbanilSize() {
 }
 
 CyMediaDisView::CyMediaDisView(QWidget* parent /*= nullptr*/)
-    :QGraphicsView() {
+    :QGraphicsView(parent) {
     d = new MyViewPrivateData;
     d->pView = this;
     CyMediaLog::instance().log_printf_Debug(
