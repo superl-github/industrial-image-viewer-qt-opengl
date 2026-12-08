@@ -81,7 +81,7 @@ private:
     void on_status_timerout();
 
     //replay
-    bool CYCam_FormatTrans(CY_PIXEL_FORMAT SDKFormat, CyMedia::ePixType* CyDisFormat, int8_t* nBit);
+    bool CYCam_FormatTrans(CY_PIXEL_FORMAT SDKFormat, CyMedia::ePixType* CyDisFormat, uint8_t* nBit);
     void closeReplay();
     void upPlayFrame(const CyMedia::ImageShowInfo& info, const uint8_t* p_data, int nCount);
     void onPlayBtnClick();

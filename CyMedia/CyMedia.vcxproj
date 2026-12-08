@@ -43,6 +43,7 @@
     <ClInclude Include="src\common\ParseTypes.h" />
     <ClInclude Include="src\Parse\VideoFormatRegistry.h" />
     <ClInclude Include="src\Parse\ImageParse.h" />
+    <ClInclude Include="src\Parse\RawImageFormat.h" />
     <ClInclude Include="src\Parse\VideoParse.h" />
     <ClInclude Include="src\Parse\VideoParseBase.h" />
     <ClInclude Include="src\Parse\VideoParseFfmpeg.h" />

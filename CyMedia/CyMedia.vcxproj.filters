@@ -96,6 +96,9 @@
     <ClInclude Include="src\Parse\ImageParse.h">
       <Filter>src\Parse</Filter>
     </ClInclude>
+    <ClInclude Include="src\Parse\RawImageFormat.h">
+      <Filter>src\Parse</Filter>
+    </ClInclude>
     <ClInclude Include="src\Parse\VideoParse.h">
       <Filter>src\Parse</Filter>
     </ClInclude>

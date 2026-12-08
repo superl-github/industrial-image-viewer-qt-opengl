@@ -50,7 +50,7 @@ namespace CyMedia {
         size_t scratchSize() const { return m_scratch.size(); }
 
     private:
-        bool ensureScratch(uint32_t needLen);
+        bool ensureScratch(uint64_t needLen);
 
     private:
         std::vector<uint8_t> m_scratch;

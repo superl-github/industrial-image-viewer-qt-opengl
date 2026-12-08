@@ -6,7 +6,7 @@
 #include <cstring>
 
 namespace CyMedia {
-    bool ImageProcessor::ensureScratch(uint32_t needLen) {
+    bool ImageProcessor::ensureScratch(uint64_t needLen) {
         if (needLen == 0) {
             CyMediaLog::instance().log_printf_Error(
                 "[ImageProcessor] invalid scratch size: 0");
@@ -14,7 +14,7 @@ namespace CyMedia {
         }
         // 只在容量不足时增长，避免每帧清零整个缓冲区。
         if (m_scratch.size() < needLen) {
-            m_scratch.resize(needLen);
+            m_scratch.resize(static_cast<size_t>(needLen));
         }
         return true;
     }
@@ -37,7 +37,7 @@ namespace CyMedia {
             if (!ctx.bayerToRgbOnCpu) {
                 return true; // 交给 OpenGL 着色器处理
             }
-            const uint32_t rgbLen = info.length * 3;
+            const uint64_t rgbLen = info.length * 3;
             if (!ensureScratch(rgbLen)) return false;
             if (!CyMediaCalc::bayer2RGB(info, static_cast<uint8_t*>(data),
                 m_scratch.data(), ctx.colorOpe.bayerFunc)) {
@@ -57,7 +57,7 @@ namespace CyMedia {
             if (!ctx.yuvToRgbOnCpu) {
                 return true; // 交给 OpenGL 着色器处理
             }
-            const uint32_t rgbLen = info.width * info.height * 3;
+            const uint64_t rgbLen = uint64_t(info.width) * uint64_t(info.height) * 3;
             if (!ensureScratch(rgbLen)) return false;
             if (!CyMediaCalc::YUV2RGB(info, static_cast<uint8_t*>(data),
                 m_scratch.data(), ctx.colorOpe.YUVFunc)) {
@@ -79,12 +79,12 @@ namespace CyMedia {
         }
 
         if (info.format == MJPG) {
-            const uint32_t rgbLen = info.width * info.height * 3;
+            const uint64_t rgbLen = uint64_t(info.width) * uint64_t(info.height) * 3;
             if (!ensureScratch(rgbLen)) return false;
             bool isGray = false;
             if (!CyMediaCalc::JPG2RGB(info, data, m_scratch.data(), isGray)) {
                 CyMediaLog::instance().log_printf_Error(
-                    "[ImageProcessor] JPG2RGB failed: %dx%d bit=%d len=%u",
+                    "[ImageProcessor] JPG2RGB failed: %dx%d bit=%d len=%llu",
                     info.width, info.height, int(info.bit), info.length);
                 return false;
             }
@@ -113,7 +113,7 @@ namespace CyMedia {
                 if (!ensureScratch(tempInfo.length)) return false;
                 if (!CyMediaCalc::monoUnPack(info, static_cast<uint8_t*>(data), m_scratch.data())) {
                     CyMediaLog::instance().log_printf_Error(
-                        "[ImageProcessor] monoUnPack failed: %dx%d format=%d len=%u",
+                        "[ImageProcessor] monoUnPack failed: %dx%d format=%d len=%llu",
                         info.width, info.height, int(info.format), info.length);
                     return false;
                 }

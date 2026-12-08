@@ -944,7 +944,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
     int newWidth = info.width;
     int newHeight = info.height;
     // 超大灰度图会被就地标记成 MONO_OVERSIZE 并按 RGBA 打包上传，但外部下一帧仍然传 MONO。
-    // 直接拿 pTex->showInfo 和 incoming info 做 memcmp 会永远判定“信息变化”，
+    // 直接拿 pTex->showInfo 和 incoming info 比较会永远判定“信息变化”，
     // 导致每帧都重走 updateTextureFormat + initTextureOne（每帧 glTexImage2D 重新分配）。
     // 比较前把 incoming 的 format 归一化成当前纹理的打包格式。
     CyMedia::ImageShowInfo cmpInfo = info;
@@ -952,7 +952,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
         cmpInfo.format = CyMedia::MONO_OVERSIZE;
     }
     // 信息变化 更新纹理参数
-    bool imag_infoChange = memcmp(&pTex->showInfo, &cmpInfo, sizeof(CyMedia::ImageShowInfo)) != 0 || m_forceInfoUpdate;
+    bool imag_infoChange = (pTex->showInfo != cmpInfo) || m_forceInfoUpdate;
     //信息未变，且已超限
     if (false == imag_infoChange && true == m_bIsOVerSize) return false;
     //重新分配尺寸
@@ -1008,7 +1008,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
     }
     //和上一帧前台纹理信息不同也需要更新
     if (pTex->needUpImageInfo == false) {
-        pTex->needUpImageInfo = (memcmp(&pTex->showInfo, &m_textureInfo[1 - backIdx].showInfo, sizeof(CyMedia::ImageShowInfo)) != 0);
+        pTex->needUpImageInfo = (pTex->showInfo != m_textureInfo[1 - backIdx].showInfo);
     }
     //更新纹理
     //主纹理(Y 或 Packed)

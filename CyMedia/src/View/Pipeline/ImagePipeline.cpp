@@ -18,7 +18,7 @@
 
 namespace CyMedia {
     namespace {
-        uint8_t* allocAligned(uint32_t bytes) {
+        uint8_t* allocAligned(size_t bytes) {
 #ifdef _MSC_VER
             return static_cast<uint8_t*>(_aligned_malloc(bytes, 64));
 #else
@@ -62,7 +62,7 @@ namespace CyMedia {
             uint8_t* data = nullptr;
             /// 非空表示该槽位引用外部零拷贝帧，此时 data 不参与处理。
             std::shared_ptr<const FrameBuffer> external;
-            uint32_t capacity = 0;
+            uint64_t capacity = 0;
             bool isSource = false;
             bool copySource = true;
             bool updateDisplay = true;
@@ -78,7 +78,7 @@ namespace CyMedia {
             /// 本槽位实际要处理的数据（外部帧优先）。
             const uint8_t* payload() const { return external ? external->data : data; }
 
-            void ensureCapacity(uint32_t need) {
+            void ensureCapacity(uint64_t need) {
                 if (capacity >= need) return;
                 freeAligned(data);
                 data = allocAligned(need);
@@ -114,7 +114,7 @@ namespace CyMedia {
         bool submit(const ImageShowInfo& info, std::shared_ptr<const FrameBuffer> frame, bool force) {
             if (!frame || !frame->data || frame->length < info.length) {
                 CyMediaLog::instance().log_printf_Error(
-                    "[ImagePipeline] invalid zero-copy frame: %dx%d len=%u buf=%p/%u",
+                    "[ImagePipeline] invalid zero-copy frame: %dx%d len=%llu buf=%p/%llu",
                     info.width, info.height, info.length,
                     frame ? static_cast<const void*>(frame->data) : nullptr,
                     frame ? frame->length : 0u);
@@ -132,7 +132,7 @@ namespace CyMedia {
             if (!data || info.width <= 0 || info.height <= 0
                 || info.bit <= 0 || info.bit > 32 || info.length <= 0) {
                 CyMediaLog::instance().log_printf_Error(
-                    "[ImagePipeline] invalid frame: w=%d h=%d bit=%d len=%u data=%p",
+                    "[ImagePipeline] invalid frame: w=%d h=%d bit=%d len=%llu data=%p",
                     info.width, info.height, int(info.bit), info.length, data);
                 return false;
             }
@@ -164,7 +164,7 @@ namespace CyMedia {
             }
 
             uint64_t droppedSnapshot = 0;
-            uint32_t allocFailLen = 0;
+            uint64_t allocFailLen = 0;
             {
                 QMutexLocker lock(&mutex);
                 Slot* slot = acquireSlotLocked(force);
@@ -205,7 +205,7 @@ namespace CyMedia {
             }
             if (allocFailLen) {
                 CyMediaLog::instance().log_printf_Error(
-                    "[ImagePipeline] allocate %u bytes failed", allocFailLen);
+                    "[ImagePipeline] allocate %llu bytes failed", allocFailLen);
                 return false;
             }
             if (droppedSnapshot) {
@@ -546,7 +546,7 @@ namespace CyMedia {
 
             if (!processor.process(info, data, ctx)) {
                 CyMediaLog::instance().log_printf_Error(
-                    "[ImagePipeline] format conversion failed: %dx%d bit=%d format=%d len=%u",
+                    "[ImagePipeline] format conversion failed: %dx%d bit=%d format=%d len=%llu",
                     info.width, info.height, int(info.bit), int(info.format), info.length);
                 return;
             }

@@ -1,4 +1,5 @@
 #include "ImageParse.h"
+#include "RawImageFormat.h"
 #include "../Calculate/Calculate.h"
 
 #define STBI_WINDOWS_UTF8
@@ -80,24 +81,47 @@ namespace CyMedia {
         }
         //RAW
         if (fileType == ImageSuffix::RAW) {
-            uint32_t fileSize = std::filesystem::file_size(filePath);
-            int headSize = sizeof(CyMedia::ImageShowInfo);
-            if (fileSize < headSize) return  ParseResult::FORMAT_ERROR;
-            //打开文件
+            const uint64_t fileSize = static_cast<uint64_t>(std::filesystem::file_size(filePath));
             std::ifstream file(filePath, std::ios::binary);
             if (!file.is_open()) {
                 return  ParseResult::FILE_OPEN_FAIL;
             }
-            //读取头
-            file.read((char*)(&info), headSize);
-            //验证长度
-            if (fileSize != info.length + headSize) {
+            //读取头：先读 v2 头长度，按 magic 判定 v2 / v1
+            uint8_t head[CyMedia::RawImageFormat::kHeaderSize]{};
+            const size_t headWant = static_cast<size_t>(
+                std::min<uint64_t>(fileSize, sizeof(head)));
+            file.read(reinterpret_cast<char*>(head), static_cast<std::streamsize>(headWant));
+            if (!file) {
+                file.close();
+                return ParseResult::IO_ERROR;
+            }
+
+            CyMedia::ImageShowInfo parsed;
+            uint64_t dataOffset = 0;
+            int version = 0;
+            if (false == CyMedia::RawImageFormat::parseHeader(head, headWant, parsed, dataOffset, version)) {
                 file.close();
                 return ParseResult::FORMAT_ERROR;
             }
-            data.resize(info.length);
-            file.read((char*)data.data(), info.length);
+            //验证长度
+            if (fileSize != dataOffset + parsed.length) {
+                file.close();
+                return ParseResult::FORMAT_ERROR;
+            }
+            file.seekg(static_cast<std::streamoff>(dataOffset), std::ios::beg);
+            if (!file) {
+                file.close();
+                return ParseResult::IO_ERROR;
+            }
+            data.resize(static_cast<size_t>(parsed.length));
+            file.read(reinterpret_cast<char*>(data.data()),
+                static_cast<std::streamsize>(parsed.length));
+            if (!file) {
+                file.close();
+                return ParseResult::IO_ERROR;
+            }
             file.close();
+            info = parsed;
             return ParseResult::OK;
         }
         //Other
@@ -142,13 +166,14 @@ namespace CyMedia {
         }
         //判断文件大小
         auto fileSize = std::filesystem::file_size(filePath);
-        if (fileSize < dataOffset + info.length) return ParseResult::FORMAT_ERROR;
+        if (fileSize < static_cast<uintmax_t>(dataOffset) + info.length) return ParseResult::FORMAT_ERROR;
         //读取数据
         file.seekg(dataOffset, std::ios::beg);
         if (!file)
             return ParseResult::IO_ERROR;
-        data.resize(info.length);
-        file.read((char*)data.data(), info.length);
+        data.resize(static_cast<size_t>(info.length));
+        file.read(reinterpret_cast<char*>(data.data()),
+            static_cast<std::streamsize>(info.length));
         if (!file)
             return ParseResult::IO_ERROR;
         file.close();
@@ -171,13 +196,17 @@ namespace CyMedia {
             if (!file.is_open()) {
                 return ParseResult::FILE_OPEN_FAIL;
             }
-            //写入头信息
+            //写入头信息（v2：magic + version + 固定宽度字段）
             if (saveOpe.rawAddHead) {
-                file.write((char*)(&info), sizeof(CyMedia::ImageShowInfo));
+                uint8_t head[CyMedia::RawImageFormat::kHeaderSize]{};
+                CyMedia::RawImageFormat::serializeHeader(info, head, sizeof(head));
+                file.write(reinterpret_cast<const char*>(head),
+                    static_cast<std::streamsize>(sizeof(head)));
                 if (!file) return ParseResult::IO_ERROR;
             }
             //写入数据
-            file.write((char*)data, info.length);
+            file.write(reinterpret_cast<const char*>(data),
+                static_cast<std::streamsize>(info.length));
             if (!file) return ParseResult::IO_ERROR;
             return file.good() ? ParseResult::OK : ParseResult::IO_ERROR;
         }

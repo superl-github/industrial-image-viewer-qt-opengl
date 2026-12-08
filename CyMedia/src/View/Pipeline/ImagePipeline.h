@@ -32,7 +32,7 @@ namespace CyMedia {
      */
     struct FrameBuffer {
         const uint8_t* data = nullptr;      ///< 数据起始地址
-        uint32_t length = 0;                ///< 有效字节数（应 >= info.length）
+        uint64_t length = 0;                ///< 有效字节数（应 >= info.length）
         std::shared_ptr<const void> owner;  ///< 可选：持有底层内存，保证 data 存活
     };
 

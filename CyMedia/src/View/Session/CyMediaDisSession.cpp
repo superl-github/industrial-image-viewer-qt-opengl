@@ -929,7 +929,7 @@ bool CyMediaDisSession::pushExternal(const ImageShowInfo& info, void* data) {
     if (!data || info.width <= 0 || info.height <= 0
         || info.bit <= 0 || info.length == 0) {
         CyMediaLog::instance().log_printf_Error(
-            "[Session] external frame invalid: w=%d h=%d bit=%d len=%u data=%p",
+            "[Session] external frame invalid: w=%d h=%d bit=%d len=%llu data=%p",
             info.width, info.height, int(info.bit), info.length, data);
         return false;
     }
@@ -957,7 +957,7 @@ bool CyMediaDisSession::pushExternal(const ImageShowInfo& info, void* data) {
 
     if (infoChanged) {
         CyMediaLog::instance().log_printf_Info(
-            "[Session] external image info changed: %dx%d bit=%d format=%d len=%u",
+            "[Session] external image info changed: %dx%d bit=%d format=%d len=%llu",
             info.width, info.height, int(info.bit), int(info.format), info.length);
         // 与 onFrame 一致：先投递尺寸变化，让 UI 在纹理上传排队前套好视图模式。
         emit imageInfoChange(info, sizeChanged);
@@ -1051,7 +1051,7 @@ void CyMediaDisSession::onFrame(const PipelineFrame& frame) {
     if (infoChanged) {
         d->m_lastInfo = frame.info;
         CyMediaLog::instance().log_printf_Info(
-            "[Session] image info changed: %dx%d bit=%d format=%d len=%u",
+            "[Session] image info changed: %dx%d bit=%d format=%d len=%llu",
             frame.info.width, frame.info.height,
             int(frame.info.bit), int(frame.info.format), frame.info.length);
         emit imageInfoChange(frame.info, sizeChanged);

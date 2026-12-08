@@ -88,6 +88,7 @@ set(CYMEDIA_HEADERS
 
     src/Parse/FileFunc.h
     src/Parse/ImageParse.h
+    src/Parse/RawImageFormat.h
     src/Parse/VideoFormatRegistry.h
     src/Parse/VideoParse.h
     src/Parse/VideoParseBase.h

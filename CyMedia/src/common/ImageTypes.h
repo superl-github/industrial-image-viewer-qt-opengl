@@ -120,7 +120,6 @@ namespace CyMedia {
     };
 
     //==================== 核心结构 ====================
-#pragma pack(push, 1)
     /**
      * @brief 图像色彩处理参数。
      * @details 统一传递 Bayer、YUV 与拉伸策略。
@@ -135,19 +134,23 @@ namespace CyMedia {
 
     /**
      * @brief 单帧图像元数据与数据长度。
-     * @details 提供通道数、行字节数、总长度及格式判断辅助方法。
+     * @details 运行时描述结构，按编译器自然对齐（不再用 `#pragma pack(1)`）。
+     *          需要把元数据写进文件时，请用 Parse 模块的显式版本化文件头，
+     *          不要直接 dump 本结构：填充字节、字段顺序、字节序都会随编译环境变化。
+     * @note `stride` 为 0 时按 `width/bit/format` 紧凑排列（历史行为）。
      */
     struct ImageShowInfo {
         int32_t width = 0;              ///< 宽（像素）
         int32_t height = 0;             ///< 高（像素）
-        int8_t  bit = 8;                ///< 每通道位深（1~31）
+        uint8_t bit = 8;                ///< 每通道位深（1~31）
         ePixType format = MONO;         ///< 像素格式
         ePixelValueType special_pixel = PIXEL_VALUE_INT; ///< 像素值类型
-        uint32_t length = 0;            ///< 数据总长度（字节）
+        uint32_t stride = 0;            ///< 每行字节数；0 表示紧凑排列（仅行式数据生效）
+        uint64_t length = 0;            ///< 数据总长度（字节）
 
         ImageShowInfo(int w, int h, int b, ePixType f,
-            uint32_t l = 0, ePixelValueType sv = PIXEL_VALUE_INT)
-            : width(w), height(h), bit(static_cast<int8_t>(b)), format(f), special_pixel(sv) {
+            uint64_t l = 0, ePixelValueType sv = PIXEL_VALUE_INT)
+            : width(w), height(h), bit(static_cast<uint8_t>(b)), format(f), special_pixel(sv) {
             if (l == 0) {
                 upLenth();
             }
@@ -157,6 +160,23 @@ namespace CyMedia {
         }
 
         ImageShowInfo() = default;
+
+        /// 逐字段比较（不要用 memcmp：结构按自然对齐后有未定义的填充字节）。
+        bool operator==(const ImageShowInfo& o) const {
+            return width == o.width && height == o.height && bit == o.bit
+                && format == o.format && special_pixel == o.special_pixel
+                && stride == o.stride && length == o.length;
+        }
+        bool operator!=(const ImageShowInfo& o) const { return !(*this == o); }
+
+        /// 位深对应的量程（`1 << bit`，31bit 时用 2^31 表示）。
+        uint32_t bitRange() const {
+            return (bit >= 31) ? 0x80000000u : (1u << bit);
+        }
+        /// 位深对应的最大值（`bitRange() - 1`）。
+        uint32_t bitMax() const {
+            return bitRange() - 1;
+        }
 
         /// 返回颜色通道数（RGBA 返回 4）。
         uint8_t channel() const {
@@ -173,6 +193,7 @@ namespace CyMedia {
                 case MONO_OVERSIZE:
                     return 1;
                 case RGB:
+                case BGR:
                     return 3;
                 case RGBA:
                     return 4;
@@ -181,8 +202,9 @@ namespace CyMedia {
             }
         }
 
-        /// 返回每行字节数。
-        int bytesPerLine() {
+        /// 返回每行字节数；`stride` 非 0 时直接采用（可带行尾填充）。
+        int64_t bytesPerLine() const {
+            if (stride > 0) return int64_t(stride);
             int bytesNumber = width;
             if (format == MONO10P || format == MONO10P_GVSP) {
                 return (bytesNumber * 10 + 7) / 8;
@@ -202,12 +224,21 @@ namespace CyMedia {
                 default: break;
             }
 
-            return bytesNumber * pixelLen * channel();
+            return int64_t(bytesNumber) * pixelLen * channel();
         }
 
-        /// 根据宽、高、位深、格式计算并更新 `length`。
-        uint32_t upLenth() {
-            int pixelNum = width * height;
+        /// 根据宽、高、位深、格式（以及非 0 的 stride）计算并更新 `length`。
+        uint64_t upLenth() {
+            const int64_t pixelNum = int64_t(width) * int64_t(height);
+            if (stride > 0) {
+                // 行式数据：行字节数优先（允许行尾填充）
+                if (format == MONO10P || format == MONO10P_GVSP
+                    || format == MONO12P || format == MONO12P_GVSP
+                    || !isYUV()) {
+                    length = uint64_t(bytesPerLine()) * uint64_t(height);
+                    return length;
+                }
+            }
             if (format == MONO10P || format == MONO10P_GVSP) {
                 length = (pixelNum * 10 + 7) / 8;
                 return length;
@@ -247,7 +278,7 @@ namespace CyMedia {
                 default: break;
             }
 
-            length = pixelNum * pixelLen * channel();
+            length = uint64_t(pixelNum) * pixelLen * channel();
             return length;
         }
 
@@ -314,13 +345,12 @@ namespace CyMedia {
         float b = 0;
         float a = 0;
     } RgbaPixelF;
-#pragma pack(pop)
 
     /**
      * @brief 安全读取指定坐标的像素值（带边界检查）。
      * @return 越界返回 0；多通道图像返回第一个通道。
      */
-    static inline uint32_t safeAt(const uint8_t* data, int8_t bit, int32_t w, int32_t h,
+    static inline uint32_t safeAt(const uint8_t* data, uint8_t bit, int32_t w, int32_t h,
         int32_t x, int32_t y) {
         if (x < 0 || x >= w || y < 0 || y >= h)
             return 0;

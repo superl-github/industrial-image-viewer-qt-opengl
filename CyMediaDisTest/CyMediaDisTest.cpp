@@ -653,7 +653,7 @@ void CyMediaDisTest::on_status_timerout() {
     ui_DisFpsLabel->setText(QString::number(m_view->displayFps(), 'f', 2));
 }
 
-bool CyMediaDisTest::CYCam_FormatTrans(CY_PIXEL_FORMAT SDKFormat, CyMedia::ePixType* CyDisFormat, int8_t* nBit) {
+bool CyMediaDisTest::CYCam_FormatTrans(CY_PIXEL_FORMAT SDKFormat, CyMedia::ePixType* CyDisFormat, uint8_t* nBit) {
     bool suppot = true;
     switch (SDKFormat) {
     case CY_PIXEL_FORMAT_Mono8:
@@ -1151,7 +1151,7 @@ void CyMediaDisTest::onOpenRawFile(QString filePath) {
         m_Setting->sync();
         //判断解析方式
         auto fileSize = QFileInfo(filePath).size();
-        uint32_t twoFrameAndHeadSize = (info.upLenth() * 2) + offset;
+        uint64_t twoFrameAndHeadSize = (info.upLenth() * 2) + offset;
         //大于两帧按视频解析
         if (fileSize >= twoFrameAndHeadSize) {
             printf("文件大于两帧，按照视频处理\n");
