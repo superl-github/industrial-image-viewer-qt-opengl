@@ -24,9 +24,10 @@ endif()
 set(CYMEDIA_FFMPEG_BIN_DIR "${CYMEDIA_FFMPEG_BIN_DIR}" PARENT_SCOPE)
 
 # ---------------------------------------------------------------------------
-# Sources
+# Sources（按 E6 拆分为 Render / Widgets / MediaIO / App 四组）
 # ---------------------------------------------------------------------------
-set(CYMEDIA_SOURCES
+# 渲染 + 标注 + 计算：不含 FFmpeg、不依赖 Parse 与 Widgets。
+set(CYMEDIA_RENDER_SOURCES
     src/Calculate/CalcBayer.cpp
     src/Calculate/CalcColor.cpp
     src/Calculate/CalcMono.cpp
@@ -34,17 +35,6 @@ set(CYMEDIA_SOURCES
     src/Calculate/CalcYUV.cpp
     src/Calculate/Calculate.cpp
 
-    src/Parse/FileFunc.cpp
-    src/Parse/ImageParse.cpp
-    src/Parse/VideoParse.cpp
-    src/Parse/VideoParseBase.cpp
-    src/Parse/VideoParseFfmpeg.cpp
-    src/Parse/VideoParseRaw.cpp
-
-    src/common/CyMediaLog.cpp
-    src/common/CyMediaI18n.cpp
-
-    src/View/Display.cpp
     src/View/Annotation/BaseItem.cpp
     src/View/Annotation/DrawItem.cpp
     src/View/Annotation/DrawItemTool.cpp
@@ -55,24 +45,54 @@ set(CYMEDIA_SOURCES
     src/View/Annotation/Item_Rect.cpp
     src/View/Annotation/ItemFactory.cpp
     src/View/Annotation/ItemManager.cpp
+
+    src/View/Render/CyDMediaDisScen.cpp
+    src/View/Render/CyMediaDisView.cpp
+    src/View/Render/CyMediaDisViewBckDraw.cpp
+    src/View/Render/CyMediaDisViewThumbnail.cpp
+)
+
+# 辅助控件：只依赖 Render（灰度测量要用 Calculate + 标注 pathToSpans）。
+set(CYMEDIA_WIDGET_SOURCES
+    src/View/Widgets/GrayStretch.cpp
+    src/View/Widgets/GrayMeasurement.cpp
+    src/View/Widgets/CyHistogramView.cpp
+    src/View/Widgets/CyCellStepper.cpp
+)
+
+# 媒体 I/O：Parse/* + FFmpeg。
+set(CYMEDIA_MEDIAIO_SOURCES
+    src/Parse/FileFunc.cpp
+    src/Parse/ImageParse.cpp
+    src/Parse/VideoParse.cpp
+    src/Parse/VideoParseBase.cpp
+    src/Parse/VideoParseFfmpeg.cpp
+    src/Parse/VideoParseRaw.cpp
+)
+
+# 兼容层：门面 / 会话 / 管线 / 对话框 / 剩余控件，最终打包成 CyMedia.dll。
+set(CYMEDIA_APP_SOURCES
+    src/common/CyMediaLog.cpp
+    src/common/CyMediaI18n.cpp
+
+    src/View/Display.cpp
     src/View/Dialogs/RawInfoDialog.cpp
     src/View/Dialogs/LicenseW.cpp
     src/View/Dialogs/recordindicatordialog.cpp
     src/View/Pipeline/ImagePipeline.cpp
     src/View/Pipeline/ImageProcessor.cpp
-    src/View/Render/CyDMediaDisScen.cpp
-    src/View/Render/CyMediaDisView.cpp
-    src/View/Render/CyMediaDisViewBckDraw.cpp
-    src/View/Render/CyMediaDisViewThumbnail.cpp
     src/View/Session/CyMediaDisSession.cpp
     src/View/Ui/DisplayToolBar.cpp
     src/View/Ui/ImageShowWindow.cpp
-    src/View/Widgets/GrayStretch.cpp
-    src/View/Widgets/GrayMeasurement.cpp
-    src/View/Widgets/CyHistogramView.cpp
-    src/View/Widgets/CyCellStepper.cpp
     src/View/Widgets/ledindicator.cpp
     src/View/Widgets/cycustomwidget.cpp
+)
+
+set(CYMEDIA_SOURCES
+    ${CYMEDIA_RENDER_SOURCES}
+    ${CYMEDIA_WIDGET_SOURCES}
+    ${CYMEDIA_MEDIAIO_SOURCES}
+    ${CYMEDIA_APP_SOURCES}
 )
 
 set(CYMEDIA_HEADERS
@@ -142,10 +162,41 @@ set(CYMEDIA_HEADERS
     src/View/Widgets/cycustomwidget.h
 )
 
+# ---------------------------------------------------------------------------
+# E6 target 拆分：Render / Widgets / MediaIO 三个对象库分别编译。
+# 最终仍由兼容的 CyMedia.dll 汇总导出，保持既有 ABI、导出符号与安装不变；
+# 依赖方向：Render 不碰 FFmpeg / Parse / Widgets，MediaIO 只依赖 Render。
+# ---------------------------------------------------------------------------
+add_library(CyMediaRender OBJECT ${CYMEDIA_RENDER_SOURCES})
+add_library(CyMediaWidgets OBJECT ${CYMEDIA_WIDGET_SOURCES})
+add_library(CyMediaMediaIO OBJECT ${CYMEDIA_MEDIAIO_SOURCES})
+
+foreach(_cy_tgt CyMediaRender CyMediaWidgets CyMediaMediaIO)
+    target_include_directories(${_cy_tgt} PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/common
+        ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/stb_image
+    )
+    target_compile_definitions(${_cy_tgt} PRIVATE
+        CYMEDIA_EXPORT
+        QT_NO_PRINTER
+    )
+    if(MSVC)
+        target_compile_options(${_cy_tgt} PRIVATE /utf-8 /MP)
+    endif()
+endforeach()
+
+target_include_directories(CyMediaMediaIO PRIVATE ${CYMEDIA_FFMPEG_INCLUDE_DIR})
+target_link_libraries(CyMediaRender PRIVATE Qt5::Core Qt5::Gui Qt5::Widgets Qt5::OpenGL)
+target_link_libraries(CyMediaWidgets PRIVATE Qt5::Core Qt5::Gui Qt5::Widgets)
+target_link_libraries(CyMediaMediaIO PRIVATE Qt5::Core)
+
 add_library(CyMedia SHARED
-    ${CYMEDIA_SOURCES}
-    ${CYMEDIA_HEADERS}
+    ${CYMEDIA_APP_SOURCES}
     CyMedia.qrc
+    $<TARGET_OBJECTS:CyMediaRender>
+    $<TARGET_OBJECTS:CyMediaWidgets>
+    $<TARGET_OBJECTS:CyMediaMediaIO>
 )
 
 # ---------------------------------------------------------------------------
