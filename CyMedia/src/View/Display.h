@@ -299,19 +299,19 @@ namespace CyMedia {
 
         //==================== 图形标注（稳定 API：UUID） ====================
         /// 在图像中心添加默认尺寸的标注项，返回 UUID。
-        QUuid addItem(CyDisDrawItem::ItemType itemType);
+        CyDisDrawItem::AnnotationId addItem(CyDisDrawItem::ItemType itemType);
         /// 用场景坐标路径添加标注项。
-        QUuid addItem(CyDisDrawItem::ItemType itemType, const QPainterPath& path);
+        CyDisDrawItem::AnnotationId addItem(CyDisDrawItem::ItemType itemType, const QPainterPath& path);
         /// 删除指定 UUID 的标注项。
-        void removeItem(QUuid id);
+        void removeItem(CyDisDrawItem::AnnotationId id);
         int itemCount();
-        void setItemSelected(QUuid id);
+        void setItemSelected(CyDisDrawItem::AnnotationId id);
         void clearItem();
 
         bool isSingleItemMode();
         void setSingleItemMode(bool flag);
 
-        QUuid getLastItem();
+        CyDisDrawItem::AnnotationId getLastItem();
         bool isDrawing();
 
         //==================== 录像计时器 ====================

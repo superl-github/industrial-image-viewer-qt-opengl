@@ -16,6 +16,8 @@
 
 #include "../common/ImageTypes.h"
 
+#include <QUuid>
+
 #include <cstdint>
 #include <functional>
 
@@ -33,6 +35,9 @@ namespace CyDisDrawItem {
         Polygon,     ///< 多边形
         // Text, Image ... 预留
     };
+
+    /// 标注项的唯一标识（与 QUuid 同一类型，仅用于公共 API 表达语义）。
+    using AnnotationId = QUuid;
 }
 
 namespace CyMedia {

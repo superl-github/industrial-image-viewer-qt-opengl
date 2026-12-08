@@ -469,7 +469,7 @@ void CyMediaDis::setThemeColor(const QColor color) {
 // 图形标注
 //========================================================================================
 
-QUuid CyMediaDis::addItem(CyDisDrawItem::ItemType itemType) {
+CyDisDrawItem::AnnotationId CyMediaDis::addItem(CyDisDrawItem::ItemType itemType) {
     const QUuid id = d->drawmanager->addItemByType(itemType);
     if (id.isNull()) {
         CyMediaLog::instance().log_printf_Warning(
@@ -478,7 +478,7 @@ QUuid CyMediaDis::addItem(CyDisDrawItem::ItemType itemType) {
     return id;
 }
 
-QUuid CyMediaDis::addItem(CyDisDrawItem::ItemType itemType, const QPainterPath& path) {
+CyDisDrawItem::AnnotationId CyMediaDis::addItem(CyDisDrawItem::ItemType itemType, const QPainterPath& path) {
     const QUuid id = d->drawmanager->addItemByTypeWidthPath(itemType, path);
     if (id.isNull()) {
         CyMediaLog::instance().log_printf_Warning(
@@ -487,7 +487,7 @@ QUuid CyMediaDis::addItem(CyDisDrawItem::ItemType itemType, const QPainterPath& 
     return id;
 }
 
-void CyMediaDis::removeItem(QUuid id) {
+void CyMediaDis::removeItem(CyDisDrawItem::AnnotationId id) {
     d->drawmanager->removeItem(id, true);
 }
 
@@ -495,7 +495,7 @@ int CyMediaDis::itemCount() {
     return d->drawmanager->itemCount();
 }
 
-void CyMediaDis::setItemSelected(QUuid id) {
+void CyMediaDis::setItemSelected(CyDisDrawItem::AnnotationId id) {
     auto* item = d->drawmanager->getItem(id);
     if (item) {
         item->setSelected(true);
@@ -521,7 +521,7 @@ void CyMediaDis::setSingleItemMode(bool flag) {
     d->drawingTool->setReplaceMode(flag);
 }
 
-QUuid CyMediaDis::getLastItem() {
+CyDisDrawItem::AnnotationId CyMediaDis::getLastItem() {
     return d->drawmanager->getLastItem();
 }
 

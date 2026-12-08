@@ -17,7 +17,7 @@ CyMedia 是一个基于 **Qt5.14.2** 和 **OpenGL** 的 C++ 库（**2.0**），�
 
 内部采用 **双缓冲纹理**、**OpenGL 着色器** 实现高效渲染，并提供了灰度拉伸、颜色映射、Bayer 去马赛克（双线性 / Malvar / AHD）、YUV 转换等图像增强功能，适用于**工业相机**、**医疗影像**、**科研采集**等场景。
 
-2.0 的定位是"渲染引擎 + 可选管线"：库只负责渲染、标注、计算与文件 I/O，帧队列/处理线程/门面/会话都按需装配；安装出来的 SDK 只包含 7 个公共头（见 6.2）。
+2.0 的定位是"渲染引擎 + 可选管线"：库只负责渲染、标注、计算与文件 I/O，帧队列/处理线程/门面/会话都按需装配；安装出来的 SDK 只包含 6 个公共头（见 6.2）。
 
 ### 1.1 当前目录结构
 
@@ -251,8 +251,7 @@ mindmap
 | `common/Version.h` | `VERSION` |
 | `common/Export.h` | `CYMEDIA_LIB` 导入/导出宏 |
 | `common/CyMediaBaseDef.h` | 聚合头，一次引入上述定义 |
-| `View/DisplayTypes.h` | 显示层轻量类型（`ItemType`、`StretchRange`、`ImageFrameCallback`） |
-| `View/Annotation/AnnotationTypes.h` | 标注公共值类型：`AnnotationId`、`RoiGeometry`、`AnnotationStyle`（`ItemType` 由其转出） |
+| `View/DisplayTypes.h` | 显示层轻量类型（`ItemType`、`AnnotationId`、`StretchRange`、`ImageFrameCallback`） |
 | `Parse/RawImageFormat.h` | `.raw` v2 文件头（`HeaderV2`）与 v1 兼容解析（`HeaderV1`） |
 
 `Calculate`、`Parse`、`View` 分别引用所需的最小头文件；需要完整公共定义时使用
@@ -424,7 +423,7 @@ display->setExternalSource(false);
 7. **2.0 接口变化速查**
    - 删除：`CyMediaDis::items()` / `getItem()`、门面 `itemDrawed/itemRemoved/itemSelected`、`CyMediaDisSession::itemById`、`IItemProvider::itemById`、`setDirectUpImage/isDirectMode`、`ImagePipeline::setDirect/direct`、`ImagePipeline::imageInfoRef()`。
    - 改名：`setCacheIamge` → `setFrameCache`、`isCacheIamgeEnablee` → `isFrameCacheEnabled`。
-   - 新增：`ItemManager::itemGeometryChanged(QUuid)`（拖动/缩放结束一次，tracking 模式 ~60Hz 合并）、`ImagePipeline::FrameBuffer` 与零拷贝 `submit`、`View/Annotation/AnnotationTypes.h`（`AnnotationId/RoiGeometry/AnnotationStyle`）、`.raw` v2 版本化头（兼容 v1）、`ImageShowInfo::bitRange()/bitMax()`。
+   - 新增：`ItemManager::itemGeometryChanged(QUuid)`（拖动/缩放结束一次，tracking 模式 ~60Hz 合并）、`ImagePipeline::FrameBuffer` 与零拷贝 `submit`、`View/DisplayTypes.h` 里的 `AnnotationId`、`.raw` v2 版本化头（兼容 v1）、`ImageShowInfo::bitRange()/bitMax()`。
    - 行为：Bayer 双线性 / YUV / AHD 都改为行内核（输出逐字节不变）；ROI 统计走 `RoiSpan` 扫描线；渲染层纹理比较改为逐字段 `operator==`。
 
 ------
@@ -487,7 +486,7 @@ CMake 目标：
 - `CyMedia`：兼容的 `SHARED` 库，包含门面/会话/管线/对话框，并用 `$<TARGET_OBJECTS:...>` 汇总上面三个对象库，导出符号与安装布局保持不变；
 - `CyMediaDisTest`：可选 Demo，自动复制 `CyMedia.dll`、FFmpeg DLL 和翻译文件到输出目录。
 
-安装/SDK：`cmake --install` 只安装 7 个公共头——`View/Display.h`、`View/DisplayTypes.h`、`View/Session/CyMediaDisSession.h`、`View/Widgets/CyHistogramView.h`、`View/Annotation/AnnotationTypes.h`、`View/Annotation/IItemProvider.h`、`View/Pipeline/ImagePipeline.h`（+ `common/*`、`Parse/*.h`、`Calculate/*.h` 与 `common/CyMediaBaseDef.h`）。标注实现头、辅助面板头、对话框头不再对外安装。
+安装/SDK：`cmake --install` 只安装 6 个公共头——`View/Display.h`、`View/DisplayTypes.h`、`View/Session/CyMediaDisSession.h`、`View/Widgets/CyHistogramView.h`、`View/Annotation/IItemProvider.h`、`View/Pipeline/ImagePipeline.h`（+ `common/*`、`Parse/*.h`、`Calculate/*.h` 与 `common/CyMediaBaseDef.h`）。标注实现头、辅助面板头、对话框头不再对外安装。
 
 详细命令、安装规则和 CMake 选项见 [`CyMedia/README.md`](CyMedia/README.md#4-构建)。
 
@@ -507,7 +506,7 @@ GenRelease.bat clean    :: 清空输出目录后生成
 ## 7. 设计约定
 
 1. **模块方向**：`View(Render/Annotation)` 依赖 `common` + `Calculate`，不依赖 `Parse`/FFmpeg；`Widgets` 只依赖 Render；`Parse`（MediaIO）依赖 `common` + `Calculate` + FFmpeg；门面/会话/管线是可选装配层。
-2. **公共类型**：图像类型、解析类型、日志、语言、版本、导出宏分别位于 `common/` 下；标注值类型在 `View/Annotation/AnnotationTypes.h`；`.raw` 文件头在 `Parse/RawImageFormat.h`。`CyMediaBaseDef.h` 是聚合入口。
+2. **公共类型**：图像类型、解析类型、日志、语言、版本、导出宏分别位于 `common/` 下；标注句柄 `AnnotationId` 在 `View/DisplayTypes.h`；`.raw` 文件头在 `Parse/RawImageFormat.h`。`CyMediaBaseDef.h` 是聚合入口。
 3. **服务端**：`ImagePipeline` 负责帧队列、线程、统计和像素采样（可选）；支持 `FrameBuffer` 零拷贝提交；`ImageProcessor` 负责 CPU 格式转换（Bayer/YUV/AHD/MJPG/打包格式）。
 4. **渲染层**：`Render` 负责视图、缩略图、场景与 OpenGL 纹理/着色器，可在任意线程直接 `upBackGround()` 上传。
 5. **标注层**：`Annotation` 负责图形项、选中状态和绘制工具；外部只通过 UUID API 与 `ItemManager` 信号交互，不再拿到 `BaseItem*`。

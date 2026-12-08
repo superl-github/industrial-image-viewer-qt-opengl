@@ -131,7 +131,6 @@ set(CYMEDIA_HEADERS
     src/View/Display.h
     src/View/DisplayTypes.h
     src/View/Annotation/BaseItem.h
-    src/View/Annotation/AnnotationTypes.h
     src/View/Annotation/DrawItem.h
     src/View/Annotation/IItemProvider.h
     src/View/Annotation/DrawItemTool.h
@@ -298,7 +297,6 @@ install(DIRECTORY src/View/
         PATTERN "DisplayTypes.h"
         PATTERN "CyMediaDisSession.h"
         PATTERN "CyHistogramView.h"
-        PATTERN "AnnotationTypes.h"
         PATTERN "IItemProvider.h"
         PATTERN "ImagePipeline.h"
         PATTERN "README.md"
