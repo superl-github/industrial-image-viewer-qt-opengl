@@ -231,8 +231,6 @@ namespace CyMedia {
         void setFrameCache(bool enable);
         /// 是否使能内部缓存输入图像
         bool isFrameCacheEnabled();
-        /// 内部缓存的最近一帧输入图像（无锁，外部调用可能读写冲突，由外部保证使用此接口时无数据输入)
-        const uint8_t* latestCachedImage(CyMedia::ImageShowInfo& info);
 
         /// 当前显示图像的信息。
         ImageShowInfo imageInfoCopy() const;

@@ -375,10 +375,6 @@ bool CyMediaDisSession::isFrameCacheEnabled() {
     return d->pipeline->isFrameCacheEnabled();
 }
 
-const uint8_t* CyMediaDisSession::latestCachedImage(CyMedia::ImageShowInfo& info) {
-    return d->pipeline->latestCachedImage(info);
-}
-
 CyMedia::ImageShowInfo CyMediaDisSession::imageInfoCopy() const {
     if (d->externalSource.load(std::memory_order_acquire)) {
         QMutexLocker lock(&d->m_stateMutex);

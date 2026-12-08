@@ -698,15 +698,6 @@ namespace CyMedia {
         return d->enableCopyRawData.load();
     }
 
-    const uint8_t* ImagePipeline::latestCachedImage(CyMedia::ImageShowInfo& cacheInfo) {
-        //等待队列中无数据？
-
-        //返回
-        if (!d->raw.valid()) return nullptr;
-        cacheInfo = d->raw.info;
-        return d->raw.data();
-    }
-
     double ImagePipeline::dataFps() const {
         return d->dataFps.load(std::memory_order_acquire);
     }

@@ -169,7 +169,6 @@ namespace CyMedia {
 
         void setFrameCache(bool enable);
         bool isFrameCacheEnabled();
-        const uint8_t* latestCachedImage(CyMedia::ImageShowInfo& info);
 
         ImageShowInfo imageInfoCopy() const;
         double displayFps() const;

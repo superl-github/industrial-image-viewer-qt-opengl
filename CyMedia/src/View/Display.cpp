@@ -284,10 +284,6 @@ bool CyMediaDis::isFrameCacheEnabled() {
     return d->isFrameCacheEnabled();
 }
 
-const uint8_t* CyMediaDis::latestCachedImage(CyMedia::ImageShowInfo& info) {
-    return d->latestCachedImage(info);
-}
-
 CyMedia::ImageShowInfo CyMediaDis::imageInfoCopy() const {
     return d ? d->imageInfoCopy() : CyMedia::ImageShowInfo();
 }
