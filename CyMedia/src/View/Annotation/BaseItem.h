@@ -84,7 +84,6 @@ namespace CyDisDrawItem {
         bool trackingGeometry();
         void setTrackingGeometry(bool track);
 
-        void pathToMask(const QPainterPath& scenePath, QImage& maskImage);
 
         void registerCreateContextMenuFunc(ItemCreateContexMenuCallBack func);
         void registerContextMenuTriggerFunc(ItemContexMenuTriger func, void* pUser);

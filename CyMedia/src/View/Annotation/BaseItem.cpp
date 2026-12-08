@@ -142,23 +142,6 @@ namespace CyDisDrawItem {
         m_bTrackGeometryChange = track;
     }
 
-    void BaseItem::pathToMask(const QPainterPath& scenePath, QImage& maskImage) {
-        if (maskImage.isNull() || maskImage.format() != QImage::Format_Grayscale8) {
-            return;
-        }
-
-        // 清空为黑色背景
-        maskImage.fill(Qt::black);
-
-        if (scenePath.isEmpty()) return;
-
-        QPainter painter(&maskImage);
-        painter.setRenderHint(QPainter::Antialiasing, false);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(Qt::white);
-        painter.drawPath(scenePath);
-    }
-
 	void BaseItem::registerCreateContextMenuFunc(ItemCreateContexMenuCallBack func) {
         m_createContextMenuFunc = func;
 	}

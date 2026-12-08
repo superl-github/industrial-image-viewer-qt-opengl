@@ -77,9 +77,6 @@ namespace CyDisDrawItem {
             Qt::UniqueConnection);
 
         emit itemAdded(item->id());
-        CyMediaLog::instance().log_printf_Debug(
-            "[Annotation] item added: id=%s type=%d count=%d",
-            item->id().toString().toUtf8().constData(), int(item->itemType()), m_items.size());
     }
 
     QUuid ItemManager::addItemByType(CyDisDrawItem::ItemType itemType) {
@@ -150,9 +147,6 @@ namespace CyDisDrawItem {
         if (needSignal) emit itemRemoved(item->id());
 
         emit itemSelectionChanged(item->id(), false);
-        CyMediaLog::instance().log_printf_Debug(
-            "[Annotation] item removed: id=%s count=%d",
-            item->id().toString().toUtf8().constData(), m_items.size());
         item->deleteLater();
     }
 
@@ -168,10 +162,6 @@ namespace CyDisDrawItem {
     }
 
     void ItemManager::clearAll() {
-        if (!m_items.isEmpty()) {
-            CyMediaLog::instance().log_printf_Debug(
-                "[Annotation] clear all items (%d)", m_items.size());
-        }
         mIdAndItemMap.clear();
 		for (auto* item : m_items) {
             disconnect(item, &BaseItem::selectedChanged, this, nullptr);
