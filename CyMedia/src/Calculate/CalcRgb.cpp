@@ -93,6 +93,7 @@ void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::ve
             int32_t r = static_cast<int32_t>(pix[0]);
             int32_t g = static_cast<int32_t>(pix[1]);
             int32_t b = static_cast<int32_t>(pix[2]);
+            if (info.format == BGR) std::swap(r, b);
 
             auto& local = localStats.local();
             local.rHist[r] += 1.0;
@@ -169,6 +170,7 @@ void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::ve
                 int32_t r = static_cast<int32_t>(pix[0]);
                 int32_t g = static_cast<int32_t>(pix[1]);
                 int32_t b = static_cast<int32_t>(pix[2]);
+                if (info.format == BGR) std::swap(r, b);
 
                 localRHist[r] += 1.0;
                 localGHist[g] += 1.0;
@@ -236,6 +238,7 @@ void computeHistogram_RGB_impl(const ImageShowInfo& info,const T* pData, std::ve
             int32_t r = static_cast<int32_t>(pix[0]);
             int32_t g = static_cast<int32_t>(pix[1]);
             int32_t b = static_cast<int32_t>(pix[2]);
+            if (info.format == BGR) std::swap(r, b);
 
             Rhistogram[r] += 1.0;
             Ghistogram[g] += 1.0;
@@ -304,21 +307,17 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
                     Ghistogram[size_t(g)] += 1.0;
                     Bhistogram[size_t(b)] += 1.0;
 
-                    // 统计量沿用原有掩码路径的口径（BGR 时按原始通道顺序累计），
-                    // 避免同一次测量在两条路径下给出不同的 max/min/ave。
-                    const int32_t sr = raw.r > maxVal ? maxVal : raw.r;
-                    const int32_t sg = raw.g > maxVal ? maxVal : raw.g;
-                    const int32_t sb = raw.b > maxVal ? maxVal : raw.b;
-                    finalSumR += sr;
-                    finalSumG += sg;
-                    finalSumB += sb;
+                    // 统计量与直方图使用同一套通道语义（BGR 已在上方交换过）
+                    finalSumR += r;
+                    finalSumG += g;
+                    finalSumB += b;
 
-                    if (maxPixel[0] < sr) maxPixel[0] = sr;
-                    if (maxPixel[1] < sg) maxPixel[1] = sg;
-                    if (maxPixel[2] < sb) maxPixel[2] = sb;
-                    if (minPixel[0] > sr) minPixel[0] = sr;
-                    if (minPixel[1] > sg) minPixel[1] = sg;
-                    if (minPixel[2] > sb) minPixel[2] = sb;
+                    if (maxPixel[0] < r) maxPixel[0] = r;
+                    if (maxPixel[1] < g) maxPixel[1] = g;
+                    if (maxPixel[2] < b) maxPixel[2] = b;
+                    if (minPixel[0] > r) minPixel[0] = r;
+                    if (minPixel[1] > g) minPixel[1] = g;
+                    if (minPixel[2] > b) minPixel[2] = b;
                     ++count;
                 }
             }
@@ -342,52 +341,25 @@ bool computeHistogram(const ImageShowInfo& info, const uint8_t* data, std::vecto
 
     // 根据位深选择模板实例
     if (info.bit <= 8) {
-        if (info.format == BGR) {
-            computeHistogram_RGB_impl<uint8_t>(info,
-                static_cast<const uint8_t*>(data), mask, useMask,
-                Bhistogram, Ghistogram, Rhistogram,
-                maxPixel, minPixel, avePixel,
-                finalSumR, finalSumG, finalSumB, maskNum);
-        }
-        else {
-            computeHistogram_RGB_impl<uint8_t>(info,
-                static_cast<const uint8_t*>(data), mask, useMask,
-                Rhistogram, Ghistogram, Bhistogram,
-                maxPixel, minPixel, avePixel,
-                finalSumR, finalSumG, finalSumB, maskNum);
-        }
+        computeHistogram_RGB_impl<uint8_t>(info,
+            static_cast<const uint8_t*>(data), mask, useMask,
+            Rhistogram, Ghistogram, Bhistogram,
+            maxPixel, minPixel, avePixel,
+            finalSumR, finalSumG, finalSumB, maskNum);
     }
     else if (info.bit <= 16) {
-        if (info.format == BGR) {
-            computeHistogram_RGB_impl<uint16_t>(info,
-                reinterpret_cast<const uint16_t*>(data), mask, useMask,
-                Bhistogram, Ghistogram, Rhistogram,
-                maxPixel, minPixel, avePixel,
-                finalSumR, finalSumG, finalSumB, maskNum);
-        }
-        else {
-            computeHistogram_RGB_impl<uint16_t>(info,
-                reinterpret_cast<const uint16_t*>(data), mask, useMask,
-                Rhistogram, Ghistogram, Bhistogram,
-                maxPixel, minPixel, avePixel,
-                finalSumR, finalSumG, finalSumB, maskNum);
-        }
+        computeHistogram_RGB_impl<uint16_t>(info,
+            reinterpret_cast<const uint16_t*>(data), mask, useMask,
+            Rhistogram, Ghistogram, Bhistogram,
+            maxPixel, minPixel, avePixel,
+            finalSumR, finalSumG, finalSumB, maskNum);
     }
     else if (info.bit <= 31) {
-        if (info.format == BGR) {
-            computeHistogram_RGB_impl<uint32_t>(info,
-                reinterpret_cast<const uint32_t*>(data), mask, useMask,
-                Bhistogram, Ghistogram, Rhistogram,
-                maxPixel, minPixel, avePixel,
-                finalSumR, finalSumG, finalSumB, maskNum);
-        }
-        else {
-            computeHistogram_RGB_impl<uint32_t>(info,
-                reinterpret_cast<const uint32_t*>(data), mask, useMask,
-                Rhistogram, Ghistogram, Bhistogram,
-                maxPixel, minPixel, avePixel,
-                finalSumR, finalSumG, finalSumB, maskNum);
-        }
+        computeHistogram_RGB_impl<uint32_t>(info,
+            reinterpret_cast<const uint32_t*>(data), mask, useMask,
+            Rhistogram, Ghistogram, Bhistogram,
+            maxPixel, minPixel, avePixel,
+            finalSumR, finalSumG, finalSumB, maskNum);
     }
     else {
         return false;
