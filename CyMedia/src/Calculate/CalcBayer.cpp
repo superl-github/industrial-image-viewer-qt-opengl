@@ -394,61 +394,72 @@ static RGBChannel getBayerColorType(ePixType fmt, int x, int y) {
     default: return Ch_G;
     }
 }
+// 把插值结果夹到 [0, colorMax]。
+// 不能对负值或超过量程的值取模：负值取模仍是负数，赋给 uint32_t 会变成巨大正数，
+// 后续作为直方图下标时越界写。
+inline uint32_t clampChannel(int32_t value, uint32_t colorMax) {
+    if (value < 0) return 0;
+    if (static_cast<uint32_t>(value) > colorMax) return colorMax;
+    return static_cast<uint32_t>(value);
+}
+
 inline RgbPixel getBayerPixelColor_Malvar(const ImageShowInfo& info, const uint8_t* data, int32_t x, int32_t y) {
-    uint32_t bitMax = info.bitRange();
-    uint32_t colorMaX = bitMax - 1;
+    const uint32_t colorMax = info.bitMax();
     int cx = static_cast<int>(x), cy = static_cast<int>(y);
     auto c = getBayerColorType(info.format, cx, cy);
-    auto at = [&](int dx, int dy) { return safeAt(data, info.bit, info.width, info.height, cx + dx, cy + dy); };
+    // 统一转成有符号数：原实现用 uint32_t 做 "-at(...)" 的运算，负梯度会先变成巨大无符号数。
+    auto at = [&](int dx, int dy) {
+        return static_cast<int32_t>(safeAt(data, info.bit, info.width, info.height, cx + dx, cy + dy));
+    };
 
     uint32_t R = 0, G = 0, B = 0;
-    int center = at(0, 0);
+    int32_t center = at(0, 0);
 
     if (c == Ch_R) {
-        R = center;
-        int g_at_r = (at(-1, 0) + at(1, 0) + at(0, -1) + at(0, 1) + 2) / 4;
-        int dg = (-at(-2, 0) + 4 * at(-1, 0) - 4 * at(1, 0) + at(2, 0)
+        R = clampChannel(center, colorMax);
+        int32_t g_at_r = (at(-1, 0) + at(1, 0) + at(0, -1) + at(0, 1) + 2) / 4;
+        int32_t dg = (-at(-2, 0) + 4 * at(-1, 0) - 4 * at(1, 0) + at(2, 0)
             - at(0, -2) + 4 * at(0, -1) - 4 * at(0, 1) + at(0, 2) + 4) / 8;
-        G = (g_at_r + dg) % bitMax;
+        G = clampChannel(g_at_r + dg, colorMax);
 
-        int b_at_r = (at(-1, -1) + at(1, -1) + at(-1, 1) + at(1, 1) + 2) / 4;
-        int db = (at(-2, -2) - at(0, -2) + at(2, -2)
+        int32_t b_at_r = (at(-1, -1) + at(1, -1) + at(-1, 1) + at(1, 1) + 2) / 4;
+        int32_t db = (at(-2, -2) - at(0, -2) + at(2, -2)
             - at(-2, 0) - 2 * at(0, 0) - at(2, 0)
             + at(-2, 2) - at(0, 2) + at(2, 2) + 4) / 8;
-        B = (b_at_r + db) % bitMax;
+        B = clampChannel(b_at_r + db, colorMax);
     }
     else if (c == Ch_B) {
-        B = center;
-        int g_at_b = (at(-1, 0) + at(1, 0) + at(0, -1) + at(0, 1) + 2) / 4;
-        int dg = (-at(-2, 0) + 4 * at(-1, 0) - 4 * at(1, 0) + at(2, 0)
+        B = clampChannel(center, colorMax);
+        int32_t g_at_b = (at(-1, 0) + at(1, 0) + at(0, -1) + at(0, 1) + 2) / 4;
+        int32_t dg = (-at(-2, 0) + 4 * at(-1, 0) - 4 * at(1, 0) + at(2, 0)
             - at(0, -2) + 4 * at(0, -1) - 4 * at(0, 1) + at(0, 2) + 4) / 8;
-        G = (g_at_b + dg) % bitMax;
+        G = clampChannel(g_at_b + dg, colorMax);
 
-        int r_at_b = (at(-1, -1) + at(1, -1) + at(-1, 1) + at(1, 1) + 2) / 4;
-        int dr = (at(-2, -2) - at(0, -2) + at(2, -2)
+        int32_t r_at_b = (at(-1, -1) + at(1, -1) + at(-1, 1) + at(1, 1) + 2) / 4;
+        int32_t dr = (at(-2, -2) - at(0, -2) + at(2, -2)
             - at(-2, 0) - 2 * at(0, 0) - at(2, 0)
             + at(-2, 2) - at(0, 2) + at(2, 2) + 4) / 8;
-        R = (r_at_b + dr) % bitMax;
+        R = clampChannel(r_at_b + dr, colorMax);
     }
     else { // 'G'
-        G = center;
+        G = clampChannel(center, colorMax);
         bool isRGRow = (info.format == ePixType::BAYERRG || info.format == ePixType::BAYERGR) ? ((cy & 1) == 0) : ((cy & 1) == 1);
 
         if (isRGRow) {
-            R = (at(-1, 0) + at(1, 0) + 1) / 2;
-            B = (at(0, -1) + at(0, 1) + 1) / 2;
-            int dr = (-at(-2, 0) + 3 * at(-1, 0) - 3 * at(1, 0) + at(2, 0) + 2) / 4;
-            int db = (-at(0, -2) + 3 * at(0, -1) - 3 * at(0, 1) + at(0, 2) + 2) / 4;
-            R = (R + dr) % bitMax;
-            B = (B + db) % bitMax;
+            R = static_cast<uint32_t>((at(-1, 0) + at(1, 0) + 1) / 2);
+            B = static_cast<uint32_t>((at(0, -1) + at(0, 1) + 1) / 2);
+            int32_t dr = (-at(-2, 0) + 3 * at(-1, 0) - 3 * at(1, 0) + at(2, 0) + 2) / 4;
+            int32_t db = (-at(0, -2) + 3 * at(0, -1) - 3 * at(0, 1) + at(0, 2) + 2) / 4;
+            R = clampChannel(static_cast<int32_t>(R) + dr, colorMax);
+            B = clampChannel(static_cast<int32_t>(B) + db, colorMax);
         }
         else {
-            B = (at(-1, 0) + at(1, 0) + 1) / 2;
-            R = (at(0, -1) + at(0, 1) + 1) / 2;
-            int db = (-at(-2, 0) + 3 * at(-1, 0) - 3 * at(1, 0) + at(2, 0) + 2) / 4;
-            int dr = (-at(0, -2) + 3 * at(0, -1) - 3 * at(0, 1) + at(0, 2) + 2) / 4;
-            B = (B + db) % bitMax;
-            R = (R + dr) % bitMax;
+            B = static_cast<uint32_t>((at(-1, 0) + at(1, 0) + 1) / 2);
+            R = static_cast<uint32_t>((at(0, -1) + at(0, 1) + 1) / 2);
+            int32_t db = (-at(-2, 0) + 3 * at(-1, 0) - 3 * at(1, 0) + at(2, 0) + 2) / 4;
+            int32_t dr = (-at(0, -2) + 3 * at(0, -1) - 3 * at(0, 1) + at(0, 2) + 2) / 4;
+            B = clampChannel(static_cast<int32_t>(B) + db, colorMax);
+            R = clampChannel(static_cast<int32_t>(R) + dr, colorMax);
         }
     }
 
