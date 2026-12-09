@@ -241,6 +241,27 @@ bool CyMediaDisSession::upImageData(const CyMedia::ImageShowInfo& info, void* da
     return d->pipeline->submit(info, data, force);
 }
 
+bool CyMediaDisSession::upImageFrame(const CyMedia::ImageShowInfo& info,
+                                     std::shared_ptr<const CyMedia::FrameBuffer> frame,
+                                     bool force /*= false*/) {
+    if (!frame || !frame->data) {
+        CyMediaLog::instance().log_printf_Error("[Session] upImageFrame: null frame/data");
+        return false;
+    }
+    // 与 upImageData 保持一致：清空后的短暂窗口内拒绝新帧。
+    if (d->clearImageTime.isValid() && d->clearImageTime.elapsed() < 300) {
+        CyMediaLog::instance().log_printf_Debug(
+            "[Session] frame rejected during clear cooldown (%lld/300 ms)",
+            d->clearImageTime.elapsed());
+        return false;
+    }
+    // 外源模式没有队列，只能退化为同步上传；frame 在返回前有效即可。
+    if (d->externalSource.load(std::memory_order_acquire)) {
+        return pushExternal(info, const_cast<uint8_t*>(frame->data));
+    }
+    return d->pipeline->submit(info, std::move(frame), force);
+}
+
 void CyMediaDisSession::registerImageCallBack(CyMedia::ImageFrameCallback func, void* pUser) {
     d->pipeline->setImageCallback(func, pUser);
 }

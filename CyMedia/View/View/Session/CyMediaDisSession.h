@@ -152,6 +152,18 @@ namespace CyMedia {
          */
         bool upImageData(const CyMedia::ImageShowInfo& info, void* data, bool force = false);
 
+        /**
+         * @brief 推送一帧图像（零拷贝）。`frame->owner` 负责保活，管线不再整帧复制。
+         * @details 语义与 upImageData 一致：
+         *          - `clearImage()` 后 300ms 内拒帧；
+         *          - 外源模式下降级为同步上传（frame 在函数返回前必须有效）；
+         *          - 队列模式下限 1 槽时不要配合 `force=true`（会与工作线程撕裂同一缓冲）。
+         * @return 成功入队/上传返回 true。
+         */
+        bool upImageFrame(const CyMedia::ImageShowInfo& info,
+                          std::shared_ptr<const CyMedia::FrameBuffer> frame,
+                          bool force = false);
+
         void registerImageCallBack(CyMedia::ImageFrameCallback func, void* pUser);
 
         //==================== 外部帧源 ====================

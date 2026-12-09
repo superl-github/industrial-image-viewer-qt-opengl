@@ -76,11 +76,21 @@
 #include <QUrl>
 #include <QUuid>
 
+#include <memory>
+
 // 辅助面板：默认不创建，按需创建或由调用方注入（见 setStretchPanel/setGrayTestPanel）。
 class CyMediaDisGrayStretch;
 class CyMediaDisGrayTest;
 
+namespace CyDisDrawItem {
+    class BaseItem;      // 定义见 View/Annotation/BaseItem.h
+    class ItemManager;   // 定义见 View/Annotation/ItemManager.h
+}
+
 namespace CyMedia {
+
+    /// 零拷贝帧缓冲（定义见 View/Pipeline/ImagePipeline.h）。
+    struct FrameBuffer;
 
     /**
      * @class CyMedia::CyMediaDis
@@ -194,6 +204,21 @@ namespace CyMedia {
          * @return 成功入队/处理返回 true。
          */
         bool upImageData(const CyMedia::ImageShowInfo& info, void* data, bool force = false);
+
+        /**
+         * @brief 推入一帧图像（零拷贝）：数据由调用方持有，管线只 retain shared_ptr。
+         * @param frame 帧缓冲；`owner` 负责保活，管线不再整帧复制。
+         * @details 语义与 upImageData 完全一致（含 clearImage 后 300ms 拒帧）。
+         *          外源模式下退化为同步上传，frame 在函数返回前必须有效。
+         * @code{.cpp}
+         * auto fb = std::make_shared<CyMedia::FrameBuffer>();
+         * fb->data = pool->data(); fb->length = len; fb->owner = pool;
+         * display->upImageFrame(info, fb);
+         * @endcode
+         */
+        bool upImageFrame(const CyMedia::ImageShowInfo& info,
+                          std::shared_ptr<const CyMedia::FrameBuffer> frame,
+                          bool force = false);
 
         /// 注册处理完成回调（工作线程调用，禁止耗时操作）。
         void registerImageCallBack(CyMedia::ImageFrameCallback func, void* pUser);
@@ -313,6 +338,17 @@ namespace CyMedia {
 
         CyDisDrawItem::AnnotationId getLastItem();
         bool isDrawing();
+
+        //==================== 标注访问（2.1 新增） ====================
+        /**
+         * @brief 标注管理器；GUI 未初始化时返回 nullptr。
+         * @note 指针归控件所有，调用方不得 delete。只能在对象所属线程使用。
+         *       通过它可以拿到 `items()/getItem()/itemCount()` 与
+         *       `itemAdded/itemRemoved/itemSelectionChanged/itemGeometryChanged` 信号。
+         */
+        CyDisDrawItem::ItemManager* itemManager() const;
+        /// 按 UUID 取标注项；不存在返回 nullptr。等价于 itemManager()->getItem(id)。
+        CyDisDrawItem::BaseItem* itemAt(QUuid id) const;
 
         //==================== 录像计时器 ====================
         bool recTimeVisible();

@@ -242,6 +242,12 @@ bool CyMediaDis::upImageData(const CyMedia::ImageShowInfo& info, void* data, boo
     return d->upImageData(info, data, force);
 }
 
+bool CyMediaDis::upImageFrame(const CyMedia::ImageShowInfo& info,
+                              std::shared_ptr<const CyMedia::FrameBuffer> frame,
+                              bool force /*= false*/) {
+    return d->upImageFrame(info, std::move(frame), force);
+}
+
 void CyMediaDis::registerImageCallBack(CyMedia::ImageFrameCallback func, void* pUser) {
     d->registerImageCallBack(func, pUser);
 }
@@ -511,6 +517,18 @@ void CyMediaDis::setItemSelected(CyDisDrawItem::AnnotationId id) {
 
 void CyMediaDis::clearItem() {
     d->drawmanager->clearAll();
+}
+
+//========================================================================================
+// 标注访问（2.1 新增）
+//========================================================================================
+
+CyDisDrawItem::ItemManager* CyMediaDis::itemManager() const {
+    return d ? d->drawmanager : nullptr;
+}
+
+CyDisDrawItem::BaseItem* CyMediaDis::itemAt(QUuid id) const {
+    return (d && d->drawmanager) ? d->drawmanager->getItem(id) : nullptr;
 }
 
 bool CyMediaDis::isSingleItemMode() {
