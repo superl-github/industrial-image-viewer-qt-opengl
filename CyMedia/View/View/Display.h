@@ -65,6 +65,9 @@
 #include "common/Language.h"
 #include "common/Log.h"
 #include "DisplayTypes.h"
+// 零拷贝推帧需要构造 FrameBuffer，因此公共头直接带上它的定义，
+// 避免宿主遇到"只能用不能建"的困境。
+#include "Pipeline/ImagePipeline.h"
 
 #include <QColor>
 #include <QFrame>
@@ -88,9 +91,6 @@ namespace CyDisDrawItem {
 }
 
 namespace CyMedia {
-
-    /// 零拷贝帧缓冲（定义见 View/Pipeline/ImagePipeline.h）。
-    struct FrameBuffer;
 
     /**
      * @class CyMedia::CyMediaDis

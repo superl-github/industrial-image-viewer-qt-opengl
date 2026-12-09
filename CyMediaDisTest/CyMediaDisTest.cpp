@@ -10,6 +10,9 @@
 #include <QLayout>
 #include <qDebug>
 
+#include <memory>
+#include <vector>
+
 CyMediaDisTest::CyMediaDisTest(QWidget* parent)
     : QMainWindow(parent) {
     ui.setupUi(this);
@@ -240,6 +243,14 @@ void CyMediaDisTest::initMenu() {
     ui_menu_acq->addAction(ui_act_acq_stop);
     connect(ui_act_acq_stop, &QAction::triggered, this, &CyMediaDisTest::on_act_acq_stop);
 
+    // 回归开关（Step 3）：采集线程走 upImageFrame 而不是 upImageData
+    ui_act_acq_zero_copy = new QAction(ui_menu_acq);
+    ui_act_acq_zero_copy->setCheckable(true);
+    ui_menu_acq->addAction(ui_act_acq_zero_copy);
+    connect(ui_act_acq_zero_copy, &QAction::toggled, this, [this](bool on) {
+        m_zeroCopyFrame.store(on, std::memory_order_relaxed);
+        });
+
     //image
     ui_menu_image = new QMenu(this);
 
@@ -405,6 +416,9 @@ void CyMediaDisTest::flushTranslate() {
     }
     ui_act_acq_analog->setText(tr("Analog capture"));
     ui_act_acq_stop->setText(tr("Stop analog capture"));
+    ui_act_acq_zero_copy->setText(tr("Zero-copy frame"));
+    ui_act_acq_zero_copy->setToolTip(
+        tr("Pipe frames through shared_ptr<FrameBuffer> (upImageFrame) instead of copying"));
 
     ui_menu_image->setTitle(tr("Image"));
     ui_act_clear_image->setText(tr("Clear image"));
@@ -1295,6 +1309,24 @@ void CyMediaDisTest::urlsDropOpe(QList<QUrl> urls) {
     }
 }
 
+void CyMediaDisTest::pushAcqFrame(const CyMedia::ImageShowInfo& info, const uint8_t* data, size_t len) {
+    if (!m_view || !data || 0 == len) return;
+
+    if (!m_zeroCopyFrame.load(std::memory_order_relaxed)) {
+        m_view->upImageData(info, const_cast<uint8_t*>(data));
+        return;
+    }
+
+    // 零拷贝：拷贝一次进独立缓冲，之后由 pipeline 直接 retain（不再第二次整帧复制）。
+    // 采集线程每帧都换新缓冲，避免与仍被 pipeline 持有的上一帧竞争。
+    auto buf = std::make_shared<std::vector<uint8_t>>(data, data + len);
+    auto fb = std::make_shared<CyMedia::FrameBuffer>();
+    fb->data = buf->data();
+    fb->length = buf->size();
+    fb->owner = buf;
+    m_view->upImageFrame(info, fb);
+}
+
 void CyMediaDisTest::thread_acquisition() {
     QElapsedTimer t_CapFpsTimer;
     uint64_t t_CapFpsCount = 0;
@@ -1328,25 +1360,25 @@ void CyMediaDisTest::thread_acquisition() {
             CyMediaTest::rgbToNV12(img.bits(), info.width, info.height, formatTransBuf);
             info.format = m_test_yuv_format;
             info.upLenth();
-            m_view->upImageData(info, formatTransBuf.data());
+            pushAcqFrame(info, formatTransBuf.data(), size_t(info.length));
         }
         else if (m_test_yuv_format == CyMedia::FOURCC_NV21) {
             CyMediaTest::rgbToNV21(img.bits(), info.width, info.height, formatTransBuf);
             info.format = m_test_yuv_format;
             info.upLenth();
-            m_view->upImageData(info, formatTransBuf.data());
+            pushAcqFrame(info, formatTransBuf.data(), size_t(info.length));
         }
         else if (m_test_yuv_format == CyMedia::MONO) {
             CyMediaTest::rgbToMono(img.bits(), info.width, info.height, formatTransBuf);
             info.format = m_test_yuv_format;
             info.upLenth();
-            m_view->upImageData(info, formatTransBuf.data());
+            pushAcqFrame(info, formatTransBuf.data(), size_t(info.length));
         }
         else {
             // RGB 直传
             info.format = CyMedia::RGB;
             info.upLenth();
-            m_view->upImageData(info, img.bits());
+            pushAcqFrame(info, (const uint8_t*)img.bits(), size_t(info.length));
         }
         framId++;if (framId == INT_MAX) framId = 0;
         QThread::msleep(1);

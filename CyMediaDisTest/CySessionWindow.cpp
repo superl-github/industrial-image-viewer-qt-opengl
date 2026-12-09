@@ -10,6 +10,7 @@
 #include "View/Widgets/GrayStretch.h"
 #include "View/Widgets/GrayMeasurement.h"
 
+#include <QCheckBox>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QLabel>
@@ -18,6 +19,8 @@
 #include <QSplitter>
 #include <QTimer>
 #include <QVBoxLayout>
+
+#include <memory>
 
 //========================================================================================
 // 会话子类：把标注状态与面板的 ROI 请求接进来
@@ -162,6 +165,14 @@ CySessionWindow::CySessionWindow(QWidget* parent /*= nullptr*/)
     m_session->setStretchPanel(m_stretchPanel);
     m_session->setGrayTestPanel(m_histPanel);
 
+    // 冻结状态下，ROI 的增删/几何变化都用"保留帧"重推一次 —— 这就是静态数据源的用法。
+    connect(m_items, &CyDisDrawItem::ItemManager::itemGeometryChanged, this,
+        [this](QUuid) { repushLastFrame(); });
+    connect(m_items, &CyDisDrawItem::ItemManager::itemAdded, this,
+        [this](QUuid) { repushLastFrame(); });
+    connect(m_items, &CyDisDrawItem::ItemManager::itemSelectionChanged, this,
+        [this](QUuid, bool selected) { if (selected) repushLastFrame(); });
+
 
     // 4) 布局
     initUI();
@@ -223,6 +234,19 @@ void CySessionWindow::initUI() {
     hint->setStyleSheet("color:#666;");
     bar->addSpacing(12);
     bar->addWidget(hint);
+
+    //===== 回归开关（Step 3）=====
+    bar->addSpacing(18);
+    m_zeroCopyBox = new QCheckBox(tr("zero-copy"), this);
+    m_zeroCopyBox->setToolTip(tr("Use upImageFrame(shared_ptr<FrameBuffer>) instead of upImageData"));
+    connect(m_zeroCopyBox, &QCheckBox::toggled, this, [this](bool on) { m_zeroCopy = on; });
+    bar->addWidget(m_zeroCopyBox);
+
+    m_freezeBox = new QCheckBox(tr("freeze stream"), this);
+    m_freezeBox->setToolTip(tr("Stop pushing frames; ROI edits re-push the retained frame"));
+    connect(m_freezeBox, &QCheckBox::toggled, this, &CySessionWindow::setFrozen);
+    bar->addWidget(m_freezeBox);
+
     bar->addStretch(1);
     root->addLayout(bar);
 
@@ -249,16 +273,62 @@ void CySessionWindow::initUI() {
 }
 
 void CySessionWindow::pushFrame() {
-    QImage img(640, 480, QImage::Format_RGB888);
-    CyMediaTest::genAnalogImage(CyMediaTest::AnalogImage_Plasma, img, m_frameIdx++);
+    if (m_frozen) return;
 
-    CyMedia::ImageShowInfo info(img.width(), img.height(), 8, CyMedia::RGB);
-    m_session->upImageData(info, img.bits());
+    // 用 shared_ptr 持有整帧：零拷贝路径下它同时充当 FrameBuffer::owner，
+    // 保证管线还在处理这一帧时内存不会被回收。
+    auto img = std::make_shared<QImage>(640, 480, QImage::Format_RGB888);
+    CyMediaTest::genAnalogImage(CyMediaTest::AnalogImage_Plasma, *img, m_frameIdx++);
+
+    CyMedia::ImageShowInfo info(img->width(), img->height(), 8, CyMedia::RGB);
+
+    if (m_zeroCopy) {
+        auto fb = std::make_shared<CyMedia::FrameBuffer>();
+        fb->data = img->bits();
+        fb->length = info.length;
+        fb->owner = img;                    // 管线只 retain，不再整帧 memcpy
+        m_session->upImageFrame(info, fb);
+    }
+    else {
+        m_session->upImageData(info, img->bits());
+    }
+
+    // 保留最后一帧：这就是"静态数据源"
+    m_lastImg = std::move(img);
+    m_lastInfo = info;
 
     if ((m_frameIdx % 20) == 1 && m_status) {
-        m_status->setText(QString("%1x%2  frame %3   data %4 fps   display %5 fps")
+        m_status->setText(QString("%1x%2  frame %3   data %4 fps   display %5 fps   [%6]")
             .arg(info.width).arg(info.height).arg(m_frameIdx)
             .arg(m_session->dataFps(), 0, 'f', 1)
-            .arg(m_session->displayFps(), 0, 'f', 1));
+            .arg(m_session->displayFps(), 0, 'f', 1)
+            .arg(m_zeroCopy ? tr("zero-copy") : tr("copy")));
+    }
+}
+
+void CySessionWindow::repushLastFrame() {
+    if (!m_frozen || !m_lastImg) return;
+
+    auto fb = std::make_shared<CyMedia::FrameBuffer>();
+    fb->data = m_lastImg->bits();
+    fb->length = m_lastInfo.length;
+    fb->owner = m_lastImg;
+    // force=true 保证即使队列里有残留也能立刻替换
+    m_session->upImageFrame(m_lastInfo, fb, /*force=*/true);
+}
+
+void CySessionWindow::setFrozen(bool frozen) {
+    m_frozen = frozen;
+    if (m_frozen) {
+        if (m_timer) m_timer->stop();
+        if (m_status) {
+            m_status->setText(tr("frozen: drag/resize the rectangle — stats recompute from the retained frame"));
+        }
+        // 冻结瞬间先用当前帧刷新一次面板，确保有数据
+        repushLastFrame();
+    }
+    else {
+        if (m_timer) m_timer->start();
+        if (m_status) m_status->setText(tr("live"));
     }
 }

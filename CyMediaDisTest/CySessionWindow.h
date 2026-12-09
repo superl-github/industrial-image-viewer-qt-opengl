@@ -19,10 +19,16 @@
 #include <QUuid>
 #include <QWidget>
 
+#include <memory>
+
+#include "common/ImageTypes.h"   // CyMedia::ImageShowInfo 作值成员，需要完整类型
+
 class CyDMediaDisScen;
 class CyMediaDisView;
 class CyMediaDisGrayStretch;
 class CyMediaDisGrayTest;
+class QCheckBox;
+class QImage;
 class QLabel;
 class QTimer;
 
@@ -42,6 +48,11 @@ private:
     void initUI();
     void pushFrame();
 
+    /// 冻结后按需把"保留的那一帧"重新推入会话（零拷贝），用于验证
+    /// 停流后 ROI 编辑仍能刷新直方图/统计量。
+    void repushLastFrame();
+    /// 冻结/恢复推流。
+    void setFrozen(bool frozen);
 
 private:
     /// 内部会话子类：把标注状态和面板的 ROI 请求接进来。
@@ -58,6 +69,15 @@ private:
 
     QTimer* m_timer = nullptr;
     QLabel* m_status = nullptr;
+    QCheckBox* m_zeroCopyBox = nullptr;
+    QCheckBox* m_freezeBox = nullptr;
     int m_frameIdx = 0;
 
+    // 回归开关（Step 3）
+    bool m_zeroCopy = false;    ///< true: 走 upImageFrame（零拷贝）；false: 走 upImageData
+    bool m_frozen = false;      ///< true: 停止推流，改用"保留帧"重推
+
+    // "保留的这一帧"就是静态数据源：冻结后 ROI 变化用它重推
+    std::shared_ptr<QImage> m_lastImg;
+    CyMedia::ImageShowInfo m_lastInfo;
 };

@@ -21,6 +21,8 @@
 #include <QSPinBox>
 #include <QTranslator>
 
+#include <atomic>
+
 class CySessionWindow;
 
 class CyMediaDisTest : public QMainWindow {
@@ -108,6 +110,10 @@ private:
     void thread_acquisition();
 
 private:
+    /// 采集线程的统一推帧入口：按 m_zeroCopyFrame 在 upImageData / upImageFrame 之间切换。
+    void pushAcqFrame(const CyMedia::ImageShowInfo& info, const uint8_t* data, size_t len);
+
+private:
     enum PlayingStatus { playing = 0, pause, finish, ending };
 
     QSettings* m_Setting;
@@ -145,6 +151,9 @@ private:
     QActionGroup* ui_act_group_acq_img_type = nullptr;
     QAction* ui_act_acq_analog = nullptr;
     QAction* ui_act_acq_stop = nullptr;
+    QAction* ui_act_acq_zero_copy = nullptr;
+    /// 采集线程会读，主线程会写，所以用 atomic（回归开关，见 Step 3）
+    std::atomic<bool> m_zeroCopyFrame{ false };
     //Menu/image
     QMenu* ui_menu_image = nullptr;
     QAction* ui_act_clear_image = nullptr;
