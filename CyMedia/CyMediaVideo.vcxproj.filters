@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="common">
+      <UniqueIdentifier>{20efd257-7786-4165-a991-1153c2e4f331}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Video\Parse">
+      <UniqueIdentifier>{bfc784dd-4f1e-4012-aab4-55a62900fcf7}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Video\Parse\VideoParse.cpp">
+      <Filter>Video\Parse</Filter>
+    </ClCompile>
+    <ClCompile Include="Video\Parse\VideoParseBase.cpp">
+      <Filter>Video\Parse</Filter>
+    </ClCompile>
+    <ClCompile Include="Video\Parse\VideoParseFfmpeg.cpp">
+      <Filter>Video\Parse</Filter>
+    </ClCompile>
+    <ClCompile Include="Video\Parse\VideoParseRaw.cpp">
+      <Filter>Video\Parse</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Video\Parse\VideoParse.h">
+      <Filter>Video\Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Video\Parse\VideoParseBase.h">
+      <Filter>Video\Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Video\Parse\VideoParseFfmpeg.h">
+      <Filter>Video\Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Video\Parse\VideoParseRaw.h">
+      <Filter>Video\Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Video\Parse\VideoFormatRegistry.h">
+      <Filter>Video\Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="common\ParseTypes.h">
+      <Filter>common</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

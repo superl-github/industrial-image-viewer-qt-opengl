@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Calc\Calculate">
+      <UniqueIdentifier>{71f19992-816a-4b7d-9714-05c5977163c9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="common">
+      <UniqueIdentifier>{4641e039-4c24-4806-8c35-ed9603254cd0}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Calc\Calculate\CalcBayer.cpp">
+      <Filter>Calc\Calculate</Filter>
+    </ClCompile>
+    <ClCompile Include="Calc\Calculate\CalcColor.cpp">
+      <Filter>Calc\Calculate</Filter>
+    </ClCompile>
+    <ClCompile Include="Calc\Calculate\CalcMono.cpp">
+      <Filter>Calc\Calculate</Filter>
+    </ClCompile>
+    <ClCompile Include="Calc\Calculate\CalcRgb.cpp">
+      <Filter>Calc\Calculate</Filter>
+    </ClCompile>
+    <ClCompile Include="Calc\Calculate\CalcYUV.cpp">
+      <Filter>Calc\Calculate</Filter>
+    </ClCompile>
+    <ClCompile Include="Calc\Calculate\Calculate.cpp">
+      <Filter>Calc\Calculate</Filter>
+    </ClCompile>
+    <ClCompile Include="Calc\Calculate\StbImageImpl.cpp">
+      <Filter>Calc\Calculate</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Calc\Calculate\CalcBayer.h">
+      <Filter>Calc\Calculate</Filter>
+    </ClInclude>
+    <ClInclude Include="Calc\Calculate\CalcColor.h">
+      <Filter>Calc\Calculate</Filter>
+    </ClInclude>
+    <ClInclude Include="Calc\Calculate\CalcMono.h">
+      <Filter>Calc\Calculate</Filter>
+    </ClInclude>
+    <ClInclude Include="Calc\Calculate\CalcRgb.h">
+      <Filter>Calc\Calculate</Filter>
+    </ClInclude>
+    <ClInclude Include="Calc\Calculate\CalcYUV.h">
+      <Filter>Calc\Calculate</Filter>
+    </ClInclude>
+    <ClInclude Include="Calc\Calculate\Calculate.h">
+      <Filter>Calc\Calculate</Filter>
+    </ClInclude>
+    <ClInclude Include="common\ImageTypes.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\Export.h">
+      <Filter>common</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

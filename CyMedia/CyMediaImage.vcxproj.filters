@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="common">
+      <UniqueIdentifier>{3e4e1561-59c4-45f0-bcd5-4dfdea71d225}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Image\Parse">
+      <UniqueIdentifier>{4f3bf890-4463-4e86-b482-10984347869b}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Image\Parse\ImageParse.cpp">
+      <Filter>Image\Parse</Filter>
+    </ClCompile>
+    <ClCompile Include="Image\Parse\FileFunc.cpp">
+      <Filter>Image\Parse</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Image\Parse\ImageParse.h">
+      <Filter>Image\Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Image\Parse\FileFunc.h">
+      <Filter>Image\Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Image\Parse\RawImageFormat.h">
+      <Filter>Image\Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="common\ParseTypes.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\ImageTypes.h">
+      <Filter>common</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
