@@ -2,37 +2,40 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="common">
-      <UniqueIdentifier>{ff8ea860-53e8-4770-9889-7c65c1ebfc4c}</UniqueIdentifier>
+      <UniqueIdentifier>{2c0dc385-2ca4-4ae4-b5c8-bc298b707512}</UniqueIdentifier>
     </Filter>
     <Filter Include="I18n">
-      <UniqueIdentifier>{2d1cece0-a003-4643-b3cb-ab54d1903e0b}</UniqueIdentifier>
+      <UniqueIdentifier>{6c81a29c-00e7-4351-acda-26a095c3ac25}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="View">
+      <UniqueIdentifier>{4123395c-65ad-4601-add0-c0aab4890a4a}</UniqueIdentifier>
     </Filter>
     <Filter Include="View\common">
-      <UniqueIdentifier>{304205ad-abf9-49c3-a273-c6c06265b968}</UniqueIdentifier>
+      <UniqueIdentifier>{9ff1f7f4-953d-4559-ba64-caea1fc1e886}</UniqueIdentifier>
     </Filter>
     <Filter Include="View\View">
-      <UniqueIdentifier>{29864e97-1b22-4eb1-b785-4faa282548e7}</UniqueIdentifier>
+      <UniqueIdentifier>{afc31cde-6eea-4971-8853-21dacdf41fcf}</UniqueIdentifier>
     </Filter>
     <Filter Include="View\View\Annotation">
-      <UniqueIdentifier>{97ad607c-c900-40ad-b6c1-9f754887be62}</UniqueIdentifier>
+      <UniqueIdentifier>{a41e093e-9a48-4f81-8325-c8bab7a645de}</UniqueIdentifier>
     </Filter>
     <Filter Include="View\View\Dialogs">
-      <UniqueIdentifier>{da7ef6e5-b6bd-4ca8-a5bb-7bcf148d5caf}</UniqueIdentifier>
+      <UniqueIdentifier>{54a3f608-b4cb-41de-9f5c-d6215c9bbe28}</UniqueIdentifier>
     </Filter>
     <Filter Include="View\View\Pipeline">
-      <UniqueIdentifier>{f36a3932-e5c0-4981-9565-1ef33972f981}</UniqueIdentifier>
+      <UniqueIdentifier>{487503fa-ab39-45bb-9222-444e29a87452}</UniqueIdentifier>
     </Filter>
     <Filter Include="View\View\Render">
-      <UniqueIdentifier>{f715bbf0-da82-400c-8674-3aed311789bc}</UniqueIdentifier>
+      <UniqueIdentifier>{a4fe9bcb-58a0-4f02-b2cb-4fc89f4c1e1a}</UniqueIdentifier>
     </Filter>
     <Filter Include="View\View\Session">
-      <UniqueIdentifier>{8478731b-bc46-4db8-81d6-1bc65b2ead48}</UniqueIdentifier>
+      <UniqueIdentifier>{ea1a4297-754a-40a5-9400-bc29359331b4}</UniqueIdentifier>
     </Filter>
     <Filter Include="View\View\Ui">
-      <UniqueIdentifier>{ae37e06c-e398-444f-9220-c3f75d5b3a05}</UniqueIdentifier>
+      <UniqueIdentifier>{a78535fb-37ed-424b-95dc-50880bacce7f}</UniqueIdentifier>
     </Filter>
     <Filter Include="View\View\Widgets">
-      <UniqueIdentifier>{5c9dc339-56fb-4ca9-ae47-5d5b52d01811}</UniqueIdentifier>
+      <UniqueIdentifier>{4772f2f6-a799-47c8-95e5-9a3d20bdddae}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

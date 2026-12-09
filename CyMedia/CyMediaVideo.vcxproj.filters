@@ -2,10 +2,13 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="common">
-      <UniqueIdentifier>{20efd257-7786-4165-a991-1153c2e4f331}</UniqueIdentifier>
+      <UniqueIdentifier>{251dd991-058b-429d-b212-0f6f314f7dd6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Video">
+      <UniqueIdentifier>{34c6b91a-0b71-44ed-8126-f05d9573f145}</UniqueIdentifier>
     </Filter>
     <Filter Include="Video\Parse">
-      <UniqueIdentifier>{bfc784dd-4f1e-4012-aab4-55a62900fcf7}</UniqueIdentifier>
+      <UniqueIdentifier>{1614c663-93af-4d38-8d7a-e15f4f0cb29a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

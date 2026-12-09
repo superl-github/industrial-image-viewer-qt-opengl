@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Calc">
+      <UniqueIdentifier>{0af29637-b014-4d26-a823-925415ee4347}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Calc\Calculate">
-      <UniqueIdentifier>{71f19992-816a-4b7d-9714-05c5977163c9}</UniqueIdentifier>
+      <UniqueIdentifier>{abbb91e7-300a-4d2e-b33e-e18a0e2b4294}</UniqueIdentifier>
     </Filter>
     <Filter Include="common">
-      <UniqueIdentifier>{4641e039-4c24-4806-8c35-ed9603254cd0}</UniqueIdentifier>
+      <UniqueIdentifier>{6764c380-c939-4ddf-92cc-5b73fe30c5bb}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

@@ -2,10 +2,13 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="common">
-      <UniqueIdentifier>{3e4e1561-59c4-45f0-bcd5-4dfdea71d225}</UniqueIdentifier>
+      <UniqueIdentifier>{caf47f43-4f95-4c3d-ba6f-1662a89ec712}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Image">
+      <UniqueIdentifier>{b7fb57dd-9f0f-4f00-8852-2f1994453397}</UniqueIdentifier>
     </Filter>
     <Filter Include="Image\Parse">
-      <UniqueIdentifier>{4f3bf890-4463-4e86-b482-10984347869b}</UniqueIdentifier>
+      <UniqueIdentifier>{dd780682-e9f3-4fe9-b569-104cf6eefe22}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
