@@ -147,11 +147,19 @@ private:
     CyMediaDisGrayTest::calcImageHisFlag upImage_YUV(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe);
 
     /**
-     * @brief 线段 ROI 的剖面采样（竖直按行、水平按列、斜线按沿线距离）。
+     * @brief 线段 ROI 的取样与显示：竖直按行、水平按列出剖面；斜线出灰度直方图。
      * @details 工作线程执行：只读 ROI 快照、只写数据缓冲；视图配置通过 upProfileConfig 投递到 UI。
+     *          轴向判定带吸附容差（手画的线很难像素级对齐），详见实现。
      * @return 采样成功返回 true。
      */
     bool updateLineProfile(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe);
+
+    /// 斜线不走坐标剖面：按线上样本的灰度分布出普通直方图（X=灰度级，Y=计数）。
+    bool updateLineHistogram(const CyMedia::ImageShowInfo& info,
+        const std::vector<double>* samples, int channels);
+
+    /// 退出剖面模式，恢复直方图视图配置（斜线直方图 / 非线段 ROI 复用）。
+    void leaveProfileMode();
 
     /// UI 线程：应用剖面/直方图的视图配置。
     void onUpProfileConfig(int axisKind, int base, int count, int bitMax, bool active);

@@ -826,6 +826,9 @@ void CyMediaDis::privateData::pushRoiConfig(CyDisDrawItem::BaseItem* item) {
         // 没有 ROI（或 ROI 被删除/取消选中）：面板统计整幅图像
         mRoiId = QUuid();
         panel->clearRoiSnapshot();
+        // 配置变了要主动要一帧：有流时下一帧会按新配置重算，停流/慢流时
+        // 没有下一帧，面板就会停在上一个 ROI 的统计上。
+        if (panel->isVisible()) onGrayToolNeedImage();
         return;
     }
 
@@ -837,6 +840,9 @@ void CyMediaDis::privateData::pushRoiConfig(CyDisDrawItem::BaseItem* item) {
     cfg.preview = item->isPreViewMode();
     panel->setRoiSnapshot(cfg);
     mRoiId = item->id();
+
+    // 同 clear 分支：ROI 新增/选中/几何变化都可能发生在没有新帧的时候。
+    if (panel->isVisible()) onGrayToolNeedImage();
 
     QPointer<CyDisDrawItem::BaseItem> guard(item);
     mRoiConn = connect(item, &CyDisDrawItem::BaseItem::geometryChanged, this, [this, guard]() {

@@ -34,6 +34,12 @@ namespace {
         return bitRangeValue(bit) - 1.0;
     }
 
+    // 轴向吸附：手画线很难像素级对齐，1px 的绝对容差会把大量"看起来竖直/水平"的线
+    // 判成斜线（X 轴从 0 开始、标题变 Distance）。次轴跨度不超过主轴跨度的
+    // kAxisSnapRatio（且至少 kAxisSnapMinPx 像素）时按主轴处理，再大的倾斜才算斜线。
+    constexpr double kAxisSnapMinPx = 4.0;
+    constexpr double kAxisSnapRatio = 0.015;
+
     // 点模式的统计量：对已采样的历史序列求值。
     struct PosStatistics {
         double ave = 0.0;
@@ -215,13 +221,7 @@ bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, Cy
         }
 
         // 退出剖面：恢复直方图视图（只在状态变化时投递一次）
-        if (d->mProfileKeyActive) {
-            d->mProfileKeyActive = false;
-            d->mProfileKeyAxis = -1;
-            d->mProfileKeyBase = 0;
-            emit upProfileConfig(0, 0, 0, 0, false);
-        }
-        d->mSeriesBase = 0;
+        leaveProfileMode();
     }
 
     //清空点统计（点模式的曲线按有效样本重建，这里只需要清空历史序列）
@@ -1096,8 +1096,14 @@ bool CyMediaDisGrayTest::updateLineProfile(CyMedia::ImageShowInfo& info, uint8_t
     int axisKind = 0;
     const double dx = p2.x() - p1.x();
     const double dy = p2.y() - p1.y();
-    if (qAbs(dx) <= 1.0) axisKind = 1;        // 竖直（容差 1px）
-    else if (qAbs(dy) <= 1.0) axisKind = 2;   // 水平（容差 1px）
+    const double adx = qAbs(dx);
+    const double ady = qAbs(dy);
+    const double minor = qMin(adx, ady);
+    const double snapTol = qMax(kAxisSnapMinPx, qMax(adx, ady) * kAxisSnapRatio);
+    if (minor <= snapTol) {
+        // 主轴是 y → 竖直（X 轴=行号）；否则水平（X 轴=列号）。两端重合按竖直处理。
+        axisKind = (ady >= adx) ? 1 : 2;
+    }
 
     // 顺序规范化：竖直按 y 升序、水平按 x 升序、斜线按 (y,x) 字典序。
     // 不规范化的话，同一根线从右往左/从下往上画，曲线方向会反过来。
@@ -1142,36 +1148,8 @@ bool CyMediaDisGrayTest::updateLineProfile(CyMedia::ImageShowInfo& info, uint8_t
         }
     }
 
-    // X 轴起点：竖直=起始行号、水平=起始列号、斜线=0（沿线距离）
-    int base = 0;
-    if (axisKind == 1) base = qRound(qMin(p1.y(), p2.y()));
-    else if (axisKind == 2) base = qRound(qMin(p1.x(), p2.x()));
-
-    d->mSeriesBase = base;
-    d->mHistogramData[hisI_Gray] = samples[0];
-    if (channels == 3) {
-        d->mHistogramData[hisI_R] = samples[0];
-        d->mHistogramData[hisI_G] = samples[1];
-        d->mHistogramData[hisI_B] = samples[2];
-    }
-    else {
-        d->mHistogramData[hisI_R].clear();
-        d->mHistogramData[hisI_G].clear();
-        d->mHistogramData[hisI_B].clear();
-    }
-
     const double bitMax = bitMaxValue(info.bit);
     const int bitMaxI = int(bitMax);
-
-    // 视图配置只能在 GUI 线程做：轴/起点变化时投递一次
-    if (!d->mProfileKeyActive
-        || d->mProfileKeyAxis != axisKind
-        || d->mProfileKeyBase != base) {
-        d->mProfileKeyActive = true;
-        d->mProfileKeyAxis = axisKind;
-        d->mProfileKeyBase = base;
-        emit upProfileConfig(axisKind, base, count, bitMaxI, true);
-    }
 
     // 统计量复用点模式的样本统计，保证“线上测量”与“点测量”口径一致
     if (channels == 1) {
@@ -1195,12 +1173,101 @@ bool CyMediaDisGrayTest::updateLineProfile(CyMedia::ImageShowInfo& info, uint8_t
         }
     }
 
+    // 斜线不进入坐标剖面：按线上样本的灰度分布出普通直方图
+    if (axisKind == 0) {
+        return updateLineHistogram(info, samples, channels);
+    }
+
+    // X 轴起点：竖直=起始行号、水平=起始列号
+    int base = 0;
+    if (axisKind == 1) base = qRound(qMin(p1.y(), p2.y()));
+    else if (axisKind == 2) base = qRound(qMin(p1.x(), p2.x()));
+
+    d->mSeriesBase = base;
+    d->mHistogramData[hisI_Gray] = samples[0];
+    if (channels == 3) {
+        d->mHistogramData[hisI_R] = samples[0];
+        d->mHistogramData[hisI_G] = samples[1];
+        d->mHistogramData[hisI_B] = samples[2];
+    }
+    else {
+        d->mHistogramData[hisI_R].clear();
+        d->mHistogramData[hisI_G].clear();
+        d->mHistogramData[hisI_B].clear();
+    }
+
+    // 视图配置只能在 GUI 线程做：轴/起点变化时投递一次
+    if (!d->mProfileKeyActive
+        || d->mProfileKeyAxis != axisKind
+        || d->mProfileKeyBase != base) {
+        d->mProfileKeyActive = true;
+        d->mProfileKeyAxis = axisKind;
+        d->mProfileKeyBase = base;
+        emit upProfileConfig(axisKind, base, count, bitMaxI, true);
+    }
+
     for (int i = hisI_Gray; i <= hisI_B; ++i) {
         publishSeries(i);
     }
     emit upHisRange(base, base + count - 1, bitMaxI);
     emit upTestData();
     return true;
+}
+
+bool CyMediaDisGrayTest::updateLineHistogram(const CyMedia::ImageShowInfo& info,
+    const std::vector<double>* samples, int channels) {
+    if (!samples || channels < 1 || channels > 3) return false;
+
+    // 与矩形/椭圆/多边形 ROI 保持一致：X 轴回到灰度级，Y 轴是计数
+    leaveProfileMode();
+
+    const uint32_t binCount = info.bitRange();
+    if (binCount < 2) return false;
+
+    std::vector<double> hist[3];
+    for (int c = 0; c < channels; ++c) {
+        hist[c].assign(size_t(binCount), 0.0);
+    }
+
+    double maxCount = 1.0;
+    for (int c = 0; c < channels; ++c) {
+        for (double v : samples[c]) {
+            int bin = int(std::lround(v));
+            bin = qBound(0, bin, int(binCount) - 1);
+            hist[c][size_t(bin)] += 1.0;
+        }
+        for (double h : hist[c]) {
+            if (h > maxCount) maxCount = h;
+        }
+    }
+
+    if (channels == 1) {
+        d->mHistogramData[hisI_Gray] = std::move(hist[0]);
+        for (int c = hisI_R; c <= hisI_B; ++c) d->mHistogramData[c].clear();
+    }
+    else {
+        d->mHistogramData[hisI_Gray].clear();
+        d->mHistogramData[hisI_R] = std::move(hist[0]);
+        d->mHistogramData[hisI_G] = std::move(hist[1]);
+        d->mHistogramData[hisI_B] = std::move(hist[2]);
+    }
+
+    for (int i = hisI_Gray; i <= hisI_B; ++i) {
+        publishSeries(i);
+    }
+    emit upHisRange(0, int(binCount) - 1, int(maxCount));
+    emit upTestData();
+    return true;
+}
+
+void CyMediaDisGrayTest::leaveProfileMode() {
+    if (d->mProfileKeyActive) {
+        d->mProfileKeyActive = false;
+        d->mProfileKeyAxis = -1;
+        d->mProfileKeyBase = 0;
+        emit upProfileConfig(0, 0, 0, 0, false);
+    }
+    d->mSeriesBase = 0;
 }
 
 void CyMediaDisGrayTest::onUpProfileConfig(int axisKind, int base, int count, int bitMax, bool active) {
