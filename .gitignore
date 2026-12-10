@@ -429,6 +429,8 @@ FodyWeavers.xsd
 *.msp
 
 # my ignore
+# 运行时写在程序目录的设置文件（QSettings / 属性树控件）
+CyPropertyTree.ini
 !CyMedia/3rdparty/ffmpeg/Bin/
 !CyMedia/3rdparty/ffmpeg/Bin/**
 /CyMedia/CyMediaDis/colorMap_ALL

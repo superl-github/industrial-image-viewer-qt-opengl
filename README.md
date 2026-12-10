@@ -425,10 +425,10 @@ display->setExternalSource(false);
    可通过 `setLogCallback` 注册日志回调，便于调试。
 
 7. **2.0 接口变化速查**
-   - 删除：`CyMediaDis::items()` / `getItem()`、门面 `itemDrawed/itemRemoved/itemSelected`、`CyMediaDisSession::itemById`、`IItemProvider::itemById`、`setDirectUpImage/isDirectMode`、`ImagePipeline::setDirect/direct`、`ImagePipeline::imageInfoRef()`。
+   - 收口：`CyMediaDis::items()` / `getItem()`（改为只读访问器 `itemManager()` / `itemAt(QUuid)` + `ItemManager` 信号）、门面 `itemDrawed/itemRemoved/itemSelected`、`CyMediaDisSession::itemById`、`IItemProvider::itemById`、`setDirectUpImage/isDirectMode`、`ImagePipeline::setDirect/direct`、`ImagePipeline::imageInfoRef()` 均已删除。
    - 改名：`setCacheIamge` → `setFrameCache`、`isCacheIamgeEnablee` → `isFrameCacheEnabled`。
-   - 新增：`ItemManager::itemGeometryChanged(QUuid)`（拖动/缩放结束一次，tracking 模式 ~60Hz 合并）、`ImagePipeline::FrameBuffer` 与零拷贝 `submit`、`View/DisplayTypes.h` 里的 `AnnotationId`、`.raw` v2 版本化头（兼容 v1）、`ImageShowInfo::bitRange()/bitMax()`。
-   - 行为：Bayer 双线性 / YUV / AHD 都改为行内核（输出逐字节不变）；ROI 统计走 `RoiSpan` 扫描线；渲染层纹理比较改为逐字段 `operator==`。
+   - 新增：`ItemManager::itemGeometryChanged(QUuid)`（拖动/缩放结束一次，tracking 模式 ~60Hz 合并）、`ImagePipeline::FrameBuffer` 与零拷贝 `submit`、`CyMediaDisSession::upImageFrame(info, shared_ptr<const FrameBuffer>, force)`、`View/DisplayTypes.h` 里的 `AnnotationId`、`.raw` v2 版本化头（兼容 v1）、`ImageShowInfo::bitRange()/bitMax()`。
+   - 行为：Bayer 双线性 / YUV / AHD 都改为行内核（输出逐字节不变）；ROI 统计走 `RoiSpan` 扫描线；线段 ROI 竖直/水平出坐标剖面、斜线出灰度直方图（轴向判定带吸附容差）；渲染层纹理比较改为逐字段 `operator==`。
 
 ------
 

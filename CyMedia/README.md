@@ -1,6 +1,6 @@
 # CyMedia 库
 
-> 版本：`V 2.0`  
+> 版本：`V 2.0.0`  
 > 平台：Windows / Qt 5.14.2 / MSVC 2022  
 > 显示模块详细设计见源码树 `CyMedia/View/View/README.md`（发布包内为 `include/View/README.md`）。
 
