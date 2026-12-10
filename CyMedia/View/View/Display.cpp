@@ -175,6 +175,7 @@ QString CyMediaDis::pixelFormatStr(CyMedia::ePixType format) {
     switch (format) {
         case CyMedia::MONO: return QString("MONO");
         case CyMedia::MONO10P: return QString("MONO10P");
+        case CyMedia::MONO10P_GVSP: return QString("MONO10P_GVSP");
         case CyMedia::MONO12P: return QString("MONO12P");
         case CyMedia::MONO12P_GVSP: return QString("MONO12P_GVSP");
         case CyMedia::MONO_OVERSIZE: return QString("CMONO_OVERSIZE");

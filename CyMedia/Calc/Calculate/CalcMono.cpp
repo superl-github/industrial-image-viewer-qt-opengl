@@ -39,15 +39,23 @@ int32_t calcCoordinateColor_Mono(ImageShowInfo& info, uint8_t* pdata, size_t idx
 int32_t calcCoordinateColor_Mono10P(const uint8_t* data, size_t idx) {
     size_t byteIdx = (idx * 10) / 8;
     size_t bitOffset = (idx * 10) % 8;
-    uint16_t value = (data[byteIdx] | (data[byteIdx + 1] << 8) | (data[byteIdx + 2] << 16)) >> bitOffset;
-    return value/* & 0x3FF*/;
+    // 只读跨到该像素的字节，避免最后一个像素越界读；并掩掉后续像素的高位。
+    const int bytes = int((bitOffset + 10 + 7) / 8);
+    uint32_t value = data[byteIdx];
+    if (bytes > 1) value |= uint32_t(data[byteIdx + 1]) << 8;
+    if (bytes > 2) value |= uint32_t(data[byteIdx + 2]) << 16;
+    return int32_t((value >> bitOffset) & 0x3FF);
 }
 
 int32_t calcCoordinateColor_Mono12P(const uint8_t* data, size_t idx) {
     size_t byteIdx = (idx * 12) / 8;
     size_t bitOffset = (idx * 12) % 8;
-    uint32_t value = (data[byteIdx] | (data[byteIdx + 1] << 8) | (data[byteIdx + 2] << 16)) >> bitOffset;
-    return value/* & 0xFFF*/;
+    // 同上：按实际跨度取字节并掩到 12 位。
+    const int bytes = int((bitOffset + 12 + 7) / 8);
+    uint32_t value = data[byteIdx];
+    if (bytes > 1) value |= uint32_t(data[byteIdx + 1]) << 8;
+    if (bytes > 2) value |= uint32_t(data[byteIdx + 2]) << 16;
+    return int32_t((value >> bitOffset) & 0xFFF);
 }
 
 int32_t calcCoordinateColor_Mono10P_GVSP(const uint8_t* data, size_t idx) {
