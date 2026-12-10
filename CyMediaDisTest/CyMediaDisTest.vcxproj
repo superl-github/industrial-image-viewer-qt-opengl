@@ -194,6 +194,9 @@ copy "$(ProjectDir)App_en_US.qm" "$(OutDir)"</Command>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
       <AdditionalIncludeDirectories>$(SolutionDir)CyMedia;$(SolutionDir)CyMedia\Calc;$(SolutionDir)CyMedia\Image;$(SolutionDir)CyMedia\Video;$(SolutionDir)CyMedia\View;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <BufferSecurityCheck>false</BufferSecurityCheck>
     </ClCompile>
     <Link>
       <AdditionalDependencies>$(SolutionDir)OutFile\$(Platform)\$(Configuration)\CyMediaView.lib;$(SolutionDir)OutFile\$(Platform)\$(Configuration)\CyMediaCalc.lib;$(SolutionDir)OutFile\$(Platform)\$(Configuration)\CyMediaImage.lib;$(SolutionDir)OutFile\$(Platform)\$(Configuration)\CyMediaVideo.lib;%(AdditionalDependencies)</AdditionalDependencies>
@@ -332,7 +335,8 @@ copy "$(ProjectDir)App_en_US.qm" "$(OutDir)"</Command>
       <PreprocessorDefinitions>CYMEDIA_STATIC;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SolutionDir)CyMedia;$(SolutionDir)CyMedia\Calc;$(SolutionDir)CyMedia\Image;$(SolutionDir)CyMedia\Video;$(SolutionDir)CyMedia\View;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
-  </ItemDefinitionGroup>  <ItemDefinitionGroup Condition="'$(Platform)'=='x64'">
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)'=='x64'">
     <Link>
       <AdditionalLibraryDirectories>$(SolutionDir)CyMedia\3rdparty\ffmpeg\Lib\$(Platform)\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>avcodec.lib;avdevice.lib;avfilter.lib;avformat.lib;avutil.lib;swresample.lib;swscale.lib;%(AdditionalDependencies)</AdditionalDependencies>
@@ -343,7 +347,8 @@ copy "$(ProjectDir)App_en_US.qm" "$(OutDir)"</Command>
       <AdditionalLibraryDirectories>$(SolutionDir)CyMedia\3rdparty\ffmpeg\Lib\$(Platform)\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>avcodec-63.lib;avdevice-63.lib;avfilter-12.lib;avformat-63.lib;avutil-61.lib;swresample-7.lib;swscale-10.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
-  </ItemDefinitionGroup>  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  </ItemDefinitionGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
     <Import Project="$(QtMsBuild)\qt.targets" />
   </ImportGroup>
