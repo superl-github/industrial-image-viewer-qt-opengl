@@ -30,6 +30,9 @@
  *    - 本控件不直接修改图像数据，仅输出拉伸参数（起始/结束值）和拉伸类型。
  *    - 外部模块需监听 stretchParaChange 信号，获取参数后执行实际的像素拉伸计算。
  *    - 控件内部通过 needImage 信号主动请求外部更新图像数据（当显示或自动拉伸状态变化时）。
+ *    - 拉伸区间/类型的权威状态由外部持有（`CyMediaDisSession::m_stretchRange`），
+ *      本控件只维护用于显示的镜像值，不自行决定位深变化等策略；外部通过
+ *      setStretchValue() 单向刷新面板。
  *
  * @note 外部依赖
  *    - 依赖自绘直方图控件 CyHistogramView。
@@ -122,6 +125,11 @@ private:
     void onUpStretchRange(int start, int end);
     void onUpHisRange(int minX, int maxX, int maxY);
     void onUpEditRange(bool bitChange = false);
+
+    /// 直方图选区拖动：UI 立即更新，stretchParaChange 按固定间隔合并发送。
+    void onSelectionChanged(double start, double end);
+    /// 拖动结束（鼠标松开）：补发一次最终值，保证最后一次一定准确。
+    void onSelectionEditFinished();
 
     /// 同步"每格"编辑框与控件状态（不触发信号）。
     void syncAxisControls();

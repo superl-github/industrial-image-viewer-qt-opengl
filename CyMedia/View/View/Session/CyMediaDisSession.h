@@ -273,6 +273,8 @@ namespace CyMedia {
         void onLanguageChanged();
 
         void onStretchPanelChanged();
+        /// 面板切换拉伸类型：回到 Session 重新计算量程/是否重置为全量程。
+        void onStretchTypeChangedFromPanel();
 
         void attachStretchPanel(CyMediaDisGrayStretch* panel, bool owned);
         void attachGrayTestPanel(CyMediaDisGrayTest* panel, bool owned);
@@ -284,6 +286,8 @@ namespace CyMedia {
         void syncStretchPanelFromState();
         void applyStretch(bool requestRepaint);
         bool setStretchState(CyMedia::StretchType type, int start, int end, int max, bool notify);
+        /// 指定拉伸类型对应的量程（Lab 固定 0~100；其余取当前图像位深）。
+        int stretchMaxForType(CyMedia::StretchType type) const;
         int stretchMaxForCurrentImage() const;
 
     private:

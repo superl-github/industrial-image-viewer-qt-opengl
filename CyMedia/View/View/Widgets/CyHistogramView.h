@@ -308,6 +308,8 @@ public:
 signals:
     /// 用户拖动/编辑选区后发出（程序调用 setSelection 不会触发）。
     void selectionChanged(double start, double end);
+    /// 用户结束一次选区拖动（鼠标松开）时发出，供上层补发最终值。
+    void selectionEditFinished();
     /// 自动模式被用户操作改变。
     void autoYChanged(bool on);
     void autoXChanged(bool on);

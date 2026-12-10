@@ -1006,11 +1006,16 @@ void CyHistogramView::mouseMoveEvent(QMouseEvent* event) {
 }
 
 void CyHistogramView::mouseReleaseEvent(QMouseEvent* event) {
+    const bool selectionDrag = d->dragMode == PrivateData::DragSelLeft
+        || d->dragMode == PrivateData::DragSelRight
+        || d->dragMode == PrivateData::DragSelBody;
     if (d->dragMode != PrivateData::DragNone) {
         d->dragMode = PrivateData::DragNone;
         setCursor(d->plot.contains(event->pos()) ? Qt::CrossCursor : Qt::ArrowCursor);
         update();
     }
+    // 拖动结束：上层可以在这里补发一次最终值（拖动过程中通常会被节流）。
+    if (selectionDrag) emit selectionEditFinished();
     event->accept();
 }
 

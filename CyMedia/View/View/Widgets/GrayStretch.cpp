@@ -9,6 +9,7 @@
 #include <QBoxLayout>
 #include <QLabel>
 #include <QSignalBlocker>
+#include <QTimer>
 
 #include <cmath>
 
@@ -22,6 +23,10 @@ enum grayHistogrameIndex {
 namespace {
     /// 直方图桶数上限：超过后 Calculate 会分配巨量内存，这里直接拒绝并提示。
     const int kMaxHistogramBits = 20;
+
+    /// 拖动选区时 stretchParaChange 的最小发送间隔（毫秒）。
+    /// 大图重处理耗时高，拖动过程中合并请求；松开鼠标时再补发最终值。
+    const int kStretchDragThrottleMs = 50;
 }
 
 struct CyMediaDisGrayStretch::PrivateData {
@@ -57,11 +62,16 @@ public:
 
     // stretch
     StretchValue mStretchValue{ 0, 255, 255 };
-    CyMedia::StretchType mStretchType = CyMedia::stretch_HSV;
+    CyMedia::StretchType mStretchType = CyMedia::stretch_None;
     bool mAutostretch = false;
     bool mRawBayer = false;
     double mSelect_max = 255;
     double mSelect_min_width = 10.0;
+
+    // 拖动选区时的 stretchParaChange 节流
+    QTimer* mStretchEmitTimer = nullptr;
+    bool mStretchEmitPending = false;
+    bool mSelectionDragging = false;
 };
 
 CyMediaDisGrayStretch::CyMediaDisGrayStretch(QWidget* parent /*= nullptr*/)
@@ -80,6 +90,7 @@ void CyMediaDisGrayStretch::flushTrans() {
 
     d->mRGBStretchTypeLab->setText(tr("Stretching methods"));
     int32_t idx = 0;
+    d->mRGBStretchTypeBox->setItemText(idx++, tr("None"));
     d->mRGBStretchTypeBox->setItemText(idx++, tr("Gray"));
     d->mRGBStretchTypeBox->setItemText(idx++, tr("HSV"));
     d->mRGBStretchTypeBox->setItemText(idx++, tr("Lab"));
@@ -154,7 +165,10 @@ bool CyMediaDisGrayStretch::upImageData(CyMedia::ImageShowInfo& info, uint8_t* d
         emit upEditRange(true);
     }
 
-    //更新直方图
+    //更新直方图（None 只是“不拉伸”，直方图仍按灰度统计）
+    const CyMedia::StretchType histogramType =
+        (d->mStretchType == CyMedia::stretch_None)
+        ? CyMedia::stretch_Gray : d->mStretchType;
     if (info.isMono()) {
         double maxV, minV, aveV;
         CyMediaCalc::computeGrayHistogram(data, info,
@@ -166,7 +180,7 @@ bool CyMediaDisGrayStretch::upImageData(CyMedia::ImageShowInfo& info, uint8_t* d
         const CyMedia::DemosaicingMethod func = d->mRawBayer
             ? CyMedia::DEMOSAIC_NONE : colorOpe.bayerFunc;
         const CyMedia::StretchType type = d->mRawBayer
-            ? CyMedia::stretch_Gray : d->mStretchType;
+            ? CyMedia::stretch_Gray : histogramType;
         CyMediaCalc::computeBayerHistogram(data, info,
             d->mHisData,
             type,
@@ -175,13 +189,13 @@ bool CyMediaDisGrayStretch::upImageData(CyMedia::ImageShowInfo& info, uint8_t* d
     else if (info.isYUV()) {
         CyMediaCalc::computerYUVHistogram(data, info,
             d->mHisData,
-            colorOpe.stretchType,
+            histogramType,
             colorOpe.YUVFunc);
     }
     else {
         CyMediaCalc::computeRGBHistogram(data, info,
             d->mHisData,
-            d->mStretchType);
+            histogramType);
     }
 
     if (d->mHisData.empty()) {
@@ -227,7 +241,6 @@ bool CyMediaDisGrayStretch::isAutoStretch() {
 
 void CyMediaDisGrayStretch::setStretchValue(CyMedia::StretchType type, int32_t start, int32_t end, int32_t max) {
     if (max <= 0) return;
-    if (type == CyMedia::stretch_None) type = CyMedia::stretch_Gray;
 
     const int32_t minW = int32_t(d->mSelect_min_width);
     max = qMax(max, minW + 1);
@@ -241,7 +254,7 @@ void CyMediaDisGrayStretch::setStretchValue(CyMedia::StretchType type, int32_t s
 
     {
         QSignalBlocker b(d->mRGBStretchTypeBox);
-        d->mRGBStretchTypeBox->setCurrentIndex(int(type) - 1);
+        d->mRGBStretchTypeBox->setCurrentIndex(int(type));
     }
     updateAxisTitle();
 
@@ -321,11 +334,11 @@ void CyMediaDisGrayStretch::onAutoStretchChange(bool enable) {
 }
 
 void CyMediaDisGrayStretch::onStretchTypeChange(int idx) {
-    d->mStretchType = CyMedia::StretchType(idx + 1);
+    d->mStretchType = CyMedia::StretchType(idx);
     updateAxisTitle();
     if (d->mStretchType == CyMedia::stretch_Lab && d->mSelect_max != 100) {
         d->mSelect_max = 100;
-        onUpEditRange();
+        onUpEditRange(true);
     }
     emit stretchTypeChanged();
     emit needImage();
@@ -351,6 +364,16 @@ void CyMediaDisGrayStretch::upSelectRectChange(int32_t start, int32_t end, bool 
 
     d->mStretchValue.start = start;
     d->mStretchValue.end = end;
+
+    // None 状态下用户拖动/编辑选区，视为开始拉伸：单色默认 Gray，彩色默认 HSV。
+    if (d->mStretchType == CyMedia::stretch_None) {
+        d->mStretchType = d->mMonoTab ? CyMedia::stretch_Gray : CyMedia::stretch_HSV;
+        {
+            QSignalBlocker b(d->mRGBStretchTypeBox);
+            d->mRGBStretchTypeBox->setCurrentIndex(int(d->mStretchType));
+        }
+        updateAxisTitle();
+    }
 
     d->mHisView->setSelection(start, end);
     onUpEditorNumber(start, end);
@@ -430,7 +453,8 @@ void CyMediaDisGrayStretch::initGUI() {
     d->mRGBStretchTypeBox->addItem("");
     d->mRGBStretchTypeBox->addItem("");
     d->mRGBStretchTypeBox->addItem("");
-    d->mRGBStretchTypeBox->setCurrentIndex(1);
+    d->mRGBStretchTypeBox->addItem("");
+    d->mRGBStretchTypeBox->setCurrentIndex(int(CyMedia::stretch_None));
 
     //layout
     QWidget* grayCtrW = new QWidget(this);
@@ -514,10 +538,22 @@ void CyMediaDisGrayStretch::initGUI() {
         [this](bool) {
             syncAxisControls();
         });
-    connect(d->mHisView, &CyHistogramView::selectionChanged, this,
-        [this](double start, double end) {
-            upSelectRectChange(int32_t(std::lround(start)), int32_t(std::lround(end)));
+    d->mStretchEmitTimer = new QTimer(this);
+    d->mStretchEmitTimer->setSingleShot(true);
+    d->mStretchEmitTimer->setInterval(kStretchDragThrottleMs);
+    connect(d->mStretchEmitTimer, &QTimer::timeout, this, [this]() {
+        if (!d->mStretchEmitPending) return;
+        d->mStretchEmitPending = false;
+        emit stretchParaChange();
+        if (d->mSelectionDragging) {
+            d->mStretchEmitTimer->start();
+        }
         });
+
+    connect(d->mHisView, &CyHistogramView::selectionChanged,
+        this, &CyMediaDisGrayStretch::onSelectionChanged);
+    connect(d->mHisView, &CyHistogramView::selectionEditFinished,
+        this, &CyMediaDisGrayStretch::onSelectionEditFinished);
 
     connect(this, &CyMediaDisGrayStretch::transImageType, this, &CyMediaDisGrayStretch::onTransImageType);
     connect(this, &CyMediaDisGrayStretch::upStretchRange, this, &CyMediaDisGrayStretch::onUpStretchRange);
@@ -530,9 +566,35 @@ void CyMediaDisGrayStretch::onTransImageType(int index) {
     d->mMonoTab = (index == 0);
 }
 
+void CyMediaDisGrayStretch::onSelectionChanged(double start, double end) {
+    d->mSelectionDragging = true;
+    // UI 选区/数值框立即跟手；只对 stretchParaChange 做节流。
+    upSelectRectChange(int32_t(std::lround(start)), int32_t(std::lround(end)), false);
+
+    if (d->mStretchEmitTimer->isActive()) {
+        // 本窗口内已有一次发送：只记下“还有更新”，等定时器到点合并发送。
+        d->mStretchEmitPending = true;
+        return;
+    }
+
+    // 拖动起点立即发一次，保证按下后马上有反馈。
+    emit stretchParaChange();
+    d->mStretchEmitTimer->start();
+}
+
+void CyMediaDisGrayStretch::onSelectionEditFinished() {
+    d->mSelectionDragging = false;
+    d->mStretchEmitTimer->stop();
+    d->mStretchEmitPending = false;
+    // 鼠标松开：无条件补发一次最终值，避免最后一次拖动被节流掉。
+    emit stretchParaChange();
+}
+
 void CyMediaDisGrayStretch::onUpStretchRange(int start, int end) {
     if (start == d->mStretchValue.start && end == d->mStretchValue.end) return;
-    upSelectRectChange(start, end, false);
+    // 自动拉伸算出的区间同样要通知外部：由 Session 统一校验/应用后再推回面板，
+    // 不能只在面板内部改选区，否则渲染端拿不到新参数。
+    upSelectRectChange(start, end, true);
 }
 
 void CyMediaDisGrayStretch::onUpHisRange(int minX, int maxX, int maxY) {
@@ -558,7 +620,9 @@ void CyMediaDisGrayStretch::onUpEditRange(bool bitChange /* = false*/) {
     int end = d->mStretchValue.end;
 
     if (bitChange) {
-        // 位深变化只 clamp；统一由 Display::updateStretchForImageInfo 决定策略
+        // 面板只做边界收敛，不决定“位深变化后区间怎么变”。
+        // 权威策略在 CyMediaDisSession::m_stretchRange，随后会通过
+        // setStretchValue() 把正确区间推回来。
         start = qBound(0, start, int(d->mSelect_max - d->mSelect_min_width));
         end = qBound(int(d->mSelect_min_width), end, int(d->mSelect_max));
     }

@@ -247,6 +247,10 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>None</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Gray</source>
         <translation type="unfinished"></translation>
     </message>

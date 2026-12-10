@@ -287,6 +287,10 @@ Qt 相关库遵循 GNU 宽通用公共许可证 2.1 版 (LGPLv2.1)。</translati
         <translation>拉伸模式</translation>
     </message>
     <message>
+        <source>None</source>
+        <translation>无</translation>
+    </message>
+    <message>
         <source>Gray</source>
         <translation>Gray</translation>
     </message>

@@ -465,15 +465,20 @@ void CyMediaDisSession::setStretchType(CyMedia::StretchType type) {
             d->m_stretchRange.start, d->m_stretchRange.end, d->m_stretchRange.max, true);
         return;
     }
-    const int max = stretchMaxForCurrentImage();
+
+    const int max = stretchMaxForType(type);
     if (max <= 0) {
         setStretchState(type, 0, 0, 0, true);   // 记下类型，首帧后补量程
         return;
     }
 
-    // 类型改变导致量程变化（例如 Lab=100）时，重置到全量程
-    if (d->m_stretchRange.max != max
+    const bool typeChanged = (d->m_stretchType != type);
+
+    if (typeChanged
+        || d->m_stretchRange.max != max
         || d->m_stretchRange.end <= d->m_stretchRange.start) {
+        // 任何类型切换都默认回到全量程，即“不拉伸”；
+        // 首帧/位深变化导致量程变化时同样回到全量程。
         setStretchState(type, 0, max, max, true);
         return;
     }
@@ -788,7 +793,7 @@ void CyMediaDisSession::attachStretchPanel(CyMediaDisGrayStretch* panel, bool ow
     connect(panel, &CyMediaDisGrayStretch::stretchParaChange,
         this, &CyMediaDisSession::onStretchPanelChanged);
     connect(panel, &CyMediaDisGrayStretch::stretchTypeChanged,
-        this, &CyMediaDisSession::onStretchPanelChanged);
+        this, &CyMediaDisSession::onStretchTypeChangedFromPanel);
     connect(panel, &CyMediaDisGrayStretch::needImage,
         this, &CyMediaDisSession::onGrayToolNeedImage);
 
@@ -1171,6 +1176,13 @@ void CyMediaDisSession::imageDataDoneReceiver(CyMedia::ImageShowInfo info) {
 // 面板驱动的重处理
 //========================================================================================
 
+void CyMediaDisSession::onStretchTypeChangedFromPanel() {
+    if (!d->m_StretchWidget) return;
+    // 类型切换同样交给权威状态处理：Lab 与 Gray/HSV 量程不同，必须重算 max。
+    setStretchType(d->m_StretchWidget->stretchtype());
+    syncOptions();
+}
+
 void CyMediaDisSession::onGrayToolNeedImage() {
     if (d->externalSource.load(std::memory_order_acquire)) {
         // 外部模式没有原始帧缓存：请求 App 重推最近一帧。
@@ -1221,7 +1233,8 @@ void CyMediaDisSession::updateStretchForImageInfo(const ImageShowInfo& info) {
     int newMax = bitMaxFor(info.bit);
     if (d->m_stretchType == CyMedia::stretch_Lab) newMax = 100;
     if (newMax <= 0) return;
-    if (d->m_stretchRange.max == newMax && !d->m_pendingStretch) return;
+    const int oldMax = d->m_stretchRange.max;
+    if (oldMax == newMax && !d->m_pendingStretch) return;
 
     int start = d->m_stretchRange.start;
     int end = d->m_stretchRange.end;
@@ -1231,9 +1244,21 @@ void CyMediaDisSession::updateStretchForImageInfo(const ImageShowInfo& info) {
         end = d->m_pendingEnd;
         d->m_pendingStretch = false;
     }
-    else if (d->m_stretchRange.max <= 0) {
+    else if (oldMax <= 0 || (start == 0 && end == oldMax)) {
+        // 首帧或之前就是全量程：跟着位深扩展到新的全量程，
+        // 否则 8bit 的 0~255 会被当成"绝对窗口"原样 clamp 到 12bit。
         start = 0;
         end = newMax;
+    }
+
+    if (d->m_stretchType == CyMedia::stretch_None) {
+        // 拉伸未启用时不会走 setStretchState（None 分支直接返回），
+        // 但量程仍必须记录，否则之后再打开面板还是旧的 0~255。
+        start = qBound(0, start, newMax - 1);
+        end = qBound(start + 1, end, newMax);
+        d->m_stretchRange = { start, end, newMax };
+        syncStretchPanelFromState();
+        return;
     }
 
     // 策略：绝对窗口只做 clamp；越界部分收回新量程。
@@ -1242,18 +1267,24 @@ void CyMediaDisSession::updateStretchForImageInfo(const ImageShowInfo& info) {
 
 void CyMediaDisSession::syncStretchPanelFromState() {
     QMutexLocker lock(&d->m_stateMutex);
-    if (!d->m_StretchWidget || d->m_stretchRange.max <= 0) return;
+    if (!d->m_StretchWidget) return;
 
     CyMedia::StretchType type = d->m_stretchType;
     int start = d->m_stretchRange.start;
     int end = d->m_stretchRange.end;
-    const int max = d->m_stretchRange.max;
+    int max = d->m_stretchRange.max;
 
-    // 面板没有 None 选项：None 时显示 Gray + 全量程作为中性状态
     if (type == CyMedia::stretch_None) {
-        type = CyMedia::stretch_Gray;
+        // 未启用拉伸：面板显示 None + 当前位深满量程（中性状态）
+        int imageMax = stretchMaxForType(CyMedia::stretch_None);
+        if (imageMax <= 0) imageMax = d->m_stretchRange.max;
+        if (imageMax <= 0) return;
+        max = imageMax;
         start = 0;
         end = max;
+    }
+    else if (max <= 0) {
+        return;
     }
 
     const auto pv = d->m_StretchWidget->stretchValue();
@@ -1338,9 +1369,8 @@ bool CyMediaDisSession::setStretchState(CyMedia::StretchType type, int start, in
     return true;
 }
 
-int CyMediaDisSession::stretchMaxForCurrentImage() const {
-    QMutexLocker lock(&d->m_stateMutex);
-    if (d->m_stretchType == CyMedia::stretch_Lab) return 100;
+int CyMediaDisSession::stretchMaxForType(CyMedia::StretchType type) const {
+    if (type == CyMedia::stretch_Lab) return 100;
     // 还没有图像时不要用 ImageShowInfo 的默认位深（8）去算量程，
     // 否则会在首帧前就按 0~255 应用拉伸，并把“首帧后补量程”的暂存逻辑绕过去。
     if (!hasImage()) return 0;
@@ -1348,6 +1378,11 @@ int CyMediaDisSession::stretchMaxForCurrentImage() const {
         return bitMaxFor(d->m_lastInfo.bit);
     }
     return bitMaxFor(d->pipeline->imageInfo().bit);
+}
+
+int CyMediaDisSession::stretchMaxForCurrentImage() const {
+    QMutexLocker lock(&d->m_stateMutex);
+    return stretchMaxForType(d->m_stretchType);
 }
 
 }
