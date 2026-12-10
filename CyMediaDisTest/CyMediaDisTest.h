@@ -22,6 +22,7 @@
 #include <QTranslator>
 
 #include <atomic>
+#include <vector>
 
 class CySessionWindow;
 
@@ -62,6 +63,8 @@ private:
     void on_act_video_rec_stop();
 
     void on_act_acq_img_type(QAction* act);
+    void on_act_acq_color_type(QAction* act);
+    void on_act_acq_bit_type(QAction* act);
     void on_act_acq_analog();
     void on_act_acq_stop();
 
@@ -113,6 +116,21 @@ private:
     /// 采集线程的统一推帧入口：按 m_zeroCopyFrame 在 upImageData / upImageFrame 之间切换。
     void pushAcqFrame(const CyMedia::ImageShowInfo& info, const uint8_t* data, size_t len);
 
+    /**
+     * @brief 把 RGB888 测试图转换成菜单选择的像素格式/位深。
+     * @param img    genAnalogImage() 生成的 RGB888 测试图。
+     * @param format 目标像素格式（CyMedia::ePixType）。
+     * @param bit    目标位深；YUV / MJPG / 打包 MONO 会按格式取固定值。
+     * @param out    转换结果（复用调用方缓冲区）。
+     * @param info   成功时写入宽、高、格式、位深与长度。
+     * @return 支持并转换成功返回 true；未知格式返回 false。
+     */
+    bool convertTestImage(const QImage& img, CyMedia::ePixType format, uint8_t bit,
+        std::vector<uint8_t>& out, CyMedia::ImageShowInfo& info);
+
+    /// 同步“测试图像位深”菜单：固定位深格式自动选中实际值并禁用该菜单。
+    void syncAcqBitMenu();
+
 private:
     enum PlayingStatus { playing = 0, pause, finish, ending };
 
@@ -145,12 +163,19 @@ private:
     QAction* ui_act_video_rec_pause = nullptr;
     QAction* ui_act_video_rec_stot = nullptr;
     //Menu/capture
+    QAction* ui_act_acq_analog = nullptr;
+    QAction* ui_act_acq_stop = nullptr;
+    QMenu* ui_menu_acqSet = nullptr;
     QMenu* ui_menu_acq = nullptr;
     QMenu* ui_menu_acq_img_type = nullptr;
     QVector<QAction*> ui_act_acq_img_type_list;
     QActionGroup* ui_act_group_acq_img_type = nullptr;
-    QAction* ui_act_acq_analog = nullptr;
-    QAction* ui_act_acq_stop = nullptr;
+    QMenu* ui_menu_acq_color_type = nullptr;
+    QVector<QAction*> ui_act_acq_color_type_list;
+    QActionGroup* ui_act_group_acq_color_type = nullptr;
+    QMenu* ui_menu_acq_bit_type = nullptr;
+    QVector<QAction*> ui_act_acq_bit_type_list;
+    QActionGroup* ui_act_group_acq_bit_type = nullptr;
     QAction* ui_act_acq_zero_copy = nullptr;
     /// 采集线程会读，主线程会写，所以用 atomic（回归开关，见 Step 3）
     std::atomic<bool> m_zeroCopyFrame{ false };
@@ -170,6 +195,7 @@ private:
     //Menu/Tool
     QMenu* ui_menu_tool = nullptr;
     QAction* ui_grayscaleMeasurementAct = nullptr;
+    QMenu* ui_menu_Annotation = nullptr;
     QAction* ui_sigleTooItemAct = nullptr;
     QMenu* m_ToolDrawModeMenu = nullptr;
     QVector<QAction*> ui_act_tool_DrawMode_list;
@@ -200,7 +226,8 @@ private:
     QThread* m_AnalogAcquisitionThread = nullptr;
     double  m_CapFps = 0.0;
 
-    CyMedia::ePixType m_test_yuv_format = CyMedia::FOURCC_NV12;
+    CyMedia::ePixType m_test_format = CyMedia::FOURCC_NV12;
+    uint8_t m_test_bit = 8;
     QThread* mUpImageThread = nullptr;
     bool mUpImageThreadFlag = false;
 

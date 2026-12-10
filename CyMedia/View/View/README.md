@@ -240,7 +240,9 @@ session->upImageData(info, data);
 - 销毁前调用 `stop()`（`CyMediaDis` 的析构已经这么做），确保工作线程不再访问渲染目标。
 
 > 可运行的完整示例见 `CyMediaDisTest/CySessionWindow.cpp`（菜单
-> `Tool → 手工装配（Session）`），它把上面的步骤连同 ROI 联动一起做了一遍。
+> `Tool → 外部管线（Session）`）。它把上面的步骤连同 ROI 联动做了一遍，
+> 同时演示 5.1 的外部帧源模式：应用侧自建 20 帧环形缓冲和相机/显示/录制线程，
+> `CyMediaDisSession` 只做同步上传与面板喂养。
 
 ---
 

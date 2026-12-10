@@ -7,11 +7,143 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QTimer>
+#include <QBuffer>
+#include <QVariant>
 #include <QLayout>
 #include <qDebug>
 
+#include <cstring>
 #include <memory>
 #include <vector>
+
+namespace {
+    /// “测试图像格式”菜单的可选值（MONO_OVERSIZE 是内部显示标记，不作为输入）。
+    constexpr CyMedia::ePixType kTestFormatList[] = {
+        CyMedia::MONO,
+        CyMedia::MONO10P,
+        CyMedia::MONO10P_GVSP,
+        CyMedia::MONO12P,
+        CyMedia::MONO12P_GVSP,
+        CyMedia::RGB,
+        CyMedia::RGBA,
+        CyMedia::BGR,
+        CyMedia::BAYERRG,
+        CyMedia::BAYERGR,
+        CyMedia::BAYERBG,
+        CyMedia::BAYERGB,
+        CyMedia::FOURCC_YUY2,
+        CyMedia::FOURCC_YVYU,
+        CyMedia::FOURCC_I422,
+        CyMedia::FOURCC_YV16,
+        CyMedia::FOURCC_I420,
+        CyMedia::FOURCC_YV12,
+        CyMedia::FOURCC_NV12,
+        CyMedia::FOURCC_NV21,
+        CyMedia::MJPG,
+    };
+
+    /// “测试图像位深”菜单的可选值。
+    constexpr uint8_t kTestBitList[] = { 8, 10, 12, 14, 16, 18 };
+
+    bool isSupportedTestFormat(CyMedia::ePixType format) {
+        for (auto one : kTestFormatList) {
+            if (one == format) return true;
+        }
+        return false;
+    }
+
+    bool isSupportedTestBit(uint32_t bit) {
+        for (auto one : kTestBitList) {
+            if (one == bit) return true;
+        }
+        return false;
+    }
+
+    /**
+     * @brief 像素格式的位深是否固定。
+     * @details YUV / MJPG 只能按 8bit 解释；MONO10P/12P 这类打包格式的位深
+     *          由格式本身决定，菜单里的位深对它们没有意义。
+     */
+    bool isTestBitFixed(CyMedia::ePixType format) {
+        switch (format) {
+        case CyMedia::MONO10P:
+        case CyMedia::MONO10P_GVSP:
+        case CyMedia::MONO12P:
+        case CyMedia::MONO12P_GVSP:
+        case CyMedia::FOURCC_YUY2:
+        case CyMedia::FOURCC_YVYU:
+        case CyMedia::FOURCC_I422:
+        case CyMedia::FOURCC_YV16:
+        case CyMedia::FOURCC_I420:
+        case CyMedia::FOURCC_YV12:
+        case CyMedia::FOURCC_NV12:
+        case CyMedia::FOURCC_NV21:
+        case CyMedia::MJPG:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    /// 返回格式实际使用的位深（固定位深格式忽略菜单设置）。
+    uint8_t effectiveTestBit(CyMedia::ePixType format, uint8_t bit) {
+        switch (format) {
+        case CyMedia::MONO10P:
+        case CyMedia::MONO10P_GVSP:
+            return 10;
+        case CyMedia::MONO12P:
+        case CyMedia::MONO12P_GVSP:
+            return 12;
+        case CyMedia::FOURCC_YUY2:
+        case CyMedia::FOURCC_YVYU:
+        case CyMedia::FOURCC_I422:
+        case CyMedia::FOURCC_YV16:
+        case CyMedia::FOURCC_I420:
+        case CyMedia::FOURCC_YV12:
+        case CyMedia::FOURCC_NV12:
+        case CyMedia::FOURCC_NV21:
+        case CyMedia::MJPG:
+            return 8;
+        default:
+            return bit;
+        }
+    }
+
+    /// Bayer 排列：返回 (x, y) 处应保留的通道（0=R，1=G，2=B）。
+    int bayerChannel(CyMedia::ePixType format, int x, int y) {
+        const bool evenX = ((x & 1) == 0);
+        const bool evenY = ((y & 1) == 0);
+        switch (format) {
+        case CyMedia::BAYERRG: // RGGB
+            return evenY ? (evenX ? 0 : 1) : (evenX ? 1 : 2);
+        case CyMedia::BAYERGR: // GRBG
+            return evenY ? (evenX ? 1 : 0) : (evenX ? 2 : 1);
+        case CyMedia::BAYERBG: // BGGR
+            return evenY ? (evenX ? 2 : 1) : (evenX ? 1 : 0);
+        case CyMedia::BAYERGB: // GBRG
+            return evenY ? (evenX ? 1 : 2) : (evenX ? 0 : 1);
+        default:
+            return 1;
+        }
+    }
+
+    /// 程序语言在 CyMediaDisTest.ini 中的键。
+    constexpr const char* kSettingAppLanguage = "App/Language";
+
+    /// 打开图像设置在 CyMediaDisTest.ini 中的键。
+    constexpr const char* kSettingOpenWidth = "ImgageInfo/imageWidth";
+    constexpr const char* kSettingOpenHeight = "ImgageInfo/imageHeight";
+    constexpr const char* kSettingOpenBit = "ImgageInfo/imagenBit";
+    constexpr const char* kSettingOpenPVT = "ImgageInfo/imagePixelValueType";
+    constexpr const char* kSettingOpenPT = "ImgageInfo/imagePixelType";
+    constexpr const char* kSettingOpenOffset = "ImgageInfo/imageOffset";
+
+    /// 模拟图像类型/测试图像格式/位深在 CyMediaDisTest.ini 中的键。
+    constexpr const char* kSettingAnalogType = "Acq/imageType";
+    constexpr const char* kSettingTestImageFormat = "Acq/TestImageFormat";
+    constexpr const char* kSettingTestImageBit = "Acq/TestImageBit";
+    constexpr const char* kSettingZeroCopy = "Acq/ZeroCopy";
+}
 
 CyMediaDisTest::CyMediaDisTest(QWidget* parent)
     : QMainWindow(parent) {
@@ -159,7 +291,6 @@ void CyMediaDisTest::initGUI() {
     initStatus();
     initMenu();
     initContexMenu();
-    initMenu();
 
     m_AboutQtDialog = new CyMedia::AboutQTDialog(this);
 
@@ -191,203 +322,263 @@ void CyMediaDisTest::initStatus() {
 }
 
 void CyMediaDisTest::initMenu() {
+    //读取配置文件
+    auto readSet = m_Setting->value(kSettingAnalogType);
+    if (readSet.isValid()) m_analog_img_type = CyMediaTest::eAnalogImageType(readSet.toUInt());
+
+    readSet = m_Setting->value(kSettingTestImageFormat);
+    if (readSet.isValid()) m_test_format = CyMedia::ePixType(readSet.toUInt());
+
+    readSet = m_Setting->value(kSettingTestImageBit);
+    if (readSet.isValid()) m_test_bit = readSet.toUInt();
+    m_test_bit = effectiveTestBit(m_test_format, m_test_bit);
+
+    readSet = m_Setting->value(kSettingZeroCopy);
+    if (readSet.isValid()) m_zeroCopyFrame.store(readSet.toBool());
+
+
+    //判断 if (QMenu) 只是为了分块方便查看代码
     ui_menu_bar = this->menuBar();
     QAction* t_act = nullptr;
     //file
     ui_menu_file = new QMenu(this);
+    if (ui_menu_file) {
+        ui_act_file_open = new QAction(ui_menu_file);
+        ui_act_image_save = new QAction(ui_menu_file);
+        ui_act_video_rec_start = new QAction(ui_menu_file);
+        ui_act_video_rec_pause = new QAction(ui_menu_file);
+        ui_act_video_rec_stot = new QAction(ui_menu_file);
+        
+        ui_menu_file->addAction(ui_act_file_open);
+        ui_menu_file->addAction(ui_act_image_save);
+        ui_menu_file->addAction(ui_act_video_rec_start);
+        ui_menu_file->addAction(ui_act_video_rec_pause);
+        ui_menu_file->addAction(ui_act_video_rec_stot);
 
-    ui_act_file_open = new QAction(ui_menu_file);
-    ui_menu_file->addAction(ui_act_file_open);
-    connect(ui_act_file_open, &QAction::triggered, this, &CyMediaDisTest::on_act_file_open);
-
-    ui_act_image_save = new QAction(ui_menu_file);
-    ui_menu_file->addAction(ui_act_image_save);
-    connect(ui_act_image_save, &QAction::triggered, this, &CyMediaDisTest::on_act_image_save);
-
-    ui_act_video_rec_start = new QAction(ui_menu_file);
-    ui_menu_file->addAction(ui_act_video_rec_start);
-    connect(ui_act_video_rec_start, &QAction::triggered, this, &CyMediaDisTest::on_act_video_rec_start);
-
-    ui_act_video_rec_pause = new QAction(ui_menu_file);
-    ui_menu_file->addAction(ui_act_video_rec_pause);
-    connect(ui_act_video_rec_pause, &QAction::triggered, this, &CyMediaDisTest::on_act_video_rec_pause);
-
-    ui_act_video_rec_stot = new QAction(ui_menu_file);
-    ui_menu_file->addAction(ui_act_video_rec_stot);
-    connect(ui_act_video_rec_stot, &QAction::triggered, this, &CyMediaDisTest::on_act_video_rec_stop);
+        connect(ui_act_file_open, &QAction::triggered, this, &CyMediaDisTest::on_act_file_open);
+        connect(ui_act_image_save, &QAction::triggered, this, &CyMediaDisTest::on_act_image_save);
+        connect(ui_act_video_rec_start, &QAction::triggered, this, &CyMediaDisTest::on_act_video_rec_start);
+        connect(ui_act_video_rec_pause, &QAction::triggered, this, &CyMediaDisTest::on_act_video_rec_pause);
+        connect(ui_act_video_rec_stot, &QAction::triggered, this, &CyMediaDisTest::on_act_video_rec_stop);
+    }
 
     //capture
     ui_menu_acq = new QMenu(this);
-
-    ui_menu_acq_img_type = new QMenu(ui_menu_acq);
-    ui_act_group_acq_img_type = new QActionGroup(this);
-    for (int i = CyMediaTest::AnalogImage_Begin + 1; i < CyMediaTest::AnalogImage_End; i++) {
-        t_act = new QAction(ui_menu_acq_img_type);
-        t_act->setCheckable(true);
-        t_act->setData(i);
-        ui_menu_acq_img_type->addAction(t_act);
-        ui_act_group_acq_img_type->addAction(t_act);
-        ui_act_acq_img_type_list.append(t_act);
-        if (i == m_analog_img_type) {
-            t_act->setChecked(true);
+    if (ui_menu_acq) {
+        ui_menu_acqSet = new QMenu(ui_menu_acq);
+        //模拟图像类型
+        ui_menu_acq_img_type = new QMenu(ui_menu_acqSet);
+        ui_act_group_acq_img_type = new QActionGroup(this);
+        for (int i = CyMediaTest::AnalogImage_Begin + 1; i < CyMediaTest::AnalogImage_End; i++) {
+            t_act = new QAction(ui_menu_acq_img_type);
+            t_act->setCheckable(true);
+            t_act->setData(i);
+            ui_menu_acq_img_type->addAction(t_act);
+            ui_act_group_acq_img_type->addAction(t_act);
+            ui_act_acq_img_type_list.append(t_act);
+            if (i == m_analog_img_type) {
+                t_act->setChecked(true);
+            }
         }
+        // 测试图像格式：CyMedia 支持的所有可生成像素格式
+        ui_menu_acq_color_type = new QMenu(ui_menu_acqSet);
+        ui_act_group_acq_color_type = new QActionGroup(this);
+        for (auto format : kTestFormatList) {
+            t_act = new QAction(ui_menu_acq_color_type);
+            t_act->setCheckable(true);
+            t_act->setData(int(format));
+            t_act->setText(CyMedia::CyMediaDis::pixelFormatStr(format));
+            ui_menu_acq_color_type->addAction(t_act);
+            ui_act_group_acq_color_type->addAction(t_act);
+            ui_act_acq_color_type_list.append(t_act);
+            if (format == m_test_format) {
+                t_act->setChecked(true);
+            }
+        }
+        // 测试图像位深：固定位深格式会自动选中实际值并禁用本菜单
+        ui_menu_acq_bit_type = new QMenu(ui_menu_acqSet);
+        ui_act_group_acq_bit_type = new QActionGroup(this);
+        for (auto bit : kTestBitList) {
+            t_act = new QAction(ui_menu_acq_bit_type);
+            t_act->setCheckable(true);
+            t_act->setData(int(bit));
+            t_act->setText(QString::number(bit));
+            ui_menu_acq_bit_type->addAction(t_act);
+            ui_act_group_acq_bit_type->addAction(t_act);
+            ui_act_acq_bit_type_list.append(t_act);
+            if (bit == m_test_bit) {
+                t_act->setChecked(true);
+            }
+        }
+        ui_menu_acqSet->addMenu(ui_menu_acq_img_type);
+        ui_menu_acqSet->addMenu(ui_menu_acq_color_type);
+        ui_menu_acqSet->addMenu(ui_menu_acq_bit_type);
+        ui_act_acq_analog = new QAction(ui_menu_acq);
+        ui_act_acq_stop = new QAction(ui_menu_acq);
+        ui_act_acq_zero_copy = new QAction(ui_menu_acq);
+        
+        ui_menu_acq->addAction(ui_act_acq_analog);
+        ui_menu_acq->addAction(ui_act_acq_stop);
+        ui_menu_acq->addMenu(ui_menu_acqSet);
+        ui_menu_acq->addAction(ui_act_acq_zero_copy);
+        
+        ui_act_acq_zero_copy->setCheckable(true);
+        ui_act_acq_zero_copy->setChecked(m_zeroCopyFrame.load());
+        syncAcqBitMenu();
+
+        connect(ui_act_group_acq_img_type, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_acq_img_type);
+        connect(ui_act_group_acq_color_type, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_acq_color_type);
+        connect(ui_act_group_acq_bit_type, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_acq_bit_type);
+        connect(ui_act_acq_analog, &QAction::triggered, this, &CyMediaDisTest::on_act_acq_analog);
+        connect(ui_act_acq_stop, &QAction::triggered, this, &CyMediaDisTest::on_act_acq_stop);
+        connect(ui_act_acq_zero_copy, &QAction::toggled, this, [this](bool on) {
+            m_zeroCopyFrame.store(on, std::memory_order_relaxed);
+            m_Setting->setValue(kSettingZeroCopy, on);
+            });
     }
-    ui_menu_acq->addMenu(ui_menu_acq_img_type);
-    connect(ui_act_group_acq_img_type, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_acq_img_type);
-
-    ui_act_acq_analog = new QAction(ui_menu_acq);
-    ui_menu_acq->addAction(ui_act_acq_analog);
-    connect(ui_act_acq_analog, &QAction::triggered, this, &CyMediaDisTest::on_act_acq_analog);
-
-    ui_act_acq_stop = new QAction(ui_menu_acq);
-    ui_menu_acq->addAction(ui_act_acq_stop);
-    connect(ui_act_acq_stop, &QAction::triggered, this, &CyMediaDisTest::on_act_acq_stop);
-
-    // 回归开关（Step 3）：采集线程走 upImageFrame 而不是 upImageData
-    ui_act_acq_zero_copy = new QAction(ui_menu_acq);
-    ui_act_acq_zero_copy->setCheckable(true);
-    ui_menu_acq->addAction(ui_act_acq_zero_copy);
-    connect(ui_act_acq_zero_copy, &QAction::toggled, this, [this](bool on) {
-        m_zeroCopyFrame.store(on, std::memory_order_relaxed);
-        });
 
     //image
     ui_menu_image = new QMenu(this);
+    if (ui_menu_image) {
+        ui_act_clear_image = new QAction(this);
+        ui_menu_colormaping = new QMenu(ui_menu_image);
+        ui_act_group_view_colomap = new QActionGroup(this);
+        auto colormaplist = m_view->ColorMapList();
+        QString iConPath;
+        for (int i = 0; i < colormaplist.size(); i++) {
+            t_act = new QAction(ui_menu_colormaping);
+            t_act->setCheckable(true);
+            t_act->setData(i);
+            t_act->setText(colormaplist[i]);
+            t_act->setIcon(QIcon(m_view->colorMapIconPath(i)));
+            ui_act_view_colomap_list.append(t_act);
+            ui_act_group_view_colomap->addAction(t_act);
+            ui_menu_colormaping->addAction(t_act);
+            if (i == m_view->colorMapIndex()) {
+                t_act->setChecked(true);
+            }
+        }
+        ui_menu_bayer_rebuild = new QMenu(ui_menu_image);
+        ui_act_group_view_bayer_rebuild = new QActionGroup(this);
+        for (int i = CyMedia::DEMOSAIC_NONE; i <= CyMedia::DEMOSAIC_AHD; i++) {
+            t_act = new QAction(ui_menu_bayer_rebuild);
+            t_act->setCheckable(true);
+            t_act->setData(i);
+            ui_act_view_bayer_rebuild_list.append(t_act);
+            ui_act_group_view_bayer_rebuild->addAction(t_act);
+            ui_menu_bayer_rebuild->addAction(t_act);
+            if (i == m_view->Demosaic()) {
+                t_act->setChecked(true);
+            }
+        }
+        ui_menu_yuv_rebuild = new QMenu(ui_menu_image);
+        ui_act_group_view_yuv_rebuild = new QActionGroup(this);
+        for (int i = CyMedia::YUVTRANS_Y; i <= CyMedia::BT601; i++) {
+            t_act = new QAction(ui_menu_yuv_rebuild);
+            t_act->setCheckable(true);
+            t_act->setData(i);
+            ui_act_view_yuv_rebuild_list.append(t_act);
+            ui_act_group_view_yuv_rebuild->addAction(t_act);
+            ui_menu_yuv_rebuild->addAction(t_act);
+            if (i == m_view->YUVMethod()) {
+                t_act->setChecked(true);
+            }
+        }
+        ui_grayscaleStretchAct = new QAction(ui_menu_image);
+        
 
-    ui_act_clear_image = new QAction(this);
-    ui_act_clear_image->setCheckable(false);
-    connect(ui_act_clear_image, &QAction::triggered, this, &CyMediaDisTest::on_act_clear_image);
-    ui_menu_image->addAction(ui_act_clear_image);
+        ui_menu_image->addAction(ui_grayscaleStretchAct);
+        ui_menu_image->addMenu(ui_menu_colormaping);
+        ui_menu_image->addMenu(ui_menu_bayer_rebuild);
+        ui_menu_image->addMenu(ui_menu_yuv_rebuild);
+        ui_menu_image->addAction(ui_act_clear_image);
+
+        ui_act_clear_image->setCheckable(false);
+
+        connect(ui_act_clear_image, &QAction::triggered, this, &CyMediaDisTest::on_act_clear_image);
+        connect(ui_act_group_view_colomap, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_view_colormap_type);
+        connect(ui_act_group_view_bayer_rebuild, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_view_bayer_rebuild_type);
+        connect(ui_act_group_view_yuv_rebuild, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_view_yuv_rebuild_type);
+        connect(ui_grayscaleStretchAct, &QAction::triggered, this, &CyMediaDisTest::on_act_gray_stretch);
+    }
     
-    ui_menu_colormaping = new QMenu(ui_menu_image);
-    ui_act_group_view_colomap = new QActionGroup(this);
-    auto colormaplist = m_view->ColorMapList();
-    QString iConPath;
-    for (int i = 0; i < colormaplist.size(); i++) {
-        t_act = new QAction(ui_menu_colormaping);
-        t_act->setCheckable(true);
-        t_act->setData(i);
-        t_act->setText(colormaplist[i]);
-        t_act->setIcon(QIcon(m_view->colorMapIconPath(i)));
-        ui_act_view_colomap_list.append(t_act);
-        ui_act_group_view_colomap->addAction(t_act);
-        ui_menu_colormaping->addAction(t_act);
-        if (i == m_view->colorMapIndex()) {
-            t_act->setChecked(true);
-        }
-    }
-    ui_menu_image->addMenu(ui_menu_colormaping);
-    connect(ui_act_group_view_colomap, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_view_colormap_type);
-
-    ui_menu_bayer_rebuild = new QMenu(ui_menu_image);
-    ui_act_group_view_bayer_rebuild = new QActionGroup(this);
-    for (int i = CyMedia::DEMOSAIC_NONE; i <= CyMedia::DEMOSAIC_AHD; i++) {
-        t_act = new QAction(ui_menu_bayer_rebuild);
-        t_act->setCheckable(true);
-        t_act->setData(i);
-        ui_act_view_bayer_rebuild_list.append(t_act);
-        ui_act_group_view_bayer_rebuild->addAction(t_act);
-        ui_menu_bayer_rebuild->addAction(t_act);
-        if (i == m_view->Demosaic()) {
-            t_act->setChecked(true);
-        }
-    }
-    ui_menu_image->addMenu(ui_menu_bayer_rebuild);
-    connect(ui_act_group_view_bayer_rebuild, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_view_bayer_rebuild_type);
-
-    ui_menu_yuv_rebuild = new QMenu(ui_menu_image);
-    ui_act_group_view_yuv_rebuild = new QActionGroup(this);
-    for (int i = CyMedia::YUVTRANS_Y; i <= CyMedia::BT601; i++) {
-        t_act = new QAction(ui_menu_yuv_rebuild);
-        t_act->setCheckable(true);
-        t_act->setData(i);
-        ui_act_view_yuv_rebuild_list.append(t_act);
-        ui_act_group_view_yuv_rebuild->addAction(t_act);
-        ui_menu_yuv_rebuild->addAction(t_act);
-        if (i == m_view->YUVMethod()) {
-            t_act->setChecked(true);
-        }
-    }
-    ui_menu_image->addMenu(ui_menu_yuv_rebuild);
-    connect(ui_act_group_view_yuv_rebuild, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_view_yuv_rebuild_type);
-
-    ui_grayscaleStretchAct = new QAction(ui_menu_image);
-    ui_menu_image->addAction(ui_grayscaleStretchAct);
-    connect(ui_grayscaleStretchAct, &QAction::triggered, this, &CyMediaDisTest::on_act_gray_stretch);
-
     //Tool
     ui_menu_tool = new QMenu(this);
+    if (ui_menu_tool) {
+        ui_grayscaleMeasurementAct = new QAction(ui_menu_tool);
 
-    ui_grayscaleMeasurementAct = new QAction(ui_menu_tool);
-    ui_menu_tool->addAction(ui_grayscaleMeasurementAct);
-    connect(ui_grayscaleMeasurementAct, &QAction::triggered, this, &CyMediaDisTest::on_act_grayscale_measure);
-
-    ui_sigleTooItemAct = new QAction(this);
-    ui_sigleTooItemAct->setCheckable(true);
-    ui_sigleTooItemAct->setChecked(m_view->isSingleItemMode());
-    ui_menu_tool->addAction(ui_sigleTooItemAct);
-    connect(ui_sigleTooItemAct, &QAction::triggered, this, [this](bool checked) {
-        m_view->setSingleItemMode(checked);
-        });
-
-    m_ToolDrawModeMenu = new QMenu(this);
-    ui_act_group_tool_DrawMode = new QActionGroup(this);
-    for (int i = CyDisDrawItem::Invalid; i <= CyDisDrawItem::Polygon; i++) {
-        t_act = new QAction(m_ToolDrawModeMenu);
-        t_act->setCheckable(true);
-        t_act->setData(i);
-        ui_act_tool_DrawMode_list.append(t_act);
-        ui_act_group_tool_DrawMode->addAction(t_act);
-        m_ToolDrawModeMenu->addAction(t_act);
-        if (i == m_view->drawMode()) {
-            t_act->setChecked(true);
+        ui_menu_Annotation = new QMenu(ui_menu_tool);
+        ui_sigleTooItemAct = new QAction(this);
+        m_ToolDrawModeMenu = new QMenu(this);
+        ui_act_group_tool_DrawMode = new QActionGroup(this);
+        for (int i = CyDisDrawItem::Invalid; i <= CyDisDrawItem::Polygon; i++) {
+            t_act = new QAction(m_ToolDrawModeMenu);
+            t_act->setCheckable(true);
+            t_act->setData(i);
+            ui_act_tool_DrawMode_list.append(t_act);
+            ui_act_group_tool_DrawMode->addAction(t_act);
+            m_ToolDrawModeMenu->addAction(t_act);
+            if (i == m_view->drawMode()) {
+                t_act->setChecked(true);
+            }
         }
+        ui_clearDrawItemAct = new QAction(this);
+        ui_menu_Annotation->addAction(ui_sigleTooItemAct);
+        ui_menu_Annotation->addMenu(m_ToolDrawModeMenu);
+        ui_menu_Annotation->addAction(ui_clearDrawItemAct);
+
+        ui_sessionDemoAct = new QAction(ui_menu_tool);
+        
+        ui_menu_tool->addAction(ui_grayscaleMeasurementAct);
+        ui_menu_tool->addMenu(ui_menu_Annotation);
+        ui_menu_tool->addAction(ui_sessionDemoAct);
+
+        ui_sigleTooItemAct->setCheckable(true);
+        ui_sigleTooItemAct->setChecked(m_view->isSingleItemMode());
+        ui_clearDrawItemAct->setCheckable(false);
+
+        connect(ui_grayscaleMeasurementAct, &QAction::triggered, this, &CyMediaDisTest::on_act_grayscale_measure);
+        connect(ui_sigleTooItemAct, &QAction::triggered, this, [this](bool checked) {
+            m_view->setSingleItemMode(checked);
+            });
+        connect(ui_act_group_tool_DrawMode, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_tool_item_drawMode);
+        connect(ui_clearDrawItemAct, &QAction::triggered, this, [this]() {
+            m_view->clearItem();
+            });
+        connect(ui_sessionDemoAct, &QAction::triggered, this, &CyMediaDisTest::on_act_session_demo);
     }
-    ui_menu_tool->addMenu(m_ToolDrawModeMenu);
-    connect(ui_act_group_tool_DrawMode, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_tool_item_drawMode);
-
-    ui_clearDrawItemAct = new QAction(this);
-    ui_clearDrawItemAct->setCheckable(false);
-    ui_menu_tool->addAction(ui_clearDrawItemAct);
-    connect(ui_clearDrawItemAct, &QAction::triggered, this, [this]() {
-        m_view->clearItem();
-        });
-
-    ui_sessionDemoAct = new QAction(ui_menu_tool);
-    ui_menu_tool->addAction(ui_sessionDemoAct);
-    connect(ui_sessionDemoAct, &QAction::triggered, this, &CyMediaDisTest::on_act_session_demo);
 
     //About
     ui_menu_help = new QMenu(this);
+    if (ui_menu_help) {
+        ui_menu_language = new QMenu(this);
+        ChineseAct = new QAction(this);
+        ChineseAct->setData(CyMedia::CHINESE);
+        ChineseAct->setCheckable(true);
+        ui_menu_language->addAction(ChineseAct);
+        EnglishAct = new QAction(this);
+        EnglishAct->setData(CyMedia::ENGLISH);
+        EnglishAct->setCheckable(true);
+        ui_menu_language->addAction(EnglishAct);
+        ui_actGroup_language = new QActionGroup(this);
+        ui_actGroup_language->addAction(ChineseAct);
+        ui_actGroup_language->addAction(EnglishAct);
+        ui_menu_help->addMenu(ui_menu_language);
+        ui_act_about = new QAction(this);
+        ui_menu_help->addAction(ui_act_about);
+        ui_act_qt = new QAction("Qt", this);
+        ui_menu_help->addAction(ui_act_qt);
+        
+        ui_menu_bar->addMenu(ui_menu_file);
+        ui_menu_bar->addMenu(ui_menu_acq);
+        ui_menu_bar->addMenu(ui_menu_image);
+        ui_menu_bar->addMenu(ui_menu_tool);
+        ui_menu_bar->addMenu(ui_menu_help);
 
-    ui_menu_language = new QMenu(this);
-    ChineseAct = new QAction(this);
-    ChineseAct->setData(CyMedia::CHINESE);
-    ChineseAct->setCheckable(true);
-    ui_menu_language->addAction(ChineseAct);
-    EnglishAct = new QAction(this);
-    EnglishAct->setData(CyMedia::ENGLISH);
-    EnglishAct->setCheckable(true);
-    ui_menu_language->addAction(EnglishAct);
-    ui_actGroup_language = new QActionGroup(this);
-    ui_actGroup_language->addAction(ChineseAct);
-    ui_actGroup_language->addAction(EnglishAct);
-    connect(ui_actGroup_language, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_language);
-    ui_menu_help->addMenu(ui_menu_language);
-
-    ui_act_about = new QAction(this);
-    ui_menu_help->addAction(ui_act_about);
-    connect(ui_act_about, &QAction::triggered, this, &CyMediaDisTest::on_act_about);
-
-    ui_act_qt = new QAction("Qt", this);
-    ui_menu_help->addAction(ui_act_qt);
-    connect(ui_act_qt, &QAction::triggered, this, &CyMediaDisTest::on_act_qt);
-
-    ui_menu_bar->addMenu(ui_menu_file);
-    ui_menu_bar->addMenu(ui_menu_acq);
-    ui_menu_bar->addMenu(ui_menu_image);
-    ui_menu_bar->addMenu(ui_menu_tool);
-    ui_menu_bar->addMenu(ui_menu_help);
+        connect(ui_actGroup_language, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_language);
+        connect(ui_act_about, &QAction::triggered, this, &CyMediaDisTest::on_act_about);
+        connect(ui_act_qt, &QAction::triggered, this, &CyMediaDisTest::on_act_qt);
+    }
 }
 
 void CyMediaDisTest::initContexMenu() {
@@ -414,6 +605,15 @@ void CyMediaDisTest::flushTranslate() {
     for (auto oneact : ui_act_acq_img_type_list) {
         oneact->setText(getAnalogImageTypeName(CyMediaTest::eAnalogImageType(oneact->data().toUInt())));
     }
+    ui_menu_acq_color_type->setTitle(tr("Test image format"));
+    for (auto oneact : ui_act_acq_color_type_list) {
+        oneact->setText(CyMedia::CyMediaDis::pixelFormatStr(CyMedia::ePixType(oneact->data().toInt())));
+    }
+    ui_menu_acq_bit_type->setTitle(tr("Test image bit depth"));
+    ui_menu_acq_bit_type->setToolTip(isTestBitFixed(m_test_format)
+        ? tr("The selected format has a fixed bit depth")
+        : QString());
+    ui_menu_acqSet->setTitle(tr("acq set"));
     ui_act_acq_analog->setText(tr("Analog capture"));
     ui_act_acq_stop->setText(tr("Stop analog capture"));
     ui_act_acq_zero_copy->setText(tr("Zero-copy frame"));
@@ -442,13 +642,14 @@ void CyMediaDisTest::flushTranslate() {
     EnglishAct->setText("English");
     ui_act_about->setText(tr("about ") + m_app_name);
 
+    ui_menu_Annotation->setTitle(tr("Annotation"));
     ui_sigleTooItemAct->setText(tr("Sigle Draw"));
     m_ToolDrawModeMenu->setTitle(tr("Draw Tool Type"));
     for (auto oneact : ui_act_tool_DrawMode_list) {
         oneact->setText(genDrawItemTypeStr(CyDisDrawItem::ItemType(oneact->data().toUInt())));
     }
     ui_clearDrawItemAct->setText(tr("Clear Too Item"));
-    ui_sessionDemoAct->setText(tr("Manual assembly (Session)"));
+    ui_sessionDemoAct->setText(tr("External pipeline (Session)"));
 
     //replay
     m_playFPSLabel->setText("Fps");
@@ -502,6 +703,36 @@ void CyMediaDisTest::on_act_video_rec_stop() {
 
 void CyMediaDisTest::on_act_acq_img_type(QAction* act) {
     m_analog_img_type = CyMediaTest::eAnalogImageType(act->data().toUInt());
+    m_Setting->setValue(kSettingAnalogType, uint32_t(m_analog_img_type));
+}
+
+void CyMediaDisTest::on_act_acq_color_type(QAction* act) {
+    if (!act) return;
+    m_test_format = CyMedia::ePixType(act->data().toInt());
+    m_Setting->setValue(QString(kSettingTestImageFormat), uint32_t(m_test_format));
+    syncAcqBitMenu();
+}
+
+void CyMediaDisTest::on_act_acq_bit_type(QAction* act) {
+    if (!act) return;
+    m_test_bit = static_cast<uint8_t>(act->data().toUInt());
+    m_Setting->setValue(kSettingTestImageBit, m_test_bit);
+}
+
+void CyMediaDisTest::syncAcqBitMenu() {
+    m_test_bit = effectiveTestBit(m_test_format, m_test_bit);
+    if (ui_menu_acq_bit_type) {
+        const bool fixed = isTestBitFixed(m_test_format);
+        ui_menu_acq_bit_type->setEnabled(!fixed);
+        ui_menu_acq_bit_type->setToolTip(fixed
+            ? tr("The selected format has a fixed bit depth")
+            : QString());
+    }
+    for (auto oneact : ui_act_acq_bit_type_list) {
+        if (oneact->data().toUInt() == m_test_bit) {
+            oneact->setChecked(true);
+        }
+    }
 }
 
 void CyMediaDisTest::on_act_acq_analog() {
@@ -650,7 +881,7 @@ void CyMediaDisTest::on_act_language(QAction* act) {
     m_view->setLanguage(tLanguage);
     m_AboutQtDialog->flushTrans();
     m_language = tLanguage;
-    m_Setting->setValue(QString("App/Language"), uint32_t(m_language));
+    m_Setting->setValue(kSettingAppLanguage, uint32_t(m_language));
 }
 
 void CyMediaDisTest::on_act_about() {
@@ -1122,22 +1353,22 @@ void CyMediaDisTest::onOpenRawFile(QString filePath) {
         quint32 offset = m_rawHeaderW->imageOffset();
 
         QVariant readValue;
-        readValue = m_Setting->value(QString("ImgageInfo/imageWidth"));
+        readValue = m_Setting->value(kSettingOpenWidth);
         if (readValue.isValid())
             width = readValue.toUInt();
-        readValue = m_Setting->value(QString("ImgageInfo/imageHeight"));
+        readValue = m_Setting->value(kSettingOpenHeight);
         if (readValue.isValid())
             height = readValue.toUInt();
-        readValue = m_Setting->value(QString("ImgageInfo/imagenBit"));
+        readValue = m_Setting->value(kSettingOpenBit);
         if (readValue.isValid())
             nbit = readValue.toUInt();
-        readValue = m_Setting->value(QString("ImgageInfo/imagePixelValueType"));
+        readValue = m_Setting->value(kSettingOpenPVT);
         if (readValue.isValid())
             pix_val_type = CyMedia::ePixelValueType(readValue.toUInt());
-        readValue = m_Setting->value(QString("ImgageInfo/imagePixelType"));
+        readValue = m_Setting->value(kSettingOpenPT);
         if (readValue.isValid())
             pixelFormat = CyMedia::ePixType(readValue.toUInt());
-        readValue = m_Setting->value(QString("ImgageInfo/imageOffset"));
+        readValue = m_Setting->value(kSettingOpenOffset);
         if (readValue.isValid())
             offset = readValue.toUInt();
 
@@ -1155,16 +1386,16 @@ void CyMediaDisTest::onOpenRawFile(QString filePath) {
         offset = m_rawHeaderW->imageOffset();
         info.upLenth();
         //保存本次选择
-        m_Setting->setValue(QString("ImgageInfo/imageWidth"), info.width);
-        m_Setting->setValue(QString("ImgageInfo/imageHeight"), info.height);
-        m_Setting->setValue(QString("ImgageInfo/imagenBit"), info.bit);
-        m_Setting->setValue(QString("ImgageInfo/imagePixelValueType"), quint32(info.special_pixel));
-        m_Setting->setValue(QString("ImgageInfo/imagePixelType"), quint32(info.format));
-        m_Setting->setValue(QString("ImgageInfo/imageOffset"), offset);
+        m_Setting->setValue(kSettingOpenWidth, info.width);
+        m_Setting->setValue(kSettingOpenHeight, info.height);
+        m_Setting->setValue(kSettingOpenBit, info.bit);
+        m_Setting->setValue(kSettingOpenPVT, quint32(info.special_pixel));
+        m_Setting->setValue(kSettingOpenPT, quint32(info.format));
+        m_Setting->setValue(kSettingOpenOffset, offset);
         m_Setting->sync();
         //判断解析方式
         auto fileSize = QFileInfo(filePath).size();
-        uint64_t twoFrameAndHeadSize = (info.upLenth() * 2) + offset;
+        int64_t twoFrameAndHeadSize = (info.upLenth() * 2) + offset;
         //大于两帧按视频解析
         if (fileSize >= twoFrameAndHeadSize) {
             printf("文件大于两帧，按照视频处理\n");
@@ -1312,7 +1543,7 @@ void CyMediaDisTest::urlsDropOpe(QList<QUrl> urls) {
 void CyMediaDisTest::pushAcqFrame(const CyMedia::ImageShowInfo& info, const uint8_t* data, size_t len) {
     if (!m_view || !data || 0 == len) return;
 
-    if (!m_zeroCopyFrame.load(std::memory_order_relaxed)) {
+    if (false == m_zeroCopyFrame.load(std::memory_order_relaxed)) {
         m_view->upImageData(info, const_cast<uint8_t*>(data));
         return;
     }
@@ -1325,6 +1556,272 @@ void CyMediaDisTest::pushAcqFrame(const CyMedia::ImageShowInfo& info, const uint
     fb->length = buf->size();
     fb->owner = buf;
     m_view->upImageFrame(info, fb);
+}
+
+bool CyMediaDisTest::convertTestImage(const QImage& img, CyMedia::ePixType format, uint8_t bit,
+    std::vector<uint8_t>& out, CyMedia::ImageShowInfo& info) {
+    if (img.isNull() || img.width() <= 0 || img.height() <= 0) return false;
+    if (img.format() != QImage::Format_RGB888) return false;
+
+    const int w = img.width();
+    const int h = img.height();
+    // genAnalogImage() 按紧凑 RGB888（每行 width*3）写入，这里保持同样的行跨度。
+    const int stride = w * 3;
+    const uint8_t* rgb = img.constBits();
+
+    bit = effectiveTestBit(format, bit);
+    const uint32_t maxValue = (1u << bit) - 1u;
+    const int sampleBytes = (bit <= 8) ? 1 : (bit <= 16) ? 2 : 4;
+
+    auto storeSample = [sampleBytes](uint8_t* p, uint32_t value) {
+        if (sampleBytes == 1) {
+            p[0] = static_cast<uint8_t>(value);
+        }
+        else if (sampleBytes == 2) {
+            const uint16_t v = static_cast<uint16_t>(value);
+            std::memcpy(p, &v, sizeof(v));
+        }
+        else {
+            const uint32_t v = value;
+            std::memcpy(p, &v, sizeof(v));
+        }
+    };
+    auto scale8 = [maxValue](uint32_t value8) {
+        return (value8 * maxValue + 127u) / 255u;
+    };
+    auto luma = [](int r, int g, int b) {
+        return static_cast<uint32_t>((77 * r + 150 * g + 29 * b + 128) >> 8);
+    };
+    auto clamp8 = [](int v) { return v < 0 ? 0 : (v > 255 ? 255 : v); };
+    // BT.601 全范围：与 View 的 YUV 着色器一致（U/V 以 128 为零点）。
+    auto toYuv = [&clamp8](int r, int g, int b, uint8_t& y, uint8_t& u, uint8_t& v) {
+        y = static_cast<uint8_t>(clamp8((77 * r + 150 * g + 29 * b + 128) >> 8));
+        u = static_cast<uint8_t>(clamp8(((-43 * r - 85 * g + 128 * b + 128) >> 8) + 128));
+        v = static_cast<uint8_t>(clamp8(((128 * r - 107 * g - 21 * b + 128) >> 8) + 128));
+    };
+    auto toUv = [&clamp8](int r, int g, int b, uint8_t& u, uint8_t& v) {
+        u = static_cast<uint8_t>(clamp8(((-43 * r - 85 * g + 128 * b + 128) >> 8) + 128));
+        v = static_cast<uint8_t>(clamp8(((128 * r - 107 * g - 21 * b + 128) >> 8) + 128));
+    };
+    // 取 dx*dy 块的平均 RGB（色度下采样用），越界像素跳过。
+    auto blockAverage = [&](int x, int y, int dx, int dy, int& r, int& g, int& b) {
+        int sumR = 0, sumG = 0, sumB = 0, count = 0;
+        for (int j = 0; j < dy; ++j) {
+            const int yy = y + j;
+            if (yy >= h) break;
+            for (int i = 0; i < dx; ++i) {
+                const int xx = x + i;
+                if (xx >= w) break;
+                const uint8_t* p = rgb + static_cast<size_t>(yy) * stride + static_cast<size_t>(xx) * 3;
+                sumR += p[0];
+                sumG += p[1];
+                sumB += p[2];
+                ++count;
+            }
+        }
+        if (count <= 0) {
+            r = g = b = 0;
+            return;
+        }
+        r = sumR / count;
+        g = sumG / count;
+        b = sumB / count;
+    };
+
+    // MJPG：直接用 Qt 的 JPEG 编码器压缩（位深固定 8bit，长度由压缩结果决定）。
+    if (format == CyMedia::MJPG) {
+        QByteArray jpg;
+        QBuffer buffer(&jpg);
+        if (!buffer.open(QIODevice::WriteOnly)) return false;
+        if (!img.save(&buffer, "JPG", 90)) return false;
+        buffer.close();
+        out.assign(jpg.constData(), jpg.constData() + jpg.size());
+        info.width = w;
+        info.height = h;
+        info.bit = 8;
+        info.format = format;
+        info.special_pixel = CyMedia::PIXEL_VALUE_INT;
+        info.length = out.size();
+        return true;
+    }
+
+    if (format == CyMedia::MONO || format == CyMedia::BAYERRG || format == CyMedia::BAYERGR
+        || format == CyMedia::BAYERBG || format == CyMedia::BAYERGB) {
+        // 单通道：MONO 取亮度，Bayer 按排列只保留对应颜色通道。
+        out.resize(static_cast<size_t>(w) * h * sampleBytes);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const uint8_t* p = rgb + static_cast<size_t>(y) * stride + static_cast<size_t>(x) * 3;
+                const uint32_t value = (format == CyMedia::MONO)
+                    ? scale8(luma(p[0], p[1], p[2]))
+                    : scale8(p[bayerChannel(format, x, y)]);
+                storeSample(&out[(static_cast<size_t>(y) * w + x) * sampleBytes], value);
+            }
+        }
+    }
+    else if (format == CyMedia::RGB || format == CyMedia::BGR || format == CyMedia::RGBA) {
+        const int channels = (format == CyMedia::RGBA) ? 4 : 3;
+        const size_t pixelBytes = static_cast<size_t>(channels) * sampleBytes;
+        out.resize(static_cast<size_t>(w) * h * pixelBytes);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const uint8_t* p = rgb + static_cast<size_t>(y) * stride + static_cast<size_t>(x) * 3;
+                uint8_t* dst = &out[(static_cast<size_t>(y) * w + x) * pixelBytes];
+                if (format == CyMedia::BGR) {
+                    storeSample(dst + 0 * sampleBytes, scale8(p[2]));
+                    storeSample(dst + 1 * sampleBytes, scale8(p[1]));
+                    storeSample(dst + 2 * sampleBytes, scale8(p[0]));
+                }
+                else {
+                    storeSample(dst + 0 * sampleBytes, scale8(p[0]));
+                    storeSample(dst + 1 * sampleBytes, scale8(p[1]));
+                    storeSample(dst + 2 * sampleBytes, scale8(p[2]));
+                }
+                if (channels == 4) {
+                    storeSample(dst + 3 * sampleBytes, maxValue);
+                }
+            }
+        }
+    }
+    else if (format == CyMedia::MONO10P || format == CyMedia::MONO10P_GVSP
+        || format == CyMedia::MONO12P || format == CyMedia::MONO12P_GVSP) {
+        // 打包单色：与 CyMediaCalc::monoUnPack 一致，按 LSB 优先的连续位流写入。
+        const int bitsPerPixel = (format == CyMedia::MONO10P || format == CyMedia::MONO10P_GVSP) ? 10 : 12;
+        const uint32_t monoMax = (1u << bitsPerPixel) - 1u;
+        out.assign((static_cast<size_t>(w) * h * bitsPerPixel + 7) / 8, 0);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const uint8_t* p = rgb + static_cast<size_t>(y) * stride + static_cast<size_t>(x) * 3;
+                const uint32_t value = (luma(p[0], p[1], p[2]) * monoMax + 127u) / 255u;
+                const size_t bitPos = (static_cast<size_t>(y) * w + x) * bitsPerPixel;
+                const size_t bytePos = bitPos >> 3;
+                const int shift = static_cast<int>(bitPos & 7);
+                const uint32_t packed = value << shift;
+                const int bytes = (shift + bitsPerPixel + 7) >> 3;
+                for (int i = 0; i < bytes; ++i) {
+                    out[bytePos + i] |= static_cast<uint8_t>(packed >> (8 * i));
+                }
+            }
+        }
+    }
+    else if (format == CyMedia::FOURCC_YUY2 || format == CyMedia::FOURCC_YVYU) {
+        // 4:2:2 打包：每两个像素共享一组 U/V。
+        out.resize(static_cast<size_t>(w) * h * 2);
+        const bool yvu = (format == CyMedia::FOURCC_YVYU);
+        for (int y = 0; y < h; ++y) {
+            uint8_t* row = out.data() + static_cast<size_t>(y) * w * 2;
+            for (int x = 0; x < w; x += 2) {
+                const uint8_t* p0 = rgb + static_cast<size_t>(y) * stride + static_cast<size_t>(x) * 3;
+                uint8_t y0, u0, v0, y1, u1, v1;
+                toYuv(p0[0], p0[1], p0[2], y0, u0, v0);
+                if (x + 1 < w) {
+                    const uint8_t* p1 = p0 + 3;
+                    toYuv(p1[0], p1[1], p1[2], y1, u1, v1);
+                    const uint8_t u = static_cast<uint8_t>((int(u0) + u1 + 1) / 2);
+                    const uint8_t v = static_cast<uint8_t>((int(v0) + v1 + 1) / 2);
+                    row[x * 2 + 0] = y0;
+                    row[x * 2 + 1] = yvu ? v : u;
+                    row[x * 2 + 2] = y1;
+                    row[x * 2 + 3] = yvu ? u : v;
+                }
+                else {
+                    row[x * 2 + 0] = y0;
+                    row[x * 2 + 1] = yvu ? v0 : u0;
+                }
+            }
+        }
+    }
+    else if (format == CyMedia::FOURCC_I422 || format == CyMedia::FOURCC_YV16) {
+        // 4:2:2 平面：Y + 两个半宽色度平面。
+        const size_t ySize = static_cast<size_t>(w) * h;
+        const int uvW = w / 2;
+        const size_t uvSize = static_cast<size_t>(uvW) * h;
+        out.resize(ySize + uvSize * 2);
+        uint8_t* yPlane = out.data();
+        uint8_t* plane0 = out.data() + ySize; // I422: U / YV16: V
+        uint8_t* plane1 = plane0 + uvSize;    // I422: V / YV16: U
+        const bool yvu = (format == CyMedia::FOURCC_YV16);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const uint8_t* p = rgb + static_cast<size_t>(y) * stride + static_cast<size_t>(x) * 3;
+                yPlane[static_cast<size_t>(y) * w + x] = static_cast<uint8_t>(luma(p[0], p[1], p[2]));
+            }
+            for (int x = 0; x < w; x += 2) {
+                int r, g, b;
+                blockAverage(x, y, 2, 1, r, g, b);
+                uint8_t u, v;
+                toUv(r, g, b, u, v);
+                const size_t idx = static_cast<size_t>(y) * uvW + x / 2;
+                plane0[idx] = yvu ? v : u;
+                plane1[idx] = yvu ? u : v;
+            }
+        }
+    }
+    else if (format == CyMedia::FOURCC_I420 || format == CyMedia::FOURCC_YV12) {
+        // 4:2:0 平面：Y + 两个 1/4 大小色度平面。
+        const size_t ySize = static_cast<size_t>(w) * h;
+        const int uvW = w / 2;
+        const int uvH = h / 2;
+        const size_t uvSize = static_cast<size_t>(uvW) * uvH;
+        out.resize(ySize + uvSize * 2);
+        uint8_t* yPlane = out.data();
+        uint8_t* plane0 = out.data() + ySize; // I420: U / YV12: V
+        uint8_t* plane1 = plane0 + uvSize;    // I420: V / YV12: U
+        const bool yvu = (format == CyMedia::FOURCC_YV12);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const uint8_t* p = rgb + static_cast<size_t>(y) * stride + static_cast<size_t>(x) * 3;
+                yPlane[static_cast<size_t>(y) * w + x] = static_cast<uint8_t>(luma(p[0], p[1], p[2]));
+            }
+        }
+        for (int y = 0; y < h; y += 2) {
+            for (int x = 0; x < w; x += 2) {
+                int r, g, b;
+                blockAverage(x, y, 2, 2, r, g, b);
+                uint8_t u, v;
+                toUv(r, g, b, u, v);
+                const size_t idx = static_cast<size_t>(y / 2) * uvW + x / 2;
+                plane0[idx] = yvu ? v : u;
+                plane1[idx] = yvu ? u : v;
+            }
+        }
+    }
+    else if (format == CyMedia::FOURCC_NV12 || format == CyMedia::FOURCC_NV21) {
+        // 4:2:0 半平面：Y + 交错 UV。
+        const size_t ySize = static_cast<size_t>(w) * h;
+        out.resize(ySize + static_cast<size_t>(w) * (h / 2));
+        uint8_t* yPlane = out.data();
+        uint8_t* uvPlane = out.data() + ySize;
+        const bool nv21 = (format == CyMedia::FOURCC_NV21);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const uint8_t* p = rgb + static_cast<size_t>(y) * stride + static_cast<size_t>(x) * 3;
+                yPlane[static_cast<size_t>(y) * w + x] = static_cast<uint8_t>(luma(p[0], p[1], p[2]));
+            }
+        }
+        for (int y = 0; y < h; y += 2) {
+            for (int x = 0; x < w; x += 2) {
+                int r, g, b;
+                blockAverage(x, y, 2, 2, r, g, b);
+                uint8_t u, v;
+                toUv(r, g, b, u, v);
+                const size_t idx = static_cast<size_t>(y / 2) * w + x;
+                uvPlane[idx] = nv21 ? v : u;
+                uvPlane[idx + 1] = nv21 ? u : v;
+            }
+        }
+    }
+    else {
+        return false;
+    }
+
+    info.width = w;
+    info.height = h;
+    info.bit = bit;
+    info.format = format;
+    info.special_pixel = CyMedia::PIXEL_VALUE_INT;
+    info.upLenth();
+    return info.length == out.size();
 }
 
 void CyMediaDisTest::thread_acquisition() {
@@ -1354,31 +1851,18 @@ void CyMediaDisTest::thread_acquisition() {
         }
         //生成 RGB888 测试图案
         genAnalogImage(m_analog_img_type, img, framId);
-        //测试不同格式转换
-        m_test_yuv_format = info.format;// CyMedia::FOURCC_NV12;
-        if (m_test_yuv_format == CyMedia::FOURCC_NV12) {
-            CyMediaTest::rgbToNV12(img.bits(), info.width, info.height, formatTransBuf);
-            info.format = m_test_yuv_format;
-            info.upLenth();
-            pushAcqFrame(info, formatTransBuf.data(), size_t(info.length));
-        }
-        else if (m_test_yuv_format == CyMedia::FOURCC_NV21) {
-            CyMediaTest::rgbToNV21(img.bits(), info.width, info.height, formatTransBuf);
-            info.format = m_test_yuv_format;
-            info.upLenth();
-            pushAcqFrame(info, formatTransBuf.data(), size_t(info.length));
-        }
-        else if (m_test_yuv_format == CyMedia::MONO) {
-            CyMediaTest::rgbToMono(img.bits(), info.width, info.height, formatTransBuf);
-            info.format = m_test_yuv_format;
-            info.upLenth();
-            pushAcqFrame(info, formatTransBuf.data(), size_t(info.length));
+        //按菜单选择的图像格式/位深转换测试图
+        CyMedia::ImageShowInfo frameInfo = info;
+        bool trans = m_test_format != CyMedia::RGB || m_test_bit != 8;
+        if (trans && convertTestImage(img, m_test_format, m_test_bit, formatTransBuf, frameInfo)) {
+            pushAcqFrame(frameInfo, formatTransBuf.data(), size_t(frameInfo.length));
         }
         else {
-            // RGB 直传
-            info.format = CyMedia::RGB;
-            info.upLenth();
-            pushAcqFrame(info, (const uint8_t*)img.bits(), size_t(info.length));
+            //转换失败时退回 RGB888，保证预览不断流
+            frameInfo.format = CyMedia::RGB;
+            frameInfo.bit = 8;
+            frameInfo.upLenth();
+            pushAcqFrame(frameInfo, img.constBits(), size_t(frameInfo.length));
         }
         framId++;if (framId == INT_MAX) framId = 0;
         QThread::msleep(1);

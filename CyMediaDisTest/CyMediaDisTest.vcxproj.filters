@@ -46,9 +46,6 @@
     <ClCompile Include="CyPlaySlider.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="CySessionWindow.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CyMediaTestCommon.h">
@@ -77,6 +74,9 @@
     </QtMoc>
     <QtMoc Include="CySessionWindow.h">
       <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CySessionWindow.cpp">
+      <Filter>Source Files</Filter>
     </QtMoc>
   </ItemGroup>
   <ItemGroup>

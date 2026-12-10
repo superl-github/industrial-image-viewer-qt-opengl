@@ -100,6 +100,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Test image format</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Test image bit depth</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected format has a fixed bit depth</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Analog capture</source>
         <translation type="unfinished"></translation>
     </message>
@@ -204,7 +216,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Manual assembly (Session)</source>
+        <source>External pipeline (Session)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>acq set</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Zero-copy frame</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pipe frames through shared_ptr&lt;FrameBuffer&gt; (upImageFrame) instead of copying</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Annotation</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -267,6 +295,113 @@
     </message>
     <message>
         <source>Moire</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CyRecordWorker</name>
+    <message>
+        <source>cannot open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CySessionWindow</name>
+    <message>
+        <source>Zoom in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fit to window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1:1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>freeze stream</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>waiting for first frame...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>External pipeline demo (20-frame ring)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>pos: (%1, %2)  Gray %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>pos: (%1, %2)  RGB %3 %4 %5</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>pos: (%1, %2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>image: %1 x %2 (%3bit)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>External pipeline: camera -&gt; 20-frame ring -&gt; display thread -&gt; Session.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>upImageFrame()</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>External source mode: upImageFrame/upImageData both upload synchronously; the ring slot is pinned during the call, so neither path copies the frame.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop display updates; keep the last frame in app memory and re-push it when a panel asks for an image.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>record (RAW)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>App-side recorder: consume the same ring every 200ms and write a RAW stream. CyMedia provides no video encoder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>image: --</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>pos: --</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>upload failed / renderer not ready</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>App-side recorder (RAW, 5fps).
+File: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>record error: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>running: external frame source (CyMedia internal pipeline bypassed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>ring: 20 frames | camera: %1 | dropped: %2 | displayed: %3 | recorded: %4 frames / %5 MB</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

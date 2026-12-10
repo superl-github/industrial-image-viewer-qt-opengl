@@ -100,6 +100,18 @@
         <translation>采集图像类型</translation>
     </message>
     <message>
+        <source>Test image format</source>
+        <translation>测试图像格式</translation>
+    </message>
+    <message>
+        <source>Test image bit depth</source>
+        <translation>测试图像位深</translation>
+    </message>
+    <message>
+        <source>The selected format has a fixed bit depth</source>
+        <translation>所选格式的位深固定</translation>
+    </message>
+    <message>
         <source>Analog capture</source>
         <translation>模拟采集</translation>
     </message>
@@ -204,8 +216,24 @@
         <translation>加载语言失败。</translation>
     </message>
     <message>
-        <source>Manual assembly (Session)</source>
-        <translation>手工装配（Session）</translation>
+        <source>External pipeline (Session)</source>
+        <translation>外部管线（Session）</translation>
+    </message>
+    <message>
+        <source>acq set</source>
+        <translation>采集设置</translation>
+    </message>
+    <message>
+        <source>Zero-copy frame</source>
+        <translation>零拷贝帧</translation>
+    </message>
+    <message>
+        <source>Pipe frames through shared_ptr&lt;FrameBuffer&gt; (upImageFrame) instead of copying</source>
+        <translation>通过 `shared_ptr&lt;FrameBuffer&gt;`（即 `upImageFrame`）传递帧，而非进行拷贝</translation>
+    </message>
+    <message>
+        <source>Annotation</source>
+        <translation>标注</translation>
     </message>
 </context>
 <context>
@@ -268,6 +296,114 @@
     <message>
         <source>Moire</source>
         <translation>莫尔干涉条纹</translation>
+    </message>
+</context>
+<context>
+    <name>CyRecordWorker</name>
+    <message>
+        <source>cannot open %1</source>
+        <translation>无法打开 %1</translation>
+    </message>
+</context>
+<context>
+    <name>CySessionWindow</name>
+    <message>
+        <source>Zoom in</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>Fit to window</source>
+        <translation>适应窗口</translation>
+    </message>
+    <message>
+        <source>1:1</source>
+        <translation>1:1</translation>
+    </message>
+    <message>
+        <source>freeze stream</source>
+        <translation>冻结流</translation>
+    </message>
+    <message>
+        <source>waiting for first frame...</source>
+        <translation>正在等待第一帧……</translation>
+    </message>
+    <message>
+        <source>External pipeline demo (20-frame ring)</source>
+        <translation>外部流水线演示（20帧环形结构）</translation>
+    </message>
+    <message>
+        <source>pos: (%1, %2)  Gray %3</source>
+        <translation>位置：(%1, %2)  灰色 %3</translation>
+    </message>
+    <message>
+        <source>pos: (%1, %2)  RGB %3 %4 %5</source>
+        <translation>位置：(%1, %2)  RGB %3 %4 %5</translation>
+    </message>
+    <message>
+        <source>pos: (%1, %2)</source>
+        <translation>位置：(%1, %2)</translation>
+    </message>
+    <message>
+        <source>image: %1 x %2 (%3bit)</source>
+        <translation>图像：%1 x %2 (%3 bit)</translation>
+    </message>
+    <message>
+        <source>External pipeline: camera -&gt; 20-frame ring -&gt; display thread -&gt; Session.</source>
+        <translation>外部流水线：摄像头 -&gt; 20帧环形缓冲区 -&gt; 显示线程 -&gt; Session。</translation>
+    </message>
+    <message>
+        <source>upImageFrame()</source>
+        <translation>upImageFrame()</translation>
+    </message>
+    <message>
+        <source>External source mode: upImageFrame/upImageData both upload synchronously; the ring slot is pinned during the call, so neither path copies the frame.</source>
+        <translation>外部源模式：`upImageFrame` 和 `upImageData` 均采用同步上传方式；调用期间环形槽位会被锁定，因此这两种路径都不会对帧数据进行拷贝。</translation>
+    </message>
+    <message>
+        <source>Stop display updates; keep the last frame in app memory and re-push it when a panel asks for an image.</source>
+        <translation>停止显示更新；将最后一帧保留在应用内存中，并在面板请求图像时将其重新推送出去。</translation>
+    </message>
+    <message>
+        <source>record (RAW)</source>
+        <translation>录制 (RAW)</translation>
+    </message>
+    <message>
+        <source>App-side recorder: consume the same ring every 200ms and write a RAW stream. CyMedia provides no video encoder.</source>
+        <translation>应用端录制器：每 200 毫秒从环形缓冲区（ring buffer）中读取数据，并写入原始（RAW）数据流。CyMedia 不提供视频编码器。</translation>
+    </message>
+    <message>
+        <source>image: --</source>
+        <translation>图像：  -</translation>
+    </message>
+    <message>
+        <source>pos: --</source>
+        <translation>词性：--</translation>
+    </message>
+    <message>
+        <source>upload failed / renderer not ready</source>
+        <translation>上传失败 / 渲染器未就绪</translation>
+    </message>
+    <message>
+        <source>App-side recorder (RAW, 5fps).
+File: %1</source>
+        <translation>应用端录制（RAW 格式，5fps）。
+文件：%1</translation>
+    </message>
+    <message>
+        <source>record error: %1</source>
+        <translation>记录错误：%1</translation>
+    </message>
+    <message>
+        <source>running: external frame source (CyMedia internal pipeline bypassed)</source>
+        <translation>运行中：外部帧源（绕过了 CyMedia 内部流水线）</translation>
+    </message>
+    <message>
+        <source>ring: 20 frames | camera: %1 | dropped: %2 | displayed: %3 | recorded: %4 frames / %5 MB</source>
+        <translation>环形缓冲区：20 帧 | 摄像机：%1 | 丢弃：%2 | 已显示：%3 | 已录制：%4 帧 / %5 MB</translation>
     </message>
 </context>
 </TS>
