@@ -40,6 +40,8 @@ public:
     bool drawMode = false;
 
     bool mThumbnailEnable = true;
+    /// 跟窗适应：zoomAuto 开启，显式缩放/1:1 关闭；resizeEvent 据此重新 fit。
+    bool m_isFitFollowing = false;
 public:
     void zoom(double zoomValue);
 
@@ -283,6 +285,8 @@ void CyMediaDisView::zoomIn(void) {
         return;
     }
 
+    // 显式缩放即退出跟窗适应：此后窗口尺寸变化保持当前倍数。
+    setFitFollowing(false);
     float value = d->xZoomValue * d->scaleFactor;
     value = (value > d->maxZoomValue) ? d->maxZoomValue : value;
     d->zoom(value);
@@ -295,6 +299,8 @@ void CyMediaDisView::zoomOut(void) {
         return;
     }
 
+    // 同 zoomIn：用户一动手，就跟窗适应脱钩。
+    setFitFollowing(false);
     float value = d->xZoomValue / d->scaleFactor;
     if ((value * this->scene()->width()) <= 200 ||
         (value * this->scene()->height()) <= 100) {
@@ -332,9 +338,25 @@ void CyMediaDisView::zoomAuto(void) {
         return;
     }
     fitToSize(sceneRect);
+    // 点击/调用“适应窗口”即进入跟窗模式：之后视口尺寸变化继续 fit，
+    // 直到显式缩放（zoomIn/zoomOut/zoomRaw）退出。
+    setFitFollowing(true);
+}
+
+void CyMediaDisView::setFitFollowing(bool enable) {
+    if (d->m_isFitFollowing == enable) return;
+    d->m_isFitFollowing = enable;
+    CyMediaLog::instance().log_printf_Debug(
+        "[View] fit following: %s", enable ? "on" : "off");
+}
+
+bool CyMediaDisView::isFitFollowing(void) const {
+    return d->m_isFitFollowing;
 }
 
 void CyMediaDisView::rawView(bool Reset /*= true*/) {
+    // 1:1 是显式的“非适应”模式，与手动缩放一样退出跟窗。
+    setFitFollowing(false);
     double value = 1.0;
     d->zoom(value);
     if (Reset) {
@@ -357,6 +379,7 @@ void CyMediaDisView::applyViewMode(bool fit, const QSize& imageSize) {
 
     if (fit) {
         fitToSize(QSizeF(imageSize));
+        setFitFollowing(true);
     }
     else {
         rawView(true);
@@ -689,17 +712,29 @@ void CyMediaDisView::keyReleaseEvent(QKeyEvent* event)
 
 void CyMediaDisView::resizeEvent(QResizeEvent* event) {
     QGraphicsView::resizeEvent(event);
+
+    // 缩略图尺寸依赖视口，先按新视口定尺寸，后面 zoom() 内的刷新才用对尺寸。
+    if (m_Thumbnail) {
+        d->upThumbanilSize();
+    }
+
+    // 跟窗适应（以及并排时禁用交互）必须在这里同步套用：resizeEvent 返回后
+    // Qt 随时可能绘制，排队到 0ms 定时器会先按旧比例画一帧再跳变。
+    // 每次 resize 只多一次 O(1) 的 fit；尺寸/量化倍数未变时 zoom() 会提前返回。
+    if (d->m_isFitFollowing || !m_interactionEnabled) {
+        if (this->scene() && m_backDraw->haveImage()
+            && viewport() && !viewport()->size().isEmpty()) {
+            zoomAuto();
+        }
+    }
+
     // 延迟 1ms 刷新，等待 DWM 完成窗口位置计算
     QTimer::singleShot(1, this, [this]() {
         if (viewport()) viewport()->update();
         });
+
     if (m_Thumbnail) {
-        d->upThumbanilSize();
         d->updateThumbnail();
-    }
-    if (!m_interactionEnabled) {
-        // 窗口尺寸变化后保持“适应窗口”，避免多窗口并排时露出空白/滚动条。
-        QTimer::singleShot(0, this, [this]() { zoomAuto(); });
     }
 }
 

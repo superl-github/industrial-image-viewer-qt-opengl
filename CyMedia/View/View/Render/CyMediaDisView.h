@@ -90,8 +90,22 @@ public:
     float zoomValue(void);
     void zoomIn(void);
     void zoomOut(void);
+    /**
+     * @brief 适应窗口，并开启“跟窗适应”模式。
+     * @details 开启后视口尺寸每变化一次都会重新适应窗口，直到显式改变缩放
+     *          （zoomIn / zoomOut / zoomRaw，或 applyViewMode(false) 套用 1:1）。
+     *          这是显示“自适应”状态的一部分，不属于逐帧路径。
+     */
     void zoomAuto(void);
     void zoomRaw(bool Reset = true);
+
+    /// 当前是否处于“跟窗适应”模式。
+    bool isFitFollowing(void) const;
+    /**
+     * @brief 显式开/关“跟窗适应”模式。
+     * @details 关闭只停止后续跟窗，不改变当前缩放；开启后下一次视口变化即生效。
+     */
+    void setFitFollowing(bool enable);
 
     /**
      * @brief 依据“即将上屏的图像尺寸”直接设定视图模式（适应窗口 / 1:1）。
@@ -104,6 +118,8 @@ public:
      *  排队的那次 update() 之前投递到 UI 线程，所以在这里定好缩放后，
      *  新分辨率的第一次绘制就已经是目标比例，不会出现“先按旧/默认比例
      *  画一帧、再跳变”的现象。
+     *  @note fit=false 会套用 1:1，同时关闭“跟窗适应”模式；fit=true 不改变
+     *        该模式（只在已开启时继续跟随新图像尺寸）。
      */
     void applyViewMode(bool fit, const QSize& imageSize);
 
@@ -163,6 +179,7 @@ private:
     /// 按给定的图像尺寸计算并套用“适应窗口”缩放（不检查是否已有图像）。
     void fitToSize(const QSizeF& imageSize);
     /// 套用 1:1 视图；Reset=true 时同时清零旋转/镜像。不检查是否已有图像。
+    /// @note 1:1 是显式的“非适应”模式，会关闭跟窗适应。
     void rawView(bool Reset);
 
 private:

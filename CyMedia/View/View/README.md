@@ -292,6 +292,15 @@ display->setThumbnailAutoEnable(true);
 display->setToolBarVisible(true);
 ```
 
+`zoomAuto()` 会进入“跟窗适应”模式：之后窗口/控件尺寸每变化一次都会重新适应窗口，
+直到 `zoomIn()/zoomOut()/zoomRaw()` 显式改变缩放。分辨率变化时套用的 1:1 视图
+（`applyViewMode(false)`）同样会退出该模式。自行装配 `CyMediaDisView` 时，可用
+`setFitFollowing()` / `isFitFollowing()` 关闭或查询该模式；关闭不改变当前缩放。
+
+跟窗适应只在 `resizeEvent` 中多算一次缩放（本机 4K 图像 + 1600×1000 视口，
+Release 约 17 µs/次），不增加逐帧开销；同时因为图像始终完整落在视口内，
+缩略图浮窗在缩放窗口时不会反复显示/置顶，窗口缩小的场景反而更快。
+
 ### 6.4 标注
 
 ```cpp

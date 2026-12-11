@@ -294,8 +294,9 @@ namespace CyMedia {
         //==================== 视图操作（UI线程操作） ====================
         void zoomIn();
         void zoomOut();
+        /// 适应窗口；之后窗口尺寸变化会继续自动适应，直到 zoomIn/zoomOut/zoomRaw。
         void zoomAuto();
-        /// 1:1 显示；reset=true 时同时重置旋转/镜像。
+        /// 1:1 显示；reset=true 时同时重置旋转/镜像（并退出跟窗适应）。
         void zoomRaw(bool reset);
         bool isMirrorHorizon();
         void mirrorHorizon(bool mirror);
