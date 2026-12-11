@@ -34,6 +34,14 @@ namespace CyDisDrawItem {
         bool trackingGeometry();
         void setTrackingGeometry(bool track);
 
+        /// 标注线条宽度（屏幕像素，默认 1.0）。
+        qreal lineWidth() const { return m_lineWidth; }
+        /**
+         * @brief 设置线条宽度：已存在的标注项立即应用，之后新建的项也用它。
+         * @param width <=0 或非有限值按 1px 细线处理。
+         */
+        void setLineWidth(qreal width);
+
         void addItem(BaseItem* item);
         QUuid addItemByType(CyDisDrawItem::ItemType itemType);
         QUuid addItemByTypeWidthPath(CyDisDrawItem::ItemType itemType, QPainterPath path);
@@ -67,6 +75,8 @@ namespace CyDisDrawItem {
         BaseItem* m_selectedItem = nullptr;
 
         bool m_trackingGeometryChange = false;
+        /// 新建标注项的默认线宽（屏幕像素）。
+        qreal m_lineWidth = 1.0;
 
         /// 合并窗口内的待发几何变化（占位 60Hz；同一项只记一次）
         QSet<QUuid> m_pendingGeometry;

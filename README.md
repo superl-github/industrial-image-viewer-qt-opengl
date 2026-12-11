@@ -316,6 +316,9 @@ display->setDrawMode(CyDisDrawItem::ItemType::Rectangle);
 
 // 清空所有图形
 display->clearItem();
+
+// 标注线条宽度（屏幕像素，缩放图像时不变）；绘制过程中的预览为虚线
+display->setItemLineWidth(2.0);
 ```
 
 

@@ -300,7 +300,13 @@ CyDisDrawItem::AnnotationId id = display->addItem(CyDisDrawItem::Rectangle);
 display->setItemSelected(id);
 display->removeItem(id);
 display->clearItem();
+
+// 线条宽度（屏幕像素，缩放图像时不变）：已存在的项立即生效，之后新建的项也沿用它
+display->setItemLineWidth(2.0);
 ```
+
+绘制过程中（预览态）所有图形都以**虚线**显示，松开鼠标定稿后恢复实线；
+多边形预览沿用黄色虚线并显示顶点标记。
 
 门面不再重发 `itemDrawed/itemRemoved/itemSelected`，也不再暴露 `items()/getItem()`。
 需要监听标注事件时用会话装配方式直接连 `ItemManager` 的

@@ -23,6 +23,7 @@
 #include <QFont>
 #include <QGraphicsObject>
 #include <QMap>
+#include <QPen>
 #include <QTimer>
 
 class QPointF;
@@ -81,6 +82,15 @@ namespace CyDisDrawItem {
         void setUnSelectedContourColor(QColor color);
         void setSelectedContourColor(QColor color);
 
+        /// 线条宽度（屏幕像素，缩放时不变；默认 1px）。
+        qreal lineWidth() const { return m_lineWidth; }
+        /**
+         * @brief 设置线条宽度（屏幕像素，不随图像缩放变粗）。
+         * @param width 宽度，<=0 或非有限值按 1px 细线处理。
+         * @note 轮廓、延长线、预览虚线都使用这个宽度；手柄尺寸不受影响。
+         */
+        void setLineWidth(qreal width);
+
         bool trackingGeometry();
         void setTrackingGeometry(bool track);
 
@@ -108,6 +118,8 @@ namespace CyDisDrawItem {
         QColor m_contour_color_unselect = Qt::gray;
         QColor m_contour_color_select = QColor(0x2a, 0xa3, 0xc6);
         QColor m_handleColor = Qt::white;
+        /// 线条宽度（屏幕像素）；1px 为默认细线。
+        qreal m_lineWidth = 1.0;
         // true:Real-time tracking: Immediately sends an update if the position or shape changes. 
         // false: Sends a signal only when movement/resizing is complete.
         bool m_bTrackGeometryChange = false;
@@ -130,6 +142,13 @@ namespace CyDisDrawItem {
         virtual void removeHandles();
 
         virtual QPoint constrainToSceneByPos(const QPoint& pos) const = 0;
+
+        /**
+         * @brief 子类 paint() 用的轮廓画笔。
+         * @details 颜色（选中/未选中）、线宽（setLineWidth，屏幕像素）、
+         *          预览态虚线都在这里统一决定，子类只需按需覆盖颜色。
+         */
+        QPen contourPen() const;
 
         virtual QVariant itemChange(GraphicsItemChange change, const QVariant& value) override;
         virtual void mousePressEvent(QGraphicsSceneMouseEvent* event) override;

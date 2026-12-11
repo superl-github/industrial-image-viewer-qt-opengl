@@ -192,12 +192,10 @@ namespace CyDisDrawItem {
         Q_UNUSED(option);
         Q_UNUSED(widget);
         painter->setRenderHint(QPainter::Antialiasing);
-        QPen pen(m_contour_color_unselect, 0);
-        if (isSelected()) {
-            pen.setColor(m_contour_color_select);
-        }
-        // 绘制过程中使用虚线预览
-        if (!m_drawFinished) {
+        // 颜色/线宽/预览虚线统一由 BaseItem::contourPen() 决定
+        QPen pen = contourPen();
+        // 绘制过程中沿用黄色虚线预览，和已完成的图形区分
+        if (m_isPreviewMode || !m_drawFinished) {
             pen.setStyle(Qt::DashLine);
             pen.setColor(Qt::yellow);
         }

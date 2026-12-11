@@ -333,6 +333,15 @@ namespace CyMedia {
         void setItemSelected(CyDisDrawItem::AnnotationId id);
         void clearItem();
 
+        /**
+         * @brief 设置标注线条宽度（屏幕像素，缩放图像时不变）。
+         * @details 同时作用于已存在的标注项与之后新建的项；绘制中的预览虚线
+         *          也使用这个宽度。<=0 或非法值按 1px 细线处理。
+         */
+        void setItemLineWidth(qreal width);
+        /// 当前标注线条宽度（屏幕像素）。
+        qreal itemLineWidth() const;
+
         bool isSingleItemMode();
         void setSingleItemMode(bool flag);
 

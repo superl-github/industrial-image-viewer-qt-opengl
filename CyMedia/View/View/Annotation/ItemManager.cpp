@@ -2,6 +2,8 @@
 #include "ItemFactory.h"
 #include "common/CyMediaLog.h"
 
+#include <cmath>
+
 namespace CyDisDrawItem {
     //====== class CyDisDrawItem::ItemManager ======
     ItemManager::ItemManager(QGraphicsScene* scene, QObject* parent /*= nullptr*/)
@@ -39,6 +41,17 @@ namespace CyDisDrawItem {
         }
     }
 
+    void ItemManager::setLineWidth(qreal width) {
+        // 与 BaseItem::setLineWidth 同一套归一化：非法值按 1px 细线
+        const qreal value = (width > 0.0 && std::isfinite(width)) ? width : 1.0;
+        if (qFuzzyCompare(m_lineWidth, value)) return;
+
+        m_lineWidth = value;
+        for (auto* item : m_items) {
+            item->setLineWidth(value);
+        }
+    }
+
     void ItemManager::addItem(BaseItem* item) {
         if (!item) return;
         if (!m_scene) {
@@ -50,6 +63,8 @@ namespace CyDisDrawItem {
         if (m_items.contains(item)) return;
 
         item->setTrackingGeometry(m_trackingGeometryChange);
+        // 新建项沿用管理器当前线宽（绘制预览项也走这里）
+        item->setLineWidth(m_lineWidth);
         // 添加到场景
         if (item->scene() != m_scene) {
             if (item->scene()) {

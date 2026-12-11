@@ -520,6 +520,14 @@ void CyMediaDis::clearItem() {
     d->drawmanager->clearAll();
 }
 
+void CyMediaDis::setItemLineWidth(qreal width) {
+    if (d->drawmanager) d->drawmanager->setLineWidth(width);
+}
+
+qreal CyMediaDis::itemLineWidth() const {
+    return (d && d->drawmanager) ? d->drawmanager->lineWidth() : 1.0;
+}
+
 //========================================================================================
 // 标注访问（2.1 新增）
 //========================================================================================

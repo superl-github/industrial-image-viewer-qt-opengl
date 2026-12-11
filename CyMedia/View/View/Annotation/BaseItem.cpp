@@ -6,6 +6,8 @@
 #include <QGraphicsSimpleTextItem>
 #include <QGraphicsView>
 
+#include <cmath>
+
 namespace CyDisDrawItem {
     //====== class CyDisDrawItem::BaseItem ======
 
@@ -132,6 +134,25 @@ namespace CyDisDrawItem {
         m_contour_color_select = color;
         if (m_label && isSelected()) m_label->setBrush(color);
         update();
+    }
+
+    void BaseItem::setLineWidth(qreal width) {
+        // 负数/NaN/Inf 一律按 1px 细线处理，避免把画笔设置成非法宽度
+        const qreal value = (width > 0.0 && std::isfinite(width)) ? width : 1.0;
+        if (qFuzzyCompare(m_lineWidth, value)) return;
+
+        m_lineWidth = value;
+        update();
+    }
+
+    QPen BaseItem::contourPen() const {
+        QPen pen(isSelected() ? m_contour_color_select : m_contour_color_unselect);
+        // 线宽按屏幕像素计：缩放图像时轮廓粗细不变，和原来的 1px cosmetic 笔一致
+        pen.setCosmetic(true);
+        pen.setWidthF(m_lineWidth > 0.0 ? m_lineWidth : 1.0);
+        // 绘制过程中（预览态）统一画虚线，与已完成的实线图形区分
+        if (m_isPreviewMode) pen.setStyle(Qt::DashLine);
+        return pen;
     }
 
     bool BaseItem::trackingGeometry() {

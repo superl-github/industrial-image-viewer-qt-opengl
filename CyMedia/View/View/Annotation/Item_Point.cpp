@@ -70,11 +70,8 @@ namespace CyDisDrawItem {
         Q_UNUSED(widget);
 
         painter->setRenderHint(QPainter::Antialiasing);
-        QPen pen(m_contour_color_unselect, 0);     //边框未选中
-        if (isSelected()) {
-            pen.setColor(m_contour_color_select); //边框选中
-        }
-        painter->setPen(pen);
+        // 边框颜色/线宽/预览虚线统一由 BaseItem::contourPen() 决定
+        painter->setPen(contourPen());
         painter->setBrush(Qt::transparent); // 填充颜色
         
         //绘制测试点

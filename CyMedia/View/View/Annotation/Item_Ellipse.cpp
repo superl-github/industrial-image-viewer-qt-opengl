@@ -62,12 +62,9 @@ namespace CyDisDrawItem {
         Q_UNUSED(option);
         Q_UNUSED(widget);
         painter->setRenderHint(QPainter::Antialiasing);
-        QPen pen(m_contour_color_unselect, 0);
-        if (isSelected()) {
-            pen.setColor(m_contour_color_select);
-        }
+        // 边框颜色/线宽/预览虚线统一由 BaseItem::contourPen() 决定
         // 绘制图形
-        painter->setPen(pen);
+        painter->setPen(contourPen());
         painter->setBrush(Qt::transparent);
         painter->drawEllipse(m_localRect);
     }

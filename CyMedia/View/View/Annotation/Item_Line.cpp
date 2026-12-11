@@ -101,8 +101,8 @@ namespace CyDisDrawItem {
 
         painter->setRenderHint(QPainter::Antialiasing);
 
-        QPen pen(isSelected() ? m_contour_color_select : m_contour_color_unselect, 0);
-        painter->setPen(pen); // 线条样式 
+        // 颜色/线宽/预览虚线统一由 BaseItem::contourPen() 决定
+        painter->setPen(contourPen()); // 线条样式 
         painter->drawLine(m_offsetP1, m_offsetP2); // 绘制本地线段 
     }
 
