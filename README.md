@@ -4,6 +4,7 @@
 > - 库级说明：[`CyMedia/README.md`](CyMedia/README.md)
 > - 显示模块：[`CyMedia/View/View/README.md`](CyMedia/View/View/README.md)
 > - 示例程序：[`CyMediaDisTest/README.md`](CyMediaDisTest/README.md)
+> - 编码规范：[`docs/coding-style.md`](docs/coding-style.md)
 > - 发布包：[`GenRelease.bat`](GenRelease.bat)
 
 ## 1. 概述
