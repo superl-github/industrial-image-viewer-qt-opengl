@@ -167,6 +167,7 @@
     </QtMoc>
     <QtMoc Include="common\CyMediaI18n.h" />
     <QtMoc Include="View\View\Dialogs\recordindicatordialog.h" />
+    <QtMoc Include="View\View\Dialogs\rectimeitem.h" />
     <QtMoc Include="View\View\Dialogs\LicenseW.h" />
     <QtMoc Include="View\View\Dialogs\RawInfoDialog.h" />
     <QtMoc Include="View\View\Annotation\ItemManager.h" />
@@ -233,7 +234,6 @@
     <QtMoc Include="View\View\Render\CyMediaDisViewThumbnail.h" />
     <QtMoc Include="View\View\Session\CyMediaDisSession.h" />
     <QtMoc Include="View\View\Ui\ImageShowWindow.h" />
-    <QtMoc Include="View\View\Ui\DisplayToolBar.h" />
     <QtMoc Include="View\View\Display.h" />
     <QtMoc Include="View\View\Display.cpp">
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
@@ -264,6 +264,7 @@
     <ClCompile Include="View\View\Dialogs\LicenseW.cpp" />
     <ClCompile Include="View\View\Dialogs\RawInfoDialog.cpp" />
     <ClCompile Include="View\View\Dialogs\recordindicatordialog.cpp" />
+    <ClCompile Include="View\View\Dialogs\rectimeitem.cpp" />
     <ClCompile Include="View\View\Pipeline\ImagePipeline.cpp" />
     <ClCompile Include="View\View\Pipeline\ImageProcessor.cpp" />
     <ClCompile Include="View\View\Render\CyDMediaDisScen.cpp" />
@@ -271,7 +272,6 @@
     <ClCompile Include="View\View\Render\CyMediaDisViewBckDraw.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisViewThumbnail.cpp" />
     <ClCompile Include="View\View\Session\CyMediaDisSession.cpp" />
-    <ClCompile Include="View\View\Ui\DisplayToolBar.cpp" />
     <ClCompile Include="View\View\Ui\ImageShowWindow.cpp" />
     <ClCompile Include="View\View\Widgets\CyCellStepper.cpp" />
     <ClCompile Include="View\View\Widgets\CyHistogramView.cpp" />

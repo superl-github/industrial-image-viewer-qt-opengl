@@ -63,6 +63,9 @@
     <ClCompile Include="View\View\Dialogs\recordindicatordialog.cpp">
       <Filter>View\View\Dialogs</Filter>
     </ClCompile>
+    <ClCompile Include="View\View\Dialogs\rectimeitem.cpp">
+      <Filter>View\View\Dialogs</Filter>
+    </ClCompile>
     <ClCompile Include="View\View\Pipeline\ImagePipeline.cpp">
       <Filter>View\View\Pipeline</Filter>
     </ClCompile>
@@ -83,9 +86,6 @@
     </ClCompile>
     <ClCompile Include="View\View\Session\CyMediaDisSession.cpp">
       <Filter>View\View\Session</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Ui\DisplayToolBar.cpp">
-      <Filter>View\View\Ui</Filter>
     </ClCompile>
     <ClCompile Include="View\View\Ui\ImageShowWindow.cpp">
       <Filter>View\View\Ui</Filter>
@@ -190,6 +190,9 @@
     <QtMoc Include="View\View\Dialogs\recordindicatordialog.h">
       <Filter>View\View\Dialogs</Filter>
     </QtMoc>
+    <QtMoc Include="View\View\Dialogs\rectimeitem.h">
+      <Filter>View\View\Dialogs</Filter>
+    </QtMoc>
     <QtMoc Include="View\View\Dialogs\LicenseW.h">
       <Filter>View\View\Dialogs</Filter>
     </QtMoc>
@@ -251,9 +254,6 @@
       <Filter>View\View\Session</Filter>
     </QtMoc>
     <QtMoc Include="View\View\Ui\ImageShowWindow.h">
-      <Filter>View\View\Ui</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Ui\DisplayToolBar.h">
       <Filter>View\View\Ui</Filter>
     </QtMoc>
     <QtMoc Include="View\View\Display.h">
