@@ -66,6 +66,7 @@
 #include "common/Log.h"
 #include "DisplayTypes.h"
 #include "Dialogs/rectimeitem.h"
+#include "Ui/DisplayToolBar.h"
 // 零拷贝推帧需要构造 FrameBuffer，因此公共头直接带上它的定义，
 // 避免宿主遇到"只能用不能建"的困境。
 #include "Pipeline/ImagePipeline.h"
@@ -313,6 +314,26 @@ namespace CyMedia {
         void setToolBarVisible(bool show);
         /// 顶部工具栏指针；可 reparent 进调用方自己的布局，或直接不用它。
         QWidget* toolBar() const;
+
+        /// 工具栏排布：顶部水平（默认）/ 右侧竖直。
+        void setToolBarPlacement(DisplayToolBar::Placement placement);
+        DisplayToolBar::Placement toolBarPlacement() const;
+        /// 工具栏背景色；默认黑色。
+        /// 想让它和图像区看起来是一体的，用 setViewBackgroundColor() 一起设。
+        void setToolBarBackgroundColor(const QColor& color);
+        /// 工具栏图标边长（逻辑像素），默认 24。
+        void setToolBarIconSize(int size);
+        /**
+         * @brief 注入自定义图标（如 QPainter 画的矢量图标，可按主题色着色、悬停更亮）。
+         * @param provider 图标提供者；传 nullptr 恢复内置 PNG。所有权归调用方。
+         */
+        void setToolBarIconProvider(DisplayToolBar::IconProvider* provider);
+        /**
+         * @brief 图像区背景色。
+         * @note 若之前没有单独设置过工具栏背景色，工具栏会一起跟随，
+         *       避免工具栏像是“硬拼上去”的一条黑带。
+         */
+        void setViewBackgroundColor(const QColor& color);
 
         bool zoomScrollBarVisible(void);
         void setZoomScrollBarVisible(bool show);

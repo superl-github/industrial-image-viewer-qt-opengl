@@ -157,6 +157,12 @@ public:
     bool drawMode();
     void setDrawMode(bool draw);
 
+    /// 图像区底色（图片之外的部分）；默认黑色。
+    /// 注意：本视图重写了 drawBackground 只调自绘层，scene 的 backgroundBrush
+    /// 并不生效，所以颜色要在这一层填。
+    void setBackgroundColor(const QColor& color);
+    QColor backgroundColor() const;
+
 private:
     void drawBackground(QPainter* painter, const QRectF& rect) override;
     void showEvent(QShowEvent* e)override;
@@ -190,4 +196,5 @@ private:
 
     CyMediaDisViewBckDraw* m_backDraw;
     CyMediaDisViewThumbnail* m_Thumbnail = nullptr;
+    QColor m_backgroundColor{ Qt::black };   ///< 图像区底色，见 setBackgroundColor()
 };

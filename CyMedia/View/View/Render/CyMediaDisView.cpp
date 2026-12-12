@@ -562,7 +562,20 @@ void CyMediaDisView::setDrawMode(bool draw) {
 }
 
 void CyMediaDisView::drawBackground(QPainter* painter, const QRectF& rect) {
+    // 先用视图自己的底色铺满：本函数重写了 QGraphicsView::drawBackground，
+    // 不会再去调 scene->drawBackground()，所以 scene 的 backgroundBrush 是失效的。
+    painter->fillRect(rect, m_backgroundColor);
     m_backDraw->drawBackground(painter, rect);
+}
+
+void CyMediaDisView::setBackgroundColor(const QColor& color) {
+    if (!color.isValid() || m_backgroundColor == color) return;
+    m_backgroundColor = color;
+    if (viewport()) viewport()->update();
+}
+
+QColor CyMediaDisView::backgroundColor() const {
+    return m_backgroundColor;
 }
 
 void CyMediaDisView::showEvent(QShowEvent* e) {
