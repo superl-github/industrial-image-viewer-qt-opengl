@@ -7,18 +7,14 @@
 #include "Render/CyDMediaDisScen.h"
 #include "Render/CyMediaDisView.h"
 #include "Render/CyMediaDisViewBckDraw.h"
-#include "Ui/DisplayToolBar.h"
 #include "Ui/ImageShowWindow.h"
 #include "Widgets/GrayStretch.h"
 #include "Widgets/GrayMeasurement.h"
 #include "Dialogs/recordindicatordialog.h"
-
 #include "Annotation/DrawItem.h"
 #include "Annotation/DrawItemTool.h"
 #include "Annotation/IItemProvider.h"
 
-#include <QBoxLayout>
-#include <QGridLayout>
 #include <QMetaObject>
 #include <QPointer>
 #include <QOffscreenSurface>
@@ -67,7 +63,6 @@ protected:
 
 private:
     void initScene();
-    void initToolBar();
     void initItem();
     void initLayout();
 
@@ -95,19 +90,13 @@ public:
     QPainterPath mRoiRestorePath;
 
     //===== UI / Tool =====
-    const QString m_IconPathPrefixStr;
-    DisplayToolBar* toolWidget = nullptr;
 
     RecTimeItem* m_RetimeItem = nullptr;   // 当前提示框：内置默认实现或调用方注入
     bool m_RetimeOwned = false;            // true = 由本类创建，替换时需要销毁
     QFont m_recTimeFont;                   // setRecTimeFont() 传入的字体
     bool m_recTimeFontCustom = false;      // 是否自定义过字体
 
-    bool toolBarColorExplicit = false;     // 调用方是否单独指定过工具栏背景色
-    QGridLayout* rootLayout = nullptr;     // [工具栏][视图] 的容器布局，方向随工具栏排布切换
-
-    /// 按工具栏当前排布方向重排 [工具栏][视图]（顶部水平 / 右侧竖直）。
-    void applyToolBarPlacement();
+    QVBoxLayout* rootLayout = nullptr;     // 视图容器布局（工具栏已移除，只剩视图）
 };
 
 QWidget* CyMediaDis::imgShow(CyMedia::ImageShowInfo info, void* data, const QString& title /*= {}*/, QWidget* parent /*= nullptr*/) {
@@ -221,7 +210,6 @@ bool CyMediaDis::setLanguage(CyMedia::eLanguage lang) {
     if (ok) {
         CyMediaLog::instance().log_printf_Info(
             "[Display] language set to %d", int(lang));
-        d->toolWidget->flushTrans();
     }
     return ok;
 }
@@ -572,44 +560,8 @@ bool CyMediaDis::isDrawing() {
 }
 
 //========================================================================================
-// 工具栏 / 缩略图 / 滚动条
+// 缩略图 / 滚动条 / 背景
 //========================================================================================
-
-bool CyMediaDis::toolBarVisible(void) {
-    return d->toolWidget->isVisible();
-}
-
-void CyMediaDis::setToolBarVisible(bool show) {
-    d->toolWidget->setVisible(show);
-}
-
-QWidget* CyMediaDis::toolBar() const {
-    return d ? d->toolWidget : nullptr;
-}
-
-void CyMediaDis::setToolBarPlacement(DisplayToolBar::Placement placement) {
-    if (!d->toolWidget) return;
-    d->toolWidget->setPlacement(placement);
-    d->applyToolBarPlacement();
-}
-
-DisplayToolBar::Placement CyMediaDis::toolBarPlacement() const {
-    return d->toolWidget ? d->toolWidget->placement() : DisplayToolBar::TopHorizontal;
-}
-
-void CyMediaDis::setToolBarBackgroundColor(const QColor& color) {
-    if (!d->toolWidget) return;
-    d->toolBarColorExplicit = true;   // 显式指定后就不再跟随图像区背景
-    d->toolWidget->setBackgroundColor(color);
-}
-
-void CyMediaDis::setToolBarIconSize(int size) {
-    if (d->toolWidget) d->toolWidget->setIconSize(size);
-}
-
-void CyMediaDis::setToolBarIconProvider(DisplayToolBar::IconProvider* provider) {
-    if (d->toolWidget) d->toolWidget->setIconProvider(provider);
-}
 
 void CyMediaDis::setViewBackgroundColor(const QColor& color) {
     if (!color.isValid()) return;
@@ -617,11 +569,6 @@ void CyMediaDis::setViewBackgroundColor(const QColor& color) {
     // 图像区：视图重写了 drawBackground，底色必须设在视图这一层
     if (d->m_view) d->m_view->setBackgroundColor(color);
     if (d->scene) d->scene->setBackgroundBrush(QBrush(color, Qt::SolidPattern));
-
-    // 没单独给工具栏指定颜色时让它一起跟随：工具栏与图像区同色才像一体的
-    if (d->toolWidget && !d->toolBarColorExplicit) {
-        d->toolWidget->setBackgroundColor(color);
-    }
 }
 
 bool CyMediaDis::zoomScrollBarVisible(void) {
@@ -671,7 +618,7 @@ void CyMediaDis::setRecTimeVisible(bool visi) {
     }
     auto* item = d->ensureRecTime();
     item->raise();
-    item->move(20, d->toolWidget->height());
+    item->move(20, 20);
     item->setVisible(true);
 }
 
@@ -738,7 +685,7 @@ void CyMediaDis::setGrayTestVisible(bool visible) {
 CyMediaDis::privateData::privateData(CyMediaDis* parent /*= nullptr*/)
     : CyMediaDisSession(parent)
     , m_parent(parent)
-    , m_IconPathPrefixStr(":/resources/ICONS/") {
+     {
     setPanelParent(parent);
 
     // 会话信号 -> 门面信号（两者的槽都在 UI 线程）
@@ -780,7 +727,6 @@ void CyMediaDis::privateData::initGUI() {
     CyMediaLog::instance().log_printf_Debug("[Display] initializing GUI");
 
     initScene();
-    initToolBar();
     initItem();
     initLayout();
     syncOptions();
@@ -820,16 +766,6 @@ void CyMediaDis::privateData::initScene() {
         m_parent, &CyMediaDis::zoomValueChange);
 }
 
-void CyMediaDis::privateData::initToolBar() {
-    toolWidget = new DisplayToolBar(m_IconPathPrefixStr, m_parent);
-    connect(toolWidget, &DisplayToolBar::zoomInRequested, m_view, &CyMediaDisView::zoomIn);
-    connect(toolWidget, &DisplayToolBar::zoomOutRequested, m_view, &CyMediaDisView::zoomOut);
-    connect(toolWidget, &DisplayToolBar::zoomRawRequested, m_view, [this]() { m_view->zoomRaw(); });
-    connect(toolWidget, &DisplayToolBar::zoomFitRequested, m_view, &CyMediaDisView::zoomAuto);
-    connect(toolWidget, &DisplayToolBar::flipHorizontalRequested, m_view, &CyMediaDisView::horiMirror);
-    connect(toolWidget, &DisplayToolBar::flipVerticalRequested, m_view, &CyMediaDisView::verMirror);
-}
-
 void CyMediaDis::privateData::initItem() {
     drawmanager = new CyDisDrawItem::ItemManager(scene, m_parent);
     connect(drawmanager, &CyDisDrawItem::ItemManager::itemAdded,
@@ -853,42 +789,13 @@ void CyMediaDis::privateData::initItem() {
 }
 
 void CyMediaDis::privateData::initLayout() {
-    // 用网格布局而不是固定方向的盒布局：工具栏可以顶部水平、也可以右侧竖直，
-    // 切换时只需要把两个控件重新放进不同的格子，不用销毁重建布局。
-    rootLayout = new QGridLayout(m_parent);
+    // 显示控件只负责画面本身：工具栏由调用方自己实现（它更清楚要跟谁的主题、
+    // 放在哪一层、控制哪个窗口）。这里就是一个容器 + 视图。
+    rootLayout = new QVBoxLayout(m_parent);
     rootLayout->setSpacing(0);
     rootLayout->setContentsMargins(0, 0, 0, 0);
-
-    applyToolBarPlacement();
-
+    rootLayout->addWidget(m_view);
     m_view->setVisible(true);
-    toolWidget->setVisible(true);
-}
-
-void CyMediaDis::privateData::applyToolBarPlacement() {
-    if (!rootLayout || !m_view || !toolWidget) return;
-
-    rootLayout->removeWidget(m_view);
-    rootLayout->removeWidget(toolWidget);
-
-    // 先清掉上一次排布留下的伸展，避免切方向后尺寸分配错乱
-    for (int i = 0; i < 2; ++i) {
-        rootLayout->setRowStretch(i, 0);
-        rootLayout->setColumnStretch(i, 0);
-    }
-
-    if (toolWidget->placement() == DisplayToolBar::TopHorizontal) {
-        rootLayout->addWidget(toolWidget, 0, 0);
-        rootLayout->addWidget(m_view, 1, 0);
-        rootLayout->setRowStretch(1, 1);
-        rootLayout->setColumnStretch(0, 1);
-    }
-    else {
-        rootLayout->addWidget(m_view, 0, 0);
-        rootLayout->addWidget(toolWidget, 0, 1);
-        rootLayout->setRowStretch(0, 1);
-        rootLayout->setColumnStretch(0, 1);
-    }
 }
 
 //========================================================================================

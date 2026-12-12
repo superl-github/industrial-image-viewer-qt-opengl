@@ -171,7 +171,6 @@ set(CYMEDIA_VIEW_SOURCES
     View/View/Pipeline/ImagePipeline.cpp
     View/View/Pipeline/ImageProcessor.cpp
     View/View/Session/CyMediaDisSession.cpp
-    View/View/Ui/DisplayToolBar.cpp
     View/View/Ui/ImageShowWindow.cpp
     View/View/Widgets/ledindicator.cpp
     View/View/Widgets/cycustomwidget.cpp

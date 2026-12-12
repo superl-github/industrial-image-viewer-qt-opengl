@@ -76,7 +76,7 @@ mindmap
         录制时间 CyMediaRecTimeW
         自定义控件 cycustomwidget
       界面外壳 Ui / Dialogs
-        DisplayToolBar / ImageShowWindow
+        ImageShowWindow
         RAW 参数 / License
     计算模块 CyMediaCalc
       ::: 直方图、拉伸参数、颜色转换
@@ -116,14 +116,13 @@ mindmap
 
 | 类名                      | 职责                                                         |
 | :------------------------ | :----------------------------------------------------------- |
-| `CyMediaDis`              | 主窗口控件（继承 QFrame），装配视图、工具栏与标注，对外提供图像更新、缩放、绘制、语言切换等接口；帧相关逻辑委托 `CyMediaDisSession`。 |
+| `CyMediaDis`              | 主窗口控件（继承 QFrame），装配视图与标注，对外提供图像更新、缩放、绘制、语言切换等接口；帧相关逻辑委托 `CyMediaDisSession`。 |
 | `CyMediaDisSession`       | 无 UI 的显示会话：帧队列/工作线程、共享上传上下文、拉伸状态、面板喂养。可配合 `CyMediaDisView` 脱离门面自行装配。 |
 | `ImagePipeline` / `ImageProcessor` | 与 UI 无关的帧缓存、工作线程、格式转换、帧率统计与像素采样；支持 `shared_ptr<const FrameBuffer>` 零拷贝提交。 |
 | `CyMediaDisView`          | 基于 `QGraphicsView` 的视图控件，负责显示图像、处理鼠标/键盘交互（缩放、平移、旋转）、管理缩略图。 |
 | `CyMediaDisViewBckDraw`   | OpenGL 渲染引擎，管理纹理、着色器、双缓冲，支持多线程异步上传图像数据。 |
 | `CyMediaDisViewThumbnail` | 缩略图导航小窗口，显示全景缩略图并标识当前视口位置，支持拖拽定位。 |
 | `CyDMediaDisScen`         | `QGraphicsScene` 派生类，提供鼠标位置信号和文件拖放支持。    |
-| `DisplayToolBar`          | 顶部缩放/翻转工具栏，独立于门面实现。                       |
 | `GetRawInfoDialog`        | RAW/裸视频参数对话框，头文件位于 `View/Dialogs/`。         |
 
 #### 主要功能接口（`CyMediaDis`）
@@ -165,7 +164,7 @@ mindmap
   内置灰度拉伸控件 (`CyMediaDisGrayStretch`) 和灰度统计控件 (`CyMediaDisGrayTest`)，
   两者**默认不创建**：首次访问 `stretchWidget()` / `grayTestWidget()` 或调用
   `setXxxVisible(true)` 时才创建；也可用 `setStretchPanel()` / `setGrayTestPanel()`
-  注入调用方自建的实例（可嵌进自己的布局），`toolBar()` 同样允许移走工具栏。
+  注入调用方自建的实例（可嵌进自己的布局）。
   两者的直方图均由自绘控件 `CyHistogramView` 渲染：支持柱形/折线/半透明轮廓三种风格，
   "每格灰度级 / 每格计数"可在界面上精确设置，Y 轴可自动或手动调整，
   鼠标读数固定显示在绘图区左上角；灰度拉伸的 Bayer 图像可选择"按原始数据统计"以跳过去马赛克。
@@ -555,7 +554,7 @@ Demo/               CyMediaDisTest 源码 + CMake（用包内静态库构建）
 3. **服务端**：`ImagePipeline` 负责帧队列、线程、统计和像素采样（可选）；支持 `FrameBuffer` 零拷贝提交；`ImageProcessor` 负责 CPU 格式转换（Bayer/YUV/AHD/MJPG/打包格式）。
 4. **渲染层**：`Render` 负责视图、缩略图、场景与 OpenGL 纹理/着色器，可在任意线程直接 `upBackGround()` 上传。
 5. **标注层**：`Annotation` 负责图形项、选中状态和绘制工具；外部只通过 UUID API 与 `ItemManager` 信号交互，不再拿到 `BaseItem*`。
-6. **界面层**：`Ui`、`Widgets`、`Dialogs` 提供工具栏、面板与对话框；面板数据由 `setRoiSnapshot` 值快照驱动。
+6. **界面层**：`Ui`、`Widgets`、`Dialogs` 提供面板与对话框；面板数据由 `setRoiSnapshot` 值快照驱动。
 7. **构建**：VS 工程是等价的单工程全源编译；CMake 拆成 Render/Widgets/MediaIO 三个对象库 + 兼容 `CyMedia` DLL。发布脚本生成头文件、库、DLL、ColorMap 和 Demo 源码包。
 
 ------

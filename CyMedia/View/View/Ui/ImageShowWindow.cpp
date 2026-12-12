@@ -10,7 +10,6 @@ namespace CyMedia {
 
         // display
         ui_disPlay = new CyMedia::CyMediaDis(this);
-        ui_disPlay->setToolBarVisible(true);
         ui_disPlay->setZoomScrollBarVisible(false);
         connect(ui_disPlay, &CyMedia::CyMediaDis::upPosPix, this, &ImageShowWindow::onUpPosPix);
 

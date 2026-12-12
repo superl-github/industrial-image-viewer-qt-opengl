@@ -17,12 +17,11 @@
  *    首次访问或调用 `setXxxVisible(true)` 时才创建，也可由调用方注入自己的实例）。
  *
  *  ## 可选 UI
- *  本控件为开箱即用默认会带工具栏；两个辅助面板是"按需创建"的独立窗口：
+ *  两个辅助面板是"按需创建"的独立窗口：
  *  - 只想要画面：什么都不用做，不会创建面板；
  *  - 想要内置面板：`setGrayStretchVisible(true)` / `setGrayTestVisible(true)`；
  *  - 想自己摆位置：`stretchWidget()` / `grayTestWidget()` 拿到 `QWidget*` 自行入布局，
  *    或用 `setStretchPanel()` / `setGrayTestPanel()` 注入自己创建的实例；
- *  - 不想要工具栏：`setToolBarVisible(false)`，或用 `toolBar()` 把它移进自己的布局。
  *
  *  ## 最小用法
  *  @code{.cpp}
@@ -66,7 +65,6 @@
 #include "common/Log.h"
 #include "DisplayTypes.h"
 #include "Dialogs/rectimeitem.h"
-#include "Ui/DisplayToolBar.h"
 // 零拷贝推帧需要构造 FrameBuffer，因此公共头直接带上它的定义，
 // 避免宿主遇到"只能用不能建"的困境。
 #include "Pipeline/ImagePipeline.h"
@@ -101,7 +99,7 @@ namespace CyMedia {
      * @details
      *  对外只暴露"输入图像 / 设置显示 / 操作视图 / 管理标注"四类能力。
      *  内部 `privateData` 继承 `CyMediaDisSession`（帧服务、拉伸状态、面板喂养），
-     *  自己只新增"场景 + 视图 + 工具栏 + 标注交互 + 布局"的装配。
+     *  自己只新增"场景 + 视图 + 标注交互 + 布局"的装配。
      *  不需要本门面提供的 UI 时，可单独使用 `CyMediaDisSession` + `CyMediaDisView`。
      * @threadsafety
      *  upImageData / registerImageCallBack：任意线程
@@ -305,33 +303,13 @@ namespace CyMedia {
         bool isMirrorVertical();
         void mirrorVertical(bool mirror);
 
-        //==================== 工具栏/缩略图 ====================
+        //==================== 缩略图 / 显示项 ====================
         CyDisDrawItem::ItemType drawMode();
         void setDrawMode(CyDisDrawItem::ItemType mode);
         void setThemeColor(const QColor color);
 
-        bool toolBarVisible(void);
-        void setToolBarVisible(bool show);
-        /// 顶部工具栏指针；可 reparent 进调用方自己的布局，或直接不用它。
-        QWidget* toolBar() const;
-
-        /// 工具栏排布：顶部水平（默认）/ 右侧竖直。
-        void setToolBarPlacement(DisplayToolBar::Placement placement);
-        DisplayToolBar::Placement toolBarPlacement() const;
-        /// 工具栏背景色；默认黑色。
-        /// 想让它和图像区看起来是一体的，用 setViewBackgroundColor() 一起设。
-        void setToolBarBackgroundColor(const QColor& color);
-        /// 工具栏图标边长（逻辑像素），默认 24。
-        void setToolBarIconSize(int size);
         /**
-         * @brief 注入自定义图标（如 QPainter 画的矢量图标，可按主题色着色、悬停更亮）。
-         * @param provider 图标提供者；传 nullptr 恢复内置 PNG。所有权归调用方。
-         */
-        void setToolBarIconProvider(DisplayToolBar::IconProvider* provider);
-        /**
-         * @brief 图像区背景色。
-         * @note 若之前没有单独设置过工具栏背景色，工具栏会一起跟随，
-         *       避免工具栏像是“硬拼上去”的一条黑带。
+         * @brief 图像区背景色（图片之外的部分）；默认黑色。
          */
         void setViewBackgroundColor(const QColor& color);
 
@@ -393,7 +371,7 @@ namespace CyMedia {
          * @brief 注入自定义的录制计时/进度提示框，完全接管其外观。
          * @param item 继承自 RecTimeItem 的实例；传 nullptr 恢复内置默认实现。
          * @note 所有权仍归调用方（不接管，不会 delete）；必须是顶层窗口，
-         *       显示时由本类负责 raise() 并摆到画面左上角工具栏下方。
+         *       显示时由本类负责 raise() 并摆到画面左上角附近。
          *       若此前已创建过内置提示框，替换时会被隐藏并销毁。
          */
         void setRecTimeItem(RecTimeItem* item);

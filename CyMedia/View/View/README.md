@@ -9,7 +9,7 @@
 `View` 提供基于 Qt Widgets / QGraphicsView / OpenGL 的图像显示与交互能力。对外有两个入口：
 
 ```cpp
-CyMedia::CyMediaDis         // QFrame：场景 + 视图 + 工具栏 + 标注 + 布局，开箱即用
+CyMedia::CyMediaDis         // QFrame：场景 + 视图 + 标注 + 布局，开箱即用
 CyMedia::CyMediaDisSession  // QObject：帧服务 + 拉伸状态 + 面板喂养，不含任何控件
 ```
 
@@ -35,7 +35,7 @@ CyMedia::CyMediaDisSession  // QObject：帧服务 + 拉伸状态 + 面板喂养
 
 ```text
 View/View/
-├── Display.h / Display.cpp         门面：QFrame + 场景/视图/工具栏/标注装配
+├── Display.h / Display.cpp         门面：QFrame + 场景/视图/标注装配
 ├── DisplayTypes.h                  显示模块的轻量公共类型
 │
 ├── Session/
@@ -64,7 +64,6 @@ View/View/
 │   └── CyHistogramView / cycustomwidget  自绘直方图控件与自定义控件
 │
 ├── Ui/                             界面外壳
-│   ├── DisplayToolBar              顶部缩放/翻转工具栏
 │   └── ImageShowWindow             imgShow() 的单图预览窗口
 │
 └── Dialogs/
@@ -94,8 +93,8 @@ Session         ──> Render/CyMediaDisView       （只依赖一个渲染目�
 
 1. `Pipeline` 只依赖 `ImageShowInfo`、`ImageColorOpe` 等值类型，不包含 QWidget / QGraphics / QOpenGLWidget。
 2. `Session` 同时实现 `ImagePipeline::Sink` 与 `CyDisDrawItem::IItemProvider`，是连接管线、渲染目标与面板的唯一位置。
-3. `Display.cpp` 只做 UI 装配：创建场景/视图/工具栏/标注，并转发公开 API；帧相关逻辑一律委托 `Session`。
-4. `Display.h` 只包含显示 API 需要的类型；标注实现、RAW 对话框、工具栏由各自的头文件提供。
+3. `Display.cpp` 只做 UI 装配：创建场景/视图/标注，并转发公开 API；帧相关逻辑一律委托 `Session`。
+4. `Display.h` 只包含显示 API 需要的类型；标注实现、RAW 对话框由各自的头文件提供。
 5. `Calculate`、`Parse`、`common` 不反向依赖 `View`。
 6. `Widgets/` 下的面板不反向引用 `CyMediaDis`：需要标注信息的通过 `IItemProvider` 获取，
    完全不用标注时按"无 ROI / 整幅图像"工作。
@@ -200,7 +199,7 @@ display->releaseUploadContext();           // 必须由上传线程调用
 
 ## 5.2 脱离门面装配（`CyMediaDisSession`）
 
-如果不需要 `CyMediaDis` 自带的工具栏/布局，或者要自己决定控件层级，直接用会话：
+如果不需要 `CyMediaDis` 自带的布局，或者要自己决定控件层级，直接用会话：
 
 ```cpp
 #include "View/Render/CyMediaDisView.h"
@@ -289,7 +288,6 @@ display->zoomOut();
 display->zoomAuto();
 display->zoomRaw(true);
 display->setThumbnailAutoEnable(true);
-display->setToolBarVisible(true);
 ```
 
 `zoomAuto()` 会进入“跟窗适应”模式：之后窗口/控件尺寸每变化一次都会重新适应窗口，
@@ -359,7 +357,6 @@ display->setGrayTestPanel(hist);
 - 不用标注层时，`CyMediaDisGrayTest` 也可完全独立使用：`new` 出来后直接
   `upImage(info, data, colorOpe)`，未设置 `setItemProvider()` 时按"整幅图像"统计。
 
-工具栏同理：`setToolBarVisible(false)` 隐藏，或用 `toolBar()` 拿到指针移进自己的布局。
 
 ### 6.6 RAW 参数对话框
 
