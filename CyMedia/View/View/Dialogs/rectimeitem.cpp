@@ -13,6 +13,12 @@ RecTimeItem::RecTimeItem(QWidget* parent)
         | Qt::WindowDoesNotAcceptFocus);
     setAttribute(Qt::WA_TranslucentBackground, true);
     setAttribute(Qt::WA_ShowWithoutActivating, true);
+
+    // 应用侧样式表里通常有 `QDialog { background-color: ... }`，它会把这种
+    // “自己绘制背景”的半透明提示框刷成一个不透明矩形，圆角外面露出直角。
+    // 实例样式表优先级高于应用样式表，这里显式压掉；子类派生自 RecTimeItem，
+    // 选择器同样命中。
+    setStyleSheet(QStringLiteral("RecTimeItem { background: transparent; }"));
 }
 
 RecTimeItem::~RecTimeItem() = default;
