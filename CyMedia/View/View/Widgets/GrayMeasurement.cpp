@@ -98,8 +98,6 @@ public:
     QLabel* mStdLabel[5] = { nullptr };
     QLabel* mUniformityLabel[5] = { nullptr };
 
-    QActionGroup* mDrawBtnGroup = nullptr;
-    QAction* mDrawAct[6];
 
     QPushButton* mResetBtn = nullptr;
 
@@ -115,7 +113,6 @@ public:
     bool mIsPos = false;
 
     //test（仅工具栏 UI 用；统计走 roi 配置）
-    CyDisDrawItem::ItemType mDrawType = CyDisDrawItem::ItemType::Invalid;
 
     // ROI 值快照：GUI 线程写、图像工作线程读
     mutable QMutex roiMutex;
@@ -322,7 +319,8 @@ void CyMediaDisGrayTest::closeEvent(QCloseEvent* event) {
 }
 
 void CyMediaDisGrayTest::showEvent(QShowEvent* event) {
-    emit testModeChange(d->mDrawType, CyMediaDisGrayTest::QPainterPath_show);
+    // 图形类型由宿主决定、由本层从 ROI 快照里读；这里只请求"恢复上次的 ROI 形状"
+    emit testModeChange(int(CyDisDrawItem::ItemType::Invalid), CyMediaDisGrayTest::QPainterPath_show);
     //重新显示时恢复 Y 轴自动调整
     d->mHisView->setAutoY(true);
     syncAxisControls();
@@ -407,20 +405,8 @@ void CyMediaDisGrayTest::initGUI() {
     }
     d->mChannelCtlLab[0]->setChecked(true);
 
-    QToolBar* itemtypeToolbar = new QToolBar(this);
-    itemtypeToolbar->setToolButtonStyle(Qt::ToolButtonIconOnly); // 仅显示图标
-    itemtypeToolbar->setIconSize(QSize(24, 24));
-
-    d->mDrawBtnGroup = new QActionGroup(this);
-    for (int i = CyDisDrawItem::ItemType::Invalid; i <= CyDisDrawItem::ItemType::Polygon; i++) {
-        d->mDrawAct[i] = new QAction(QIcon(), "", itemtypeToolbar);
-        d->mDrawAct[i]->setData(QVariant(i));
-        d->mDrawAct[i]->setCheckable(true);
-        itemtypeToolbar->addAction(d->mDrawAct[i]);
-
-        d->mDrawBtnGroup->addAction(d->mDrawAct[i]);
-    }
-    d->mDrawAct[CyDisDrawItem::ItemType::Invalid]->setChecked(true);
+    // 图形类型不再由本面板提供：标注的创建入口归宿主（右侧工具栏），
+    // 本面板只接收外部推来的 ROI 快照并统计。
     d->mResetBtn = new QPushButton(QIcon(":/CyMediaDis/ICONS/ResetShaft.png"), "", this);
     connect(d->mResetBtn, &QPushButton::clicked, this, &CyMediaDisGrayTest::onResetShaft);
 
@@ -475,7 +461,6 @@ void CyMediaDisGrayTest::initGUI() {
 
     QWidget* tCtlW = new QWidget(this);
     QHBoxLayout* tCtrlLayout = new QHBoxLayout(tCtlW);
-    tCtrlLayout->addWidget(itemtypeToolbar);
     tCtrlLayout->addItem(new QSpacerItem(20, 10, QSizePolicy::Expanding, QSizePolicy::Minimum));
     //重置轴按钮放在工具行右侧，避免坐标轴行在窄窗口/高 DPI 下溢出
     tCtrlLayout->addWidget(d->mResetBtn);
@@ -502,7 +487,6 @@ void CyMediaDisGrayTest::initGUI() {
     connect(d->mChannelCtlLab[hisI_G], &QCheckBox::clicked, this, &CyMediaDisGrayTest::onGreenCheckClicked);
     connect(d->mChannelCtlLab[hisI_B], &QCheckBox::clicked, this, &CyMediaDisGrayTest::onBlueCheckClicked);
 
-    connect(d->mDrawBtnGroup, &QActionGroup::triggered, this, &CyMediaDisGrayTest::onDrawActTriggered);
 
     //直方图风格/坐标轴格子
     connect(d->mXCellStep, &CyCellStepper::valueChanged, this,
@@ -555,11 +539,6 @@ void CyMediaDisGrayTest::onBlueCheckClicked(bool flag) {
 void CyMediaDisGrayTest::onResetShaft() {
     d->mHisView->resetView();
     syncAxisControls();
-}
-
-void CyMediaDisGrayTest::onDrawActTriggered(QAction* act) {
-    d->mDrawType = CyDisDrawItem::ItemType(act->data().toInt());
-    emit testModeChange(int(d->mDrawType), CyMediaDisGrayTest::ModeChange_normal);
 }
 
 void CyMediaDisGrayTest::publishSeries(int channel) {
@@ -942,12 +921,6 @@ void CyMediaDisGrayTest::flushTrans() {
     d->mChannelCtlLab[2]->setText(tr("Green"));
     d->mChannelCtlLab[3]->setText(tr("Blue"));
 
-    d->mDrawAct[CyDisDrawItem::ItemType::Invalid]->setText(tr("None"));
-    d->mDrawAct[CyDisDrawItem::ItemType::Point]->setText(tr("Point"));
-    d->mDrawAct[CyDisDrawItem::ItemType::Rectangle]->setText(tr("Rectangle"));
-    d->mDrawAct[CyDisDrawItem::ItemType::Line]->setText(tr("Line"));
-    d->mDrawAct[CyDisDrawItem::ItemType::Ellipse]->setText(tr("Ellipse"));
-    d->mDrawAct[CyDisDrawItem::ItemType::Polygon]->setText(tr("Polygon"));
 
     d->mResetBtn->setText(tr("Reset shaft"));
 
@@ -969,12 +942,6 @@ void CyMediaDisGrayTest::setThemeColor(QColor color) {
     d->mXCellStep->setThemeColor(color);
     d->mYCellStep->setThemeColor(color);
 
-    d->mDrawAct[CyDisDrawItem::ItemType::Invalid]->setIcon(CyDisDrawItem::drawItemIcon(CyDisDrawItem::Invalid, 32, color));
-    d->mDrawAct[CyDisDrawItem::ItemType::Point]->setIcon(CyDisDrawItem::drawItemIcon(CyDisDrawItem::Point, 32, color));
-    d->mDrawAct[CyDisDrawItem::ItemType::Rectangle]->setIcon(CyDisDrawItem::drawItemIcon(CyDisDrawItem::Rectangle, 32, color));
-    d->mDrawAct[CyDisDrawItem::ItemType::Line]->setIcon(CyDisDrawItem::drawItemIcon(CyDisDrawItem::Line, 32, color));
-    d->mDrawAct[CyDisDrawItem::ItemType::Ellipse]->setIcon(CyDisDrawItem::drawItemIcon(CyDisDrawItem::Ellipse, 32, color));
-    d->mDrawAct[CyDisDrawItem::ItemType::Polygon]->setIcon(CyDisDrawItem::drawItemIcon(CyDisDrawItem::Polygon, 32, color));
 }
 
 void CyMediaDisGrayTest::onUphisVisible() {

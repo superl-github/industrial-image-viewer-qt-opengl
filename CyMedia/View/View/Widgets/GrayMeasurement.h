@@ -134,7 +134,7 @@ private:
 
     void onResetShaft();
 
-    void onDrawActTriggered(QAction* act);
+    void onAreaItemPressed(const QModelIndex& idx);
 
     void onGrayCheckClicked(bool flag);
     void onRedCheckClicked(bool flag);

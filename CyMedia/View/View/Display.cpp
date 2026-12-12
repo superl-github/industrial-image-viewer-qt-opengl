@@ -88,6 +88,7 @@ public:
     QUuid mRoiId;
     QMetaObject::Connection mRoiConn;
     QPainterPath mRoiRestorePath;
+    CyDisDrawItem::ItemType mRoiRestoreType = CyDisDrawItem::ItemType::Invalid;
 
     //===== UI / Tool =====
 
@@ -895,6 +896,7 @@ void CyMediaDis::privateData::onGrayTestDrawModeChange(int drawType, int emitTyp
         if (mRoiId.isNull()) return;
         if (auto* item = drawmanager->getItem(mRoiId)) {
             mRoiRestorePath = item->pathInScene();
+            mRoiRestoreType = item->itemType();
         }
         drawmanager->removeItem(mRoiId);
     };
@@ -910,7 +912,7 @@ void CyMediaDis::privateData::onGrayTestDrawModeChange(int drawType, int emitTyp
         case CyMediaDisGrayTest::QPainterPath_show: {
             if (mRoiRestorePath.elementCount()) {
                 drawmanager->addItemByTypeWidthPath(
-                    CyDisDrawItem::ItemType(drawType), mRoiRestorePath);
+                    mRoiRestoreType, mRoiRestorePath);
             }
         }break;
     }
