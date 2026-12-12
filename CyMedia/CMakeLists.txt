@@ -167,6 +167,7 @@ set(CYMEDIA_VIEW_SOURCES
     View/View/Dialogs/LicenseW.cpp
     View/View/Dialogs/RawInfoDialog.cpp
     View/View/Dialogs/recordindicatordialog.cpp
+    View/View/Dialogs/rectimeitem.cpp
     View/View/Pipeline/ImagePipeline.cpp
     View/View/Pipeline/ImageProcessor.cpp
     View/View/Session/CyMediaDisSession.cpp

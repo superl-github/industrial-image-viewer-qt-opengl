@@ -54,8 +54,10 @@ public:
     CyDisDrawItem::ItemType drawMode();
     void setDrawMode(CyDisDrawItem::ItemType mode);
 
-    /// 录像指示器；首次调用时按需创建。
-    RecordIndicatorDialog* ensureRecTime();
+    /// 录像指示器；首次调用时按需创建内置实现。
+    RecTimeItem* ensureRecTime();
+    /// 换掉当前提示框（内部负责销毁上一个内置实例）。
+    void setRecTimeItem(RecTimeItem* item);
 
 protected:
     /// 灰度测量面板请求切换 ROI 形状/隐藏/恢复时，转给标注层。
@@ -94,7 +96,10 @@ public:
     const QString m_IconPathPrefixStr;
     DisplayToolBar* toolWidget = nullptr;
 
-    RecordIndicatorDialog* m_RetimeItem = nullptr;
+    RecTimeItem* m_RetimeItem = nullptr;   // 当前提示框：内置默认实现或调用方注入
+    bool m_RetimeOwned = false;            // true = 由本类创建，替换时需要销毁
+    QFont m_recTimeFont;                   // setRecTimeFont() 传入的字体
+    bool m_recTimeFontCustom = false;      // 是否自定义过字体
 };
 
 QWidget* CyMediaDis::imgShow(CyMedia::ImageShowInfo info, void* data, const QString& title /*= {}*/, QWidget* parent /*= nullptr*/) {
@@ -638,7 +643,19 @@ void CyMediaDis::upRecTimeMsg(QString msg, bool blink /*= false*/) {
 }
 
 void CyMediaDis::setRecTimeFont(const QFont& font) {
-    d->ensureRecTime()->setTextFont(font);
+    // 只在用内置实现时生效；注入了自定义实例时字体由它自己决定。
+    d->m_recTimeFont = font;
+    d->m_recTimeFontCustom = true;
+    if (auto* dialog = dynamic_cast<RecordIndicatorDialog*>(d->m_RetimeItem)) {
+        dialog->setTextFont(font);
+    }
+}
+
+void CyMediaDis::setRecTimeItem(RecTimeItem* item) {
+    // 替换时保持原来的显示状态：录到一半换样式不会闪一下消失。
+    const bool wasVisible = recTimeVisible();
+    d->setRecTimeItem(item);
+    if (wasVisible && item) setRecTimeVisible(true);
 }
 
 //========================================================================================
@@ -918,13 +935,36 @@ void CyMediaDis::privateData::onGrayTestDrawModeChange(int drawType, int emitTyp
     }
 }
 
-RecordIndicatorDialog* CyMediaDis::privateData::ensureRecTime() {
+RecTimeItem* CyMediaDis::privateData::ensureRecTime() {
     if (m_RetimeItem) return m_RetimeItem;
 
-    m_RetimeItem = new RecordIndicatorDialog(QString(), m_parent);
-    m_RetimeItem->setBackgroundColor(QColor(0, 0, 0, 80));//透黑
-    m_RetimeItem->setVisible(false);
+    // 没注入就用内置默认实现：透黑圆角卡片 + 状态点 + 文本
+    auto* dialog = new RecordIndicatorDialog(QString(), m_parent);
+    dialog->setBackgroundColor(QColor(0, 0, 0, 80));
+    if (m_recTimeFontCustom) dialog->setTextFont(m_recTimeFont);
+    dialog->setVisible(false);
+
+    m_RetimeItem = dialog;
+    m_RetimeOwned = true;
     return m_RetimeItem;
+}
+
+void CyMediaDis::privateData::setRecTimeItem(RecTimeItem* item) {
+    if (m_RetimeItem == item) return;
+
+    if (m_RetimeItem && m_RetimeOwned) {
+        // 内置实例由本类负责收尾；延迟删除，避免在它自己的事件里析构
+        m_RetimeItem->setVisible(false);
+        m_RetimeItem->deleteLater();
+    }
+
+    m_RetimeItem = item;
+    m_RetimeOwned = false;   // 注入实例的所有权归调用方，这里不 delete
+
+    if (m_RetimeItem) {
+        m_RetimeItem->setVisible(false);
+        if (m_recTimeFontCustom) m_RetimeItem->setTextFont(m_recTimeFont);
+    }
 }
 
 }

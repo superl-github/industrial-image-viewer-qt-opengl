@@ -8,13 +8,8 @@
 #include <QPalette>
 
 RecordIndicatorDialog::RecordIndicatorDialog(const QString& text, QWidget* parent)
-    : QDialog(parent) {
-    // ---- 窗口属性：无边框 / 置顶 / 不抢焦点 / 不进任务栏 ----
-    setWindowFlags(Qt::FramelessWindowHint
-        | Qt::WindowStaysOnTopHint
-        | Qt::WindowDoesNotAcceptFocus);
-    setAttribute(Qt::WA_TranslucentBackground, true);
-    setAttribute(Qt::WA_ShowWithoutActivating, true);
+    : RecTimeItem(parent) {
+    // 窗口属性（无边框 / 置顶 / 不抢焦点 / 不进任务栏 / 半透明）由 RecTimeItem 统一设置
 
     // ---- LED ----
     m_led = new LedIndicator(10, this);
@@ -100,6 +95,22 @@ void RecordIndicatorDialog::setCornerRadius(int radius) {
     update();
 }
 
+void RecordIndicatorDialog::setContentPadding(int horizontal, int vertical) {
+    m_paddingH = qMax(0, horizontal);
+    m_paddingV = qMax(0, vertical);
+
+    if (QLayout* box = layout()) {
+        box->setContentsMargins(m_paddingH, m_paddingV, m_paddingH, m_paddingV);
+    }
+    adjustSize();
+}
+
+void RecordIndicatorDialog::setBorder(const QColor& color, int width) {
+    m_borderColor = color;
+    m_borderWidth = qMax(0, width);
+    update();
+}
+
 // ==================== 绘制背景 ====================
 
 void RecordIndicatorDialog::paintEvent(QPaintEvent*) {
@@ -113,6 +124,14 @@ void RecordIndicatorDialog::paintEvent(QPaintEvent*) {
         painter.drawRoundedRect(r, m_radius, m_radius);
     else
         painter.drawRect(r);
+
+    // 描边：向外留半个线宽，避免被窗口边缘裁掉
+    if (m_borderWidth > 0 && m_borderColor.isValid()) {
+        const qreal inset = m_borderWidth / 2.0;
+        painter.setPen(QPen(m_borderColor, m_borderWidth));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRoundedRect(r.adjusted(inset, inset, -inset, -inset), m_radius, m_radius);
+    }
 }
 
 // ==================== 鼠标拖动（可选） ====================

@@ -65,6 +65,7 @@
 #include "common/Language.h"
 #include "common/Log.h"
 #include "DisplayTypes.h"
+#include "Dialogs/rectimeitem.h"
 // 零拷贝推帧需要构造 FrameBuffer，因此公共头直接带上它的定义，
 // 避免宿主遇到"只能用不能建"的困境。
 #include "Pipeline/ImagePipeline.h"
@@ -367,6 +368,14 @@ namespace CyMedia {
         void setRecTimeLEDVisible(bool visi);
         void upRecTimeMsg(QString msg, bool blink = false);
         void setRecTimeFont(const QFont& font);//默认加粗，14
+        /**
+         * @brief 注入自定义的录制计时/进度提示框，完全接管其外观。
+         * @param item 继承自 RecTimeItem 的实例；传 nullptr 恢复内置默认实现。
+         * @note 所有权仍归调用方（不接管，不会 delete）；必须是顶层窗口，
+         *       显示时由本类负责 raise() 并摆到画面左上角工具栏下方。
+         *       若此前已创建过内置提示框，替换时会被隐藏并销毁。
+         */
+        void setRecTimeItem(RecTimeItem* item);
 
         //==================== 辅助面板（高级，可选） ====================
         /**
