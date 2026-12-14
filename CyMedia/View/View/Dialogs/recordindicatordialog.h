@@ -11,7 +11,7 @@ class LedIndicator;
  * 无边框录制提示框（RecTimeItem 的内置默认实现）：左边 LED，右边文本。
  *
  * 想换成自己的样式时不要改这个类，继承 CyMedia::RecTimeItem 后
- * 用 `CyMediaDis::setRecTimeItem()` 注入即可。
+ * 由应用层直接创建/摆放即可。
  *
  * 接口：
  *   updateText(text)     更新文本，同时翻转 LED 亮/灭

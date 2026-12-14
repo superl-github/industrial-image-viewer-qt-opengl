@@ -621,7 +621,7 @@ void CyMediaDisGrayStretch::onUpEditRange(bool bitChange /* = false*/) {
 
     if (bitChange) {
         // 面板只做边界收敛，不决定“位深变化后区间怎么变”。
-        // 权威策略在 CyMediaDisSession::m_stretchRange，随后会通过
+        // 权威策略在 CyMediaDisView 的拉伸状态，随后会通过
         // setStretchValue() 把正确区间推回来。
         start = qBound(0, start, int(d->mSelect_max - d->mSelect_min_width));
         end = qBound(int(d->mSelect_min_width), end, int(d->mSelect_max));

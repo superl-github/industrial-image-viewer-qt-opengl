@@ -1,6 +1,10 @@
 # CyMedia 库
 
-> 版本：`V 2.0.0`  
+> **3.0 结构变更**：门面 `CyMediaDis`、`CyMediaDisSession`、`ImagePipeline` 已删除；显示拆成 `CyMediaView` / `CyMediaAnnotation` / `CyMediaWidgets` 三个独立库。
+> 最新装配与线程模型见 `CyMedia/View/View/README.md`，迁移记录见 `docs/3.0-view-only-migration.md`。
+> 本文以下模块表/示例仍含 2.0 描述，仅作历史参考。
+
+> 版本：`V 3.0.0`（结构变更）  
 > 平台：Windows / Qt 5.14.2 / MSVC 2022  
 > 显示模块详细设计见源码树 `CyMedia/View/View/README.md`（发布包内为 `include/View/README.md`）。
 
@@ -8,7 +12,7 @@
 
 ## 1. 模块
 
-2.0 拆成四个静态库（没有 DLL），公共定义是 header-only 的 `CyMediaCommon`：
+3.0 拆成六个静态库（没有 DLL），公共定义是 header-only 的 `CyMediaCommon`：
 
 | 目标 | 目录 | 职责 | 依赖 |
 | --- | --- | --- | --- |
@@ -16,8 +20,11 @@
 | `CyMediaCalc` | `Calc/Calculate/` | 直方图、拉伸参数、Bayer/YUV 转换、颜色空间转换 | Common |
 | `CyMediaImage` | `Image/Parse/` | 图像 Raw/BMP/JPG 读写 | Common + Calc + Qt Core |
 | `CyMediaVideo` | `Video/Parse/` | 视频 Raw/AVI/MP4（FFmpeg） | Common + FFmpeg + Qt Core |
-| `CyMediaView` | `View/` | 显示、交互、标注、OpenGL 渲染、处理管线、面板 | Common + Calc + Qt/OpenGL |
-| `CyMediaDisTest` | `../CyMediaDisTest/` | 示例与冒烟测试程序 | 四个模块 + Qt |
+| `CyMediaSupport` | `View/common/` | 日志、翻译、qrc 资源 | Common + Qt Core |
+| `CyMediaView` | `View/View/Render` + `Dialogs` | 显示、缩略图、图像适配、对话框 | Common + Calc + Support + Qt/OpenGL |
+| `CyMediaAnnotation` | `View/View/Annotation` | 图元、ItemManager、DrawItemTool | Common + Support + Qt Widgets |
+| `CyMediaWidgets` | `View/View/Widgets` | 灰度拉伸/测量面板 | Common + Calc + Support + Qt Widgets |
+| `CyMediaDisTest` | `../CyMediaDisTest/` | 示例/冒烟程序 | View + Annotation + Widgets + Image/Video + Qt |
 
 ### 1.1 解析格式
 

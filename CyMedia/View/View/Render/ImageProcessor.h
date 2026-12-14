@@ -4,7 +4,7 @@
  * @ingroup Display
  *
  * @details
- *  原实现把这些逻辑埋在 `CyMediaDis::privateData::Thread_ImageData_SpecialOpe`
+ *  原实现把这些逻辑埋在显示控件的私有实现里
  *  中，与 QWidget / OpenGL 渲染器混在一起。现在抽成纯 CPU 组件：
  *  - Bayer → RGB（双线性/Malvar/AHD）
  *  - YUV → RGB / Y
@@ -56,4 +56,3 @@ namespace CyMedia {
         std::vector<uint8_t> m_scratch;
     };
 }
-

@@ -7,6 +7,11 @@
 > - 编码规范：[`docs/coding-style.md`](docs/coding-style.md)
 > - 发布包：[`GenRelease.bat`](GenRelease.bat)
 
+> **3.0 结构变更（重要）**：`CyMediaDis` 门面、`CyMediaDisSession`、`ImagePipeline`、`imgShow`、`IItemProvider` 已删除。
+> 库现在由 `CyMediaView` / `CyMediaAnnotation` / `CyMediaWidgets` 三个独立静态库组成，帧队列、线程、缓存与面板喂数据全部由应用层实现。
+> 最新装配方式、线程模型与公共头清单见 [`CyMedia/View/View/README.md`](CyMedia/View/View/README.md)；迁移步骤见 [`docs/3.0-view-only-migration.md`](docs/3.0-view-only-migration.md)。
+> **本文以下仍保留 2.0 章节**（含 Pipeline/Display/Session 示例），仅作历史参考，不要按其中的 API 编写新代码。
+
 ## 1. 概述
 CyMedia 是一个基于 **Qt5.14.2** 和 **OpenGL** 的 C++ 库（**2.0**），主要用于：
 - **高性能图像显示**（Mono、Bayer、RGB、RGBA、多种 YUV 格式，8~31 位深度）
