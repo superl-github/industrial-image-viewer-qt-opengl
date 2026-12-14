@@ -15,6 +15,7 @@
 #pragma once
 
 #include "common/ImageTypes.h"
+#include "../DisplayTypes.h"
 
 #include <QObject>
 #include <QElapsedTimer>
@@ -52,15 +53,32 @@ public:
     void clearImage();
     double displayFps() const;
 
+    //==================== 拉伸（UI 线程） ====================
+    CyMedia::StretchType stretchType() const;
+    void setStretchType(CyMedia::StretchType type);
+    void setStretchPara(uint32_t start = 0, uint32_t end = 0);
+    CyMedia::StretchRange stretchRange() const;
+    bool isStretchEnabled() const;
+    /// 当前显示参数（Demosaic/YUV/拉伸），供应用层在自有帧上复算颜色。
+    CyMedia::ImageColorOpe colorOpe() const;
+
 signals:
     /// 在 UI 线程发出；w/h/bit 为本次上传的图像信息。
     void imageSizeChanged(int32_t w, int32_t h, int nbit);
+    /// 拉伸参数变化：type 0=None 1=Gray 2=HSV 3=Lab。
+    void stretchChanged(int type, int start, int end, int max);
 
 private:
     bool ensureUploadContext();
     bool requestInfoUpdate(const CyMedia::ImageShowInfo& info, bool sizeChanged);
     void applyInfoUpdate(const CyMedia::ImageShowInfo& info, bool sizeChanged);
     void postUploadUi();
+
+    void applyStretch(bool requestRepaint);
+    bool setStretchState(CyMedia::StretchType type, int start, int end, int max, bool notify);
+    void updateStretchForImageInfo(const CyMedia::ImageShowInfo& info);
+    int stretchMaxForType(CyMedia::StretchType type) const;
+    int stretchMaxForCurrentImage() const;
 
 private:
     CyMediaDisView* m_view = nullptr;
@@ -79,4 +97,11 @@ private:
 
     /// 非 UI 线程推帧时等待 UI 把尺寸/缩放套用完毕；不用 BlockingQueuedConnection。
     QSemaphore m_infoApplied;
+
+    // 拉伸权威状态：只在 UI 线程读写（与应用的面板同步同线程）。
+    CyMedia::StretchType m_stretchType = CyMedia::stretch_None;
+    CyMedia::StretchRange m_stretchRange;
+    bool m_pendingStretch = false;
+    int m_pendingStart = 0;
+    int m_pendingEnd = 0;
 };

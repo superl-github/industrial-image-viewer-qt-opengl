@@ -13,6 +13,7 @@
 #pragma once
 #include "common/Export.h"
 #include "common/ImageTypes.h"
+#include "../DisplayTypes.h"
 
 #include <QGraphicsView>
 #include <QWheelEvent>
@@ -92,6 +93,8 @@ public: signals:
     void urlsDrop(QList<QUrl> urls);
     /// 图像尺寸/位深变化（UI 线程）。
     void imageSizeChanged(int32_t w, int32_t h, int nbit);
+    /// 拉伸参数变化：type 0=None 1=Gray 2=HSV 3=Lab。
+    void stretchChanged(int type, int start, int end, int max);
 
 public:
     void setCyScene(QGraphicsScene* scene);
@@ -129,6 +132,16 @@ public:
     quint32 colorMapIndex() const;
     bool setColorMap(quint32 index);
     bool setColorMap(const QString& name);
+
+    //==================== 灰度拉伸（UI 线程） ====================
+    CyMedia::StretchType stretchType() const;
+    void setStretchType(CyMedia::StretchType type);
+    /// end 必须大于 start；type 为 None 时自动切到 Gray。
+    void setStretchPara(uint32_t start = 0, uint32_t end = 0);
+    CyMedia::StretchRange stretchRange() const;
+    bool isStretchEnabled() const;
+    /// 当前 Demosaic/YUV/拉伸，供应用层在自有帧上复算颜色。
+    CyMedia::ImageColorOpe colorOpe() const;
 
     //==================== 平台 ====================
     /// 查询系统 OpenGL 版本；不支持时返回 false。

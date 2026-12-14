@@ -14,6 +14,12 @@
 namespace {
     constexpr int kClearCooldownMs = 300;
     constexpr int kInfoApplyTimeoutMs = 500;
+
+    int bitMaxFor(int bit) {
+        if (bit <= 0) return 0;
+        if (bit >= 31) return 0x7FFFFFFF;
+        return (1 << bit) - 1;
+    }
 }
 
 CyMediaDisImagePresenter::CyMediaDisImagePresenter(CyMediaDisView* view, QObject* parent /*= nullptr*/)
@@ -158,6 +164,188 @@ double CyMediaDisImagePresenter::displayFps() const {
     return m_view->imageDraw()->flushFps();
 }
 
+//==================== 拉伸 ====================
+
+CyMedia::StretchType CyMediaDisImagePresenter::stretchType() const {
+    return m_stretchType;
+}
+
+void CyMediaDisImagePresenter::setStretchType(CyMedia::StretchType type) {
+    if (type == CyMedia::stretch_None) {
+        setStretchState(type,
+            m_stretchRange.start, m_stretchRange.end, m_stretchRange.max, true);
+        return;
+    }
+
+    const int max = stretchMaxForType(type);
+    if (max <= 0) {
+        // 还没有图像：先记类型，首帧后再补量程。
+        setStretchState(type, 0, 0, 0, true);
+        return;
+    }
+
+    const bool typeChanged = (m_stretchType != type);
+    if (typeChanged
+        || m_stretchRange.max != max
+        || m_stretchRange.end <= m_stretchRange.start) {
+        // 类型切换/位深变化一律回到全量程，即"不拉伸"。
+        setStretchState(type, 0, max, max, true);
+    }
+}
+
+void CyMediaDisImagePresenter::setStretchPara(uint32_t start /*= 0*/, uint32_t end /*= 0*/) {
+    const int max = stretchMaxForCurrentImage();
+    if (max <= 0) {
+        // 首帧前调用：暂存，等 updateStretchForImageInfo 补量程。
+        m_pendingStretch = true;
+        m_pendingStart = int(start);
+        m_pendingEnd = int(end);
+        if (m_stretchType == CyMedia::stretch_None) {
+            m_stretchType = CyMedia::stretch_Gray;
+        }
+        CyMediaLog::instance().log_printf_Debug(
+            "[Presenter] setStretchPara deferred: no image info yet (start=%u end=%u)",
+            start, end);
+        return;
+    }
+
+    auto type = m_stretchType;
+    if (type == CyMedia::stretch_None) type = CyMedia::stretch_Gray;
+    setStretchState(type, int(start), int(end), max, true);
+}
+
+CyMedia::StretchRange CyMediaDisImagePresenter::stretchRange() const {
+    return m_stretchRange;
+}
+
+bool CyMediaDisImagePresenter::isStretchEnabled() const {
+    return m_stretchType != CyMedia::stretch_None
+        && m_stretchRange.max > 0
+        && m_stretchRange.end > m_stretchRange.start;
+}
+
+CyMedia::ImageColorOpe CyMediaDisImagePresenter::colorOpe() const {
+    CyMedia::ImageColorOpe ope;
+    ope.bayerFunc = m_view ? m_view->Demosaic() : CyMedia::DEMOSAIC_BILINEAR;
+    ope.YUVFunc = m_view ? m_view->YUVMethod() : CyMedia::BT601;
+    ope.stretchType = m_stretchType;
+    ope.stretch_S = m_stretchRange.start;
+    ope.stretch_E = m_stretchRange.end;
+    return ope;
+}
+
+void CyMediaDisImagePresenter::applyStretch(bool requestRepaint) {
+    if (!m_view || !m_view->imageDraw()) return;
+
+    const bool enabled = (m_stretchType != CyMedia::stretch_None)
+        && m_stretchRange.max > 0
+        && m_stretchRange.end > m_stretchRange.start;
+
+    if (enabled) {
+        m_view->imageDraw()->setStretchType(m_stretchType);
+        m_view->imageDraw()->setStreaChPara(
+            uint32_t(m_stretchRange.start),
+            uint32_t(m_stretchRange.end),
+            uint32_t(m_stretchRange.max));
+    }
+    else {
+        m_view->imageDraw()->setStretchType(CyMedia::stretch_None);
+    }
+
+    if (requestRepaint) {
+        m_view->viewport()->update();
+        if (m_view->thumnailWidget() && m_view->thumbnailVisible()) {
+            m_view->thumnailWidget()->update();
+        }
+    }
+}
+
+bool CyMediaDisImagePresenter::setStretchState(
+    CyMedia::StretchType type, int start, int end, int max, bool notify) {
+    if (type == CyMedia::stretch_None) {
+        if (m_stretchType == CyMedia::stretch_None) return false;
+        m_stretchType = type;
+        applyStretch(true);
+        if (notify) {
+            emit stretchChanged(int(type),
+                m_stretchRange.start, m_stretchRange.end, m_stretchRange.max);
+        }
+        return true;
+    }
+
+    if (max <= 0) {
+        if (m_stretchType == type) return false;
+        m_stretchType = type;
+        applyStretch(true);
+        if (notify) emit stretchChanged(int(type), start, end, max);
+        return true;
+    }
+
+    start = qBound(0, start, max - 1);
+    end = qBound(start + 1, end, max);
+
+    if (m_stretchType == type
+        && m_stretchRange.start == start
+        && m_stretchRange.end == end
+        && m_stretchRange.max == max) {
+        return false;
+    }
+
+    m_stretchType = type;
+    m_stretchRange = { start, end, max };
+    m_pendingStretch = false;
+
+    applyStretch(true);
+    if (notify) emit stretchChanged(int(type), start, end, max);
+    return true;
+}
+
+void CyMediaDisImagePresenter::updateStretchForImageInfo(
+    const CyMedia::ImageShowInfo& info) {
+    int newMax = bitMaxFor(info.bit);
+    if (m_stretchType == CyMedia::stretch_Lab) newMax = 100;
+    if (newMax <= 0) return;
+
+    const int oldMax = m_stretchRange.max;
+    if (oldMax == newMax && !m_pendingStretch) return;
+
+    int start = m_stretchRange.start;
+    int end = m_stretchRange.end;
+
+    if (m_pendingStretch) {
+        start = m_pendingStart;
+        end = m_pendingEnd;
+        m_pendingStretch = false;
+    }
+    else if (oldMax <= 0 || (start == 0 && end == oldMax)) {
+        // 首帧或原来是全量程：跟着位深扩展到新的全量程。
+        start = 0;
+        end = newMax;
+    }
+
+    if (m_stretchType == CyMedia::stretch_None) {
+        // 未启用拉伸也记录量程，否则之后打开面板还是旧位深。
+        start = qBound(0, start, newMax - 1);
+        end = qBound(start + 1, end, newMax);
+        m_stretchRange = { start, end, newMax };
+        return;
+    }
+
+    // 绝对窗口只做 clamp；越界部分收回新量程。
+    setStretchState(m_stretchType, start, end, newMax, true);
+}
+
+int CyMediaDisImagePresenter::stretchMaxForType(CyMedia::StretchType type) const {
+    if (type == CyMedia::stretch_Lab) return 100;
+    if (!hasImage()) return 0;
+    QMutexLocker lock(&m_infoMutex);
+    return bitMaxFor(m_info.bit);
+}
+
+int CyMediaDisImagePresenter::stretchMaxForCurrentImage() const {
+    return stretchMaxForType(m_stretchType);
+}
+
 bool CyMediaDisImagePresenter::ensureUploadContext() {
     if (!m_view || !m_view->imageDraw()) return false;
 
@@ -235,6 +423,7 @@ void CyMediaDisImagePresenter::applyInfoUpdate(
         m_pendingThumbRefresh.store(true, std::memory_order_release);
     }
 
+    updateStretchForImageInfo(info);
     emit imageSizeChanged(info.width, info.height, int(info.bit));
 }
 

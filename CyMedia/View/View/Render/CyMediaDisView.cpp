@@ -224,6 +224,8 @@ CyMediaDisView::CyMediaDisView(QWidget* parent /*= nullptr*/)
     m_presenter = new CyMediaDisImagePresenter(this, this);
     connect(m_presenter, &CyMediaDisImagePresenter::imageSizeChanged,
         this, &CyMediaDisView::imageSizeChanged);
+    connect(m_presenter, &CyMediaDisImagePresenter::stretchChanged,
+        this, &CyMediaDisView::stretchChanged);
 
     // 初始化缩略图窗口
     //m_Thumbnail = new CyMediaDisViewThumbnail(this, this);
@@ -540,6 +542,32 @@ void CyMediaDisView::clearImage() {
 
 double CyMediaDisView::displayFps() const {
     return m_presenter ? m_presenter->displayFps() : 0.0;
+}
+
+//==================== 灰度拉伸 ====================
+
+CyMedia::StretchType CyMediaDisView::stretchType() const {
+    return m_presenter ? m_presenter->stretchType() : CyMedia::stretch_None;
+}
+
+void CyMediaDisView::setStretchType(CyMedia::StretchType type) {
+    if (m_presenter) m_presenter->setStretchType(type);
+}
+
+void CyMediaDisView::setStretchPara(uint32_t start /*= 0*/, uint32_t end /*= 0*/) {
+    if (m_presenter) m_presenter->setStretchPara(start, end);
+}
+
+CyMedia::StretchRange CyMediaDisView::stretchRange() const {
+    return m_presenter ? m_presenter->stretchRange() : CyMedia::StretchRange();
+}
+
+bool CyMediaDisView::isStretchEnabled() const {
+    return m_presenter && m_presenter->isStretchEnabled();
+}
+
+CyMedia::ImageColorOpe CyMediaDisView::colorOpe() const {
+    return m_presenter ? m_presenter->colorOpe() : CyMedia::ImageColorOpe();
 }
 
 //==================== 显示参数 ====================
