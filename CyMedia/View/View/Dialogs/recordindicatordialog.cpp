@@ -1,5 +1,5 @@
 #include "recordindicatordialog.h"
-#include "../Widgets/ledindicator.h"
+#include "ledindicator.h"
 
 #include <QHBoxLayout>
 #include <QLabel>

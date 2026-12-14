@@ -149,22 +149,13 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <QtMoc Include="View\View\Widgets\ledindicator.h" />
-    <QtMoc Include="View\View\Widgets\GrayMeasurement.h" />
-    <QtMoc Include="View\View\Widgets\GrayStretch.h" />
-    <QtMoc Include="View\View\Widgets\CyHistogramView.h" />
-    <QtMoc Include="View\View\Widgets\CyCellStepper.h" />
-    <QtMoc Include="View\View\Widgets\cycustomwidget.h" />
-    <QtMoc Include="View\View\Widgets\cycustomwidget.cpp">
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
-    </QtMoc>
+    <QtMoc Include="View\View\Dialogs\ledindicator.h" />
+    
+    
+    
+    
+    
+    
     <QtMoc Include="View\View\Dialogs\recordindicatordialog.h" />
     <QtMoc Include="View\View\Dialogs\rectimeitem.h" />
     <QtMoc Include="View\View\Dialogs\LicenseW.h" />
@@ -226,11 +217,11 @@
     <ClCompile Include="View\View\Render\CyMediaDisViewThumbnail.cpp" />
     <ClCompile Include="View\View\Session\CyMediaDisSession.cpp" />
     <ClCompile Include="View\View\Ui\ImageShowWindow.cpp" />
-    <ClCompile Include="View\View\Widgets\CyCellStepper.cpp" />
-    <ClCompile Include="View\View\Widgets\CyHistogramView.cpp" />
-    <ClCompile Include="View\View\Widgets\GrayMeasurement.cpp" />
-    <ClCompile Include="View\View\Widgets\GrayStretch.cpp" />
-    <ClCompile Include="View\View\Widgets\ledindicator.cpp" />
+    
+    
+    
+    
+    <ClCompile Include="View\View\Dialogs\ledindicator.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="View\View\DisplayTypes.h" />
@@ -256,7 +247,7 @@
     <ProjectReference Include="CyMediaAnnotation.vcxproj"><Project>{A6666666-6666-4666-8666-666666666666}</Project></ProjectReference><ProjectReference Include="CyMediaSupport.vcxproj">
       <Project>{A5555555-5555-4555-8555-555555555555}</Project>
     </ProjectReference>
-  </ItemGroup>
+  <ProjectReference Include="CyMediaWidgets.vcxproj"><Project>{A7777777-7777-4777-8777-777777777777}</Project></ProjectReference></ItemGroup>
   <ItemDefinitionGroup>
     <QtMoc>
       <QtMocDir>$(SolutionDir)OutFile\BuildTemp\$(ProjectName)\$(Platform)\$(Configuration)\moc\</QtMocDir>

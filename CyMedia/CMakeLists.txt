@@ -198,6 +198,28 @@ target_link_libraries(CyMediaAnnotation
         Qt5::Widgets
 )
 
+set(CYMEDIA_WIDGETS_SOURCES
+    View/View/Widgets/CyCellStepper.cpp
+    View/View/Widgets/CyHistogramView.cpp
+    View/View/Widgets/GrayMeasurement.cpp
+    View/View/Widgets/GrayStretch.cpp
+    View/View/Widgets/cycustomwidget.cpp
+)
+add_library(CyMediaWidgets STATIC ${CYMEDIA_WIDGETS_SOURCES})
+target_include_directories(CyMediaWidgets
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/View>
+        $<INSTALL_INTERFACE:include>
+)
+target_compile_definitions(CyMediaWidgets PRIVATE QT_NO_PRINTER)
+target_link_libraries(CyMediaWidgets
+    PUBLIC
+        CyMediaCommon
+        CyMediaCalc
+        CyMediaSupport
+        Qt5::Widgets
+)
+
 set(CYMEDIA_VIEW_SOURCES
     View/View/Display.cpp
     View/View/Dialogs/LicenseW.cpp
@@ -208,12 +230,7 @@ set(CYMEDIA_VIEW_SOURCES
     View/View/Render/ImageProcessor.cpp
     View/View/Session/CyMediaDisSession.cpp
     View/View/Ui/ImageShowWindow.cpp
-    View/View/Widgets/ledindicator.cpp
-    View/View/Widgets/cycustomwidget.cpp
-    View/View/Widgets/CyCellStepper.cpp
-    View/View/Widgets/CyHistogramView.cpp
-    View/View/Widgets/GrayMeasurement.cpp
-    View/View/Widgets/GrayStretch.cpp
+    View/View/Dialogs/ledindicator.cpp
     View/View/Render/CyDMediaDisScen.cpp
     View/View/Render/CyMediaDisImagePresenter.cpp
     View/View/Render/CyMediaDisView.cpp
@@ -236,6 +253,7 @@ target_link_libraries(CyMediaView
         CyMediaCalc
         CyMediaSupport
         CyMediaAnnotation
+        CyMediaWidgets
         Qt5::Core
         Qt5::Gui
         Qt5::Widgets
@@ -244,7 +262,7 @@ target_link_libraries(CyMediaView
 
 # 便利聚合目标：不是独立产物，只是把已启用的模块串起来。
 add_library(CyMediaAll INTERFACE)
-target_link_libraries(CyMediaAll INTERFACE CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaView)
+target_link_libraries(CyMediaAll INTERFACE CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaWidgets CyMediaView)
 if(CYMEDIA_BUILD_IMAGE)
     target_link_libraries(CyMediaAll INTERFACE CyMediaImage)
 endif()
@@ -257,7 +275,7 @@ endif()
 # ---------------------------------------------------------------------------
 include(GNUInstallDirs)
 
-set(CYMEDIA_INSTALL_TARGETS CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaView)
+set(CYMEDIA_INSTALL_TARGETS CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaWidgets CyMediaView)
 if(CYMEDIA_BUILD_IMAGE)
     list(APPEND CYMEDIA_INSTALL_TARGETS CyMediaImage)
 endif()
