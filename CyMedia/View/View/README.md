@@ -87,6 +87,7 @@ items->setLineWidth(3.0);                         // 影响已有项 + 之后新
 
 `setNewItemColor()` / `setNewItemLineWidth()` 不会改动已经添加的图形；`setLineWidth()` 仍保留“立即作用于全部已有项”的语义，并会清掉新的“仅新项”线宽覆盖。
 标注不再有独立的“主题色/选中高亮色”：颜色由 `setNewItemColor()` 统一设置，选中与未选中使用同一颜色。
+未调用 `setNewItemColor()` 时，默认颜色为 `#2AA3C6`（原主题青），不是灰色。
 
 ## 5. 推帧
 

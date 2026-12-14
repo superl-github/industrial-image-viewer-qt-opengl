@@ -485,9 +485,9 @@ namespace CyDisDrawItem {
             m_contour_color_select = m_flickeringColor;
         }
         else {
-            // 显示灰色
-            m_contour_color_unselect = Qt::gray;
-            m_contour_color_select = Qt::gray;
+            // 恢复闪烁前的原始颜色（可能是用户设置色或默认色）
+            m_contour_color_unselect = m_oldContourColorUnselect;
+            m_contour_color_select = m_oldContourColorSelect;
         }
         //文本
         if (m_label) m_label->setBrush(isSelected() ? m_contour_color_select

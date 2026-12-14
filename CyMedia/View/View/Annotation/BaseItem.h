@@ -115,9 +115,10 @@ namespace CyDisDrawItem {
     protected:
         QUuid m_id;
 
-        QColor m_contour_color_unselect = Qt::gray;
-        // 选中/未选中默认同色；颜色由外部（ItemManager::setNewItemColor）统一设置。
-        QColor m_contour_color_select = Qt::gray;
+        // 默认颜色（非灰色）；外部可用 ItemManager::setNewItemColor() 覆盖。
+        QColor m_contour_color_unselect = QColor(0x2a, 0xa3, 0xc6);
+        // 选中/未选中默认同色，不再使用单独的主题高亮色。
+        QColor m_contour_color_select = QColor(0x2a, 0xa3, 0xc6);
         QColor m_handleColor = Qt::white;
         /// 线条宽度（屏幕像素）；1px 为默认细线。
         qreal m_lineWidth = 1.0;
