@@ -183,6 +183,16 @@ set(CYMEDIA_ANNOTATION_SOURCES
     View/View/Annotation/Item_Rect.cpp
     View/View/Annotation/ItemFactory.cpp
     View/View/Annotation/ItemManager.cpp
+    View/View/Annotation/BaseItem.h
+    View/View/Annotation/DrawItem.h
+    View/View/Annotation/DrawItemTool.h
+    View/View/Annotation/ItemManager.h
+    View/View/Annotation/Item_Ellipse.h
+    View/View/Annotation/Item_Line.h
+    View/View/Annotation/Item_Point.h
+    View/View/Annotation/Item_Polygon.h
+    View/View/Annotation/Item_Rect.h
+    View/View/Annotation/ItemFactory.h
 )
 add_library(CyMediaAnnotation STATIC ${CYMEDIA_ANNOTATION_SOURCES})
 target_include_directories(CyMediaAnnotation
@@ -205,6 +215,11 @@ if(CYMEDIA_BUILD_WIDGETS)
         View/View/Widgets/GrayMeasurement.cpp
         View/View/Widgets/GrayStretch.cpp
         View/View/Widgets/cycustomwidget.cpp
+        View/View/Widgets/CyCellStepper.h
+        View/View/Widgets/CyHistogramView.h
+        View/View/Widgets/GrayMeasurement.h
+        View/View/Widgets/GrayStretch.h
+        View/View/Widgets/cycustomwidget.h
     )
     add_library(CyMediaWidgets STATIC ${CYMEDIA_WIDGETS_SOURCES})
     target_include_directories(CyMediaWidgets
@@ -236,7 +251,11 @@ set(CYMEDIA_VIEW_SOURCES
     View/View/Render/CyMediaDisViewThumbnail.cpp
 
 )
-file(GLOB_RECURSE CYMEDIA_VIEW_HEADERS CONFIGURE_DEPENDS View/View/*.h)
+file(GLOB_RECURSE CYMEDIA_VIEW_HEADERS CONFIGURE_DEPENDS
+    View/View/Render/*.h
+    View/View/Dialogs/*.h
+)
+list(APPEND CYMEDIA_VIEW_HEADERS View/View/DisplayTypes.h)
 set(CYMEDIA_VIEW_COMMON_HEADERS common/CyMediaI18n.h common/CyMediaLog.h common/ResourceInit.h)
 add_library(CyMediaView STATIC ${CYMEDIA_VIEW_SOURCES} ${CYMEDIA_VIEW_HEADERS} ${CYMEDIA_VIEW_COMMON_HEADERS})
 target_include_directories(CyMediaView
