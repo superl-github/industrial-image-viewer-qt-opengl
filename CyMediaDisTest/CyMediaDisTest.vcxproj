@@ -277,6 +277,8 @@ copy "$(ProjectDir)App_en_US.qm" "$(OutDir)"</Command>
     <QtMoc Include="CyMediaDisTest.h" />
     <ClCompile Include="CyMediaDisTest.cpp" />
     <QtMoc Include="CySessionWindow.h" />
+    <QtMoc Include="CyTestFramePipeline.h" />
+    <ClCompile Include="CyTestFramePipeline.cpp" />
     <QtMoc Include="CySessionWindow.cpp">
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
       <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>

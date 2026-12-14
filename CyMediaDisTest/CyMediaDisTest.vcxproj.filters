@@ -75,6 +75,12 @@
     <QtMoc Include="CySessionWindow.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <QtMoc Include="CyTestFramePipeline.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <ClCompile Include="CyTestFramePipeline.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <QtMoc Include="CySessionWindow.cpp">
       <Filter>Source Files</Filter>
     </QtMoc>
