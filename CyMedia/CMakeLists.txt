@@ -1,18 +1,24 @@
 # =============================================================================
-# CyMedia 2.0 —— 四个静态模块 + header-only 公共定义
+# CyMedia 3.0 —— 七个静态模块 + header-only 公共定义
 #
-#   CyMediaCommon  (INTERFACE)  公共头、导出宏、include 根
-#   CyMediaCalc    (STATIC)     计算：色彩转换 / 直方图 / 去马赛克
-#   CyMediaImage   (STATIC)     图像：BMP/JPG/RAW 读写
-#   CyMediaVideo   (STATIC)     视频：FFmpeg / RAW 视频
-#   CyMediaView    (STATIC)     渲染窗口：标注 / 渲染 / 面板 / 会话 / 门面
+#   CyMediaCommon      (INTERFACE)  公共头、导出宏、include 根
+#   CyMediaCalc        (STATIC)     计算：色彩转换 / 直方图 / 去马赛克
+#   CyMediaImage       (STATIC)     图像：BMP/JPG/RAW 读写
+#   CyMediaVideo       (STATIC)     视频：FFmpeg / RAW 视频
+#   CyMediaSupport     (STATIC)     日志 / 翻译 / Qt 资源
+#   CyMediaAnnotation  (STATIC)     标注：图元 / Manager / Tool
+#   CyMediaWidgets     (STATIC)     灰度拉伸 / 灰度测量 / 直方图面板
+#   CyMediaView        (STATIC)     渲染窗口：View / 内置场景 / 对话框
 #
 # 依赖方向：
-#   Calc  -> Common
-#   Image -> Common, Calc
-#   Video -> Common, FFmpeg
-#   View  -> Common, Calc, Qt/OpenGL
-#   Demo  -> Calc + Image + Video + View
+#   Calc       -> Common
+#   Image      -> Common, Calc
+#   Video      -> Common, FFmpeg
+#   Support    -> Common, Qt Core
+#   Annotation -> Common, Support, Qt Widgets
+#   Widgets    -> Common, Calc, Support, Qt Widgets
+#   View       -> Common, Calc, Support, Qt Core/Gui/Widgets/OpenGL
+#   Demo       -> 全部
 # =============================================================================
 
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
@@ -58,27 +64,27 @@ endif()
 # 计算
 # ---------------------------------------------------------------------------
 set(CYMEDIA_CALC_HEADERS
-    Calc/Calculate/CalcBayer.h
-    Calc/Calculate/CalcColor.h
-    Calc/Calculate/CalcMono.h
-    Calc/Calculate/CalcRgb.h
-    Calc/Calculate/CalcYUV.h
-    Calc/Calculate/Calculate.h
+    Calc/CalcBayer.h
+    Calc/CalcColor.h
+    Calc/CalcMono.h
+    Calc/CalcRgb.h
+    Calc/CalcYUV.h
+    Calc/Calculate.h
 )
 set(CYMEDIA_CALC_SOURCES
-    Calc/Calculate/CalcBayer.cpp
-    Calc/Calculate/CalcColor.cpp
-    Calc/Calculate/CalcMono.cpp
-    Calc/Calculate/CalcRgb.cpp
-    Calc/Calculate/CalcYUV.cpp
-    Calc/Calculate/Calculate.cpp
-    Calc/Calculate/StbImageImpl.cpp
+    Calc/CalcBayer.cpp
+    Calc/CalcColor.cpp
+    Calc/CalcMono.cpp
+    Calc/CalcRgb.cpp
+    Calc/CalcYUV.cpp
+    Calc/Calculate.cpp
+    Calc/StbImageImpl.cpp
 )
 add_library(CyMediaCalc STATIC ${CYMEDIA_CALC_SOURCES} ${CYMEDIA_CALC_HEADERS})
 target_include_directories(CyMediaCalc
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Calc>
-        $<INSTALL_INTERFACE:include>
+        $<INSTALL_INTERFACE:include/Calculate>
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/stb_image
 )
@@ -160,45 +166,51 @@ if(CYMEDIA_BUILD_VIDEO)
 endif()
 
 # ---------------------------------------------------------------------------
-# 渲染窗口
+# 支撑：日志 / 翻译 / Qt 资源
 # ---------------------------------------------------------------------------
 set(CYMEDIA_SUPPORT_SOURCES
     View/common/CyMediaLog.cpp
     View/common/CyMediaI18n.cpp
     View/common/ResourceInit.cpp
+    common/CyMediaI18n.h
     CyMedia.qrc
 )
 add_library(CyMediaSupport STATIC ${CYMEDIA_SUPPORT_SOURCES})
 target_link_libraries(CyMediaSupport PUBLIC CyMediaCommon Qt5::Core)
 target_compile_definitions(CyMediaSupport PRIVATE QT_NO_PRINTER)
 
+# ---------------------------------------------------------------------------
+# 标注
+# ---------------------------------------------------------------------------
 set(CYMEDIA_ANNOTATION_SOURCES
-    View/View/Annotation/BaseItem.cpp
-    View/View/Annotation/DrawItem.cpp
-    View/View/Annotation/DrawItemTool.cpp
-    View/View/Annotation/Item_Ellipse.cpp
-    View/View/Annotation/Item_Line.cpp
-    View/View/Annotation/Item_Point.cpp
-    View/View/Annotation/Item_Polygon.cpp
-    View/View/Annotation/Item_Rect.cpp
-    View/View/Annotation/ItemFactory.cpp
-    View/View/Annotation/ItemManager.cpp
-    View/View/Annotation/BaseItem.h
-    View/View/Annotation/DrawItem.h
-    View/View/Annotation/DrawItemTool.h
-    View/View/Annotation/ItemManager.h
-    View/View/Annotation/Item_Ellipse.h
-    View/View/Annotation/Item_Line.h
-    View/View/Annotation/Item_Point.h
-    View/View/Annotation/Item_Polygon.h
-    View/View/Annotation/Item_Rect.h
-    View/View/Annotation/ItemFactory.h
+    View/Annotation/Annotation.cpp
+    View/Annotation/AnnotationFactory.cpp
+    View/Annotation/AnnotationManager.cpp
+    View/Annotation/AnnotationTool.cpp
+    View/Annotation/BaseItem.cpp
+    View/Annotation/Item_Ellipse.cpp
+    View/Annotation/Item_Line.cpp
+    View/Annotation/Item_Point.cpp
+    View/Annotation/Item_Polygon.cpp
+    View/Annotation/Item_Rect.cpp
 )
-add_library(CyMediaAnnotation STATIC ${CYMEDIA_ANNOTATION_SOURCES})
+set(CYMEDIA_ANNOTATION_HEADERS
+    View/Annotation/Annotation.h
+    View/Annotation/AnnotationFactory.h
+    View/Annotation/AnnotationManager.h
+    View/Annotation/AnnotationTool.h
+    View/Annotation/BaseItem.h
+    View/Annotation/Item_Ellipse.h
+    View/Annotation/Item_Line.h
+    View/Annotation/Item_Point.h
+    View/Annotation/Item_Polygon.h
+    View/Annotation/Item_Rect.h
+)
+add_library(CyMediaAnnotation STATIC ${CYMEDIA_ANNOTATION_SOURCES} ${CYMEDIA_ANNOTATION_HEADERS})
 target_include_directories(CyMediaAnnotation
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/View>
-        $<INSTALL_INTERFACE:include>
+        $<INSTALL_INTERFACE:include/View>
 )
 target_compile_definitions(CyMediaAnnotation PRIVATE QT_NO_PRINTER)
 target_link_libraries(CyMediaAnnotation
@@ -208,24 +220,29 @@ target_link_libraries(CyMediaAnnotation
         Qt5::Widgets
 )
 
+# ---------------------------------------------------------------------------
+# 控件（可选）：灰度拉伸 / 灰度测量 / 直方图
+# ---------------------------------------------------------------------------
 if(CYMEDIA_BUILD_WIDGETS)
     set(CYMEDIA_WIDGETS_SOURCES
-        View/View/Widgets/CyCellStepper.cpp
-        View/View/Widgets/CyHistogramView.cpp
-        View/View/Widgets/GrayMeasurement.cpp
-        View/View/Widgets/GrayStretch.cpp
-        View/View/Widgets/cycustomwidget.cpp
-        View/View/Widgets/CyCellStepper.h
-        View/View/Widgets/CyHistogramView.h
-        View/View/Widgets/GrayMeasurement.h
-        View/View/Widgets/GrayStretch.h
-        View/View/Widgets/cycustomwidget.h
+        View/Widgets/CyCellStepper.cpp
+        View/Widgets/CyHistogramView.cpp
+        View/Widgets/GrayMeasurement.cpp
+        View/Widgets/GrayStretch.cpp
+        View/Widgets/cycustomwidget.cpp
     )
-    add_library(CyMediaWidgets STATIC ${CYMEDIA_WIDGETS_SOURCES})
+    set(CYMEDIA_WIDGETS_HEADERS
+        View/Widgets/CyCellStepper.h
+        View/Widgets/CyHistogramView.h
+        View/Widgets/GrayMeasurement.h
+        View/Widgets/GrayStretch.h
+        View/Widgets/cycustomwidget.h
+    )
+    add_library(CyMediaWidgets STATIC ${CYMEDIA_WIDGETS_SOURCES} ${CYMEDIA_WIDGETS_HEADERS})
     target_include_directories(CyMediaWidgets
         PUBLIC
             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/View>
-            $<INSTALL_INTERFACE:include>
+            $<INSTALL_INTERFACE:include/View>
     )
     target_compile_definitions(CyMediaWidgets PRIVATE QT_NO_PRINTER)
     target_link_libraries(CyMediaWidgets
@@ -237,31 +254,32 @@ if(CYMEDIA_BUILD_WIDGETS)
     )
 endif()
 
+# ---------------------------------------------------------------------------
+# 渲染窗口
+# ---------------------------------------------------------------------------
 set(CYMEDIA_VIEW_SOURCES
-    View/View/Dialogs/LicenseW.cpp
-    View/View/Dialogs/RawInfoDialog.cpp
-    View/View/Dialogs/recordindicatordialog.cpp
-    View/View/Dialogs/rectimeitem.cpp
-    View/View/Render/ImageProcessor.cpp
-    View/View/Dialogs/ledindicator.cpp
-    View/View/Render/CyDMediaDisScen.cpp
-    View/View/Render/CyMediaDisImagePresenter.cpp
-    View/View/Render/CyMediaDisView.cpp
-    View/View/Render/CyMediaDisViewBckDraw.cpp
-    View/View/Render/CyMediaDisViewThumbnail.cpp
-
+    View/Render/CyDMediaDisScen.cpp
+    View/Render/CyMediaDisImagePresenter.cpp
+    View/Render/CyMediaDisView.cpp
+    View/Render/CyMediaDisViewBckDraw.cpp
+    View/Render/CyMediaDisViewThumbnail.cpp
+    View/Render/ImageProcessor.cpp
+    View/Dialogs/ledindicator.cpp
+    View/Dialogs/LicenseW.cpp
+    View/Dialogs/RawInfoDialog.cpp
+    View/Dialogs/recordindicatordialog.cpp
+    View/Dialogs/rectimeitem.cpp
 )
 file(GLOB_RECURSE CYMEDIA_VIEW_HEADERS CONFIGURE_DEPENDS
-    View/View/Render/*.h
-    View/View/Dialogs/*.h
+    View/Render/*.h
+    View/Dialogs/*.h
 )
-list(APPEND CYMEDIA_VIEW_HEADERS View/View/DisplayTypes.h)
-set(CYMEDIA_VIEW_COMMON_HEADERS common/CyMediaI18n.h common/CyMediaLog.h common/ResourceInit.h)
-add_library(CyMediaView STATIC ${CYMEDIA_VIEW_SOURCES} ${CYMEDIA_VIEW_HEADERS} ${CYMEDIA_VIEW_COMMON_HEADERS})
+list(APPEND CYMEDIA_VIEW_HEADERS View/DisplayTypes.h)
+add_library(CyMediaView STATIC ${CYMEDIA_VIEW_SOURCES} ${CYMEDIA_VIEW_HEADERS})
 target_include_directories(CyMediaView
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/View>
-        $<INSTALL_INTERFACE:include>
+        $<INSTALL_INTERFACE:include/View>
 )
 target_compile_definitions(CyMediaView PRIVATE QT_NO_PRINTER)
 target_link_libraries(CyMediaView
@@ -315,7 +333,7 @@ install(DIRECTORY common/
 install(FILES common/CyMediaBaseDef.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
-install(DIRECTORY Calc/Calculate/
+install(DIRECTORY Calc/
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/Calculate
     FILES_MATCHING PATTERN "*.h"
 )
@@ -332,34 +350,37 @@ if(CYMEDIA_BUILD_VIDEO)
     )
 endif()
 install(FILES
-    View/View/DisplayTypes.h
+    View/DisplayTypes.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View
 )
 install(FILES
-    View/View/Render/CyMediaDisView.h
+    View/Render/CyMediaDisView.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Render
 )
 install(FILES
-    View/View/Annotation/DrawItem.h
-    View/View/Annotation/BaseItem.h
-    View/View/Annotation/ItemManager.h
-    View/View/Annotation/DrawItemTool.h
+    View/Annotation/Annotation.h
+    View/Annotation/AnnotationFactory.h
+    View/Annotation/AnnotationManager.h
+    View/Annotation/AnnotationTool.h
+    View/Annotation/BaseItem.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Annotation
 )
 if(CYMEDIA_BUILD_WIDGETS)
     install(FILES
-        View/View/Widgets/GrayStretch.h
-        View/View/Widgets/GrayMeasurement.h
+        View/Widgets/GrayStretch.h
+        View/Widgets/GrayMeasurement.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Widgets
     )
 endif()
 install(FILES
-    View/View/Dialogs/RawInfoDialog.h
-    View/View/Dialogs/recordindicatordialog.h
-    View/View/Dialogs/rectimeitem.h
+    View/Dialogs/LicenseW.h
+    View/Dialogs/RawInfoDialog.h
+    View/Dialogs/ledindicator.h
+    View/Dialogs/recordindicatordialog.h
+    View/Dialogs/rectimeitem.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Dialogs
 )
-install(FILES View/View/README.md
+install(FILES View/README.md
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View
 )
 

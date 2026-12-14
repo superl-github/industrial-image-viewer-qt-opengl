@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -149,78 +149,12 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <QtMoc Include="View\View\Dialogs\ledindicator.h" />
-    
-    
-    
-    
-    
-    
-    <QtMoc Include="View\View\Dialogs\recordindicatordialog.h" />
-    <QtMoc Include="View\View\Dialogs\rectimeitem.h" />
-    <QtMoc Include="View\View\Dialogs\LicenseW.h" />
-    <QtMoc Include="View\View\Dialogs\RawInfoDialog.h" />
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    <QtMoc Include="View\View\Render\CyDMediaDisScen.h" />
-    <QtMoc Include="View\View\Render\CyMediaDisImagePresenter.h" />
-    <QtMoc Include="View\View\Render\CyMediaDisView.h" />
-    <QtMoc Include="View\View\Render\CyMediaDisViewBckDraw.h" />
-    <QtMoc Include="View\View\Render\CyMediaDisViewThumbnail.h" />
-    
-    
-    
-    
-  </ItemGroup>
-  <ItemGroup>
     <QtTranslation Include="I18n\CyMedia_en_US.ts" />
     <QtTranslation Include="I18n\CyMedia_zh_CN.ts">
       <QmOutputDir>$(ProjectDir)resources\translate\</QmOutputDir>
     </QtTranslation>
   </ItemGroup>
   <ItemGroup>
-    
-    
-    
-    
-    
-    <ClCompile Include="View\View\Dialogs\LicenseW.cpp" />
-    <ClCompile Include="View\View\Dialogs\RawInfoDialog.cpp" />
-    <ClCompile Include="View\View\Dialogs\recordindicatordialog.cpp" />
-    <ClCompile Include="View\View\Dialogs\rectimeitem.cpp" />
-    
-    <ClCompile Include="View\View\Render\ImageProcessor.cpp" />
-    <ClCompile Include="View\View\Render\CyDMediaDisScen.cpp" />
-    <ClCompile Include="View\View\Render\CyMediaDisImagePresenter.cpp" />
-    <ClCompile Include="View\View\Render\CyMediaDisView.cpp" />
-    <ClCompile Include="View\View\Render\CyMediaDisViewBckDraw.cpp" />
-    <ClCompile Include="View\View\Render\CyMediaDisViewThumbnail.cpp" />
-    
-    
-    
-    
-    
-    
-    <ClCompile Include="View\View\Dialogs\ledindicator.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="View\View\DisplayTypes.h" />
-    <ClInclude Include="View\View\Annotation\DrawItem.h" />
-    
-    <ClInclude Include="View\View\Annotation\ItemFactory.h" />
-    
-    <ClInclude Include="View\View\Render\ImageProcessor.h" />
     <ClInclude Include="common\CyMediaBaseDef.h" />
     <ClInclude Include="common\CyMediaLog.h" />
     <ClInclude Include="common\Export.h" />
@@ -230,6 +164,20 @@
     <ClInclude Include="common\ParseTypes.h" />
     <ClInclude Include="common\ResourceInit.h" />
     <ClInclude Include="common\Version.h" />
+    <ClInclude Include="View\DisplayTypes.h" />
+    <ClInclude Include="View\Render\ImageProcessor.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="View\Dialogs\ledindicator.h" />
+    <QtMoc Include="View\Dialogs\LicenseW.h" />
+    <QtMoc Include="View\Dialogs\RawInfoDialog.h" />
+    <QtMoc Include="View\Dialogs\recordindicatordialog.h" />
+    <QtMoc Include="View\Dialogs\rectimeitem.h" />
+    <QtMoc Include="View\Render\CyDMediaDisScen.h" />
+    <QtMoc Include="View\Render\CyMediaDisImagePresenter.h" />
+    <QtMoc Include="View\Render\CyMediaDisView.h" />
+    <QtMoc Include="View\Render\CyMediaDisViewBckDraw.h" />
+    <QtMoc Include="View\Render\CyMediaDisViewThumbnail.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="CyMediaCalc.vcxproj">
@@ -238,6 +186,19 @@
     <ProjectReference Include="CyMediaSupport.vcxproj">
       <Project>{A5555555-5555-4555-8555-555555555555}</Project>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="View\Dialogs\ledindicator.cpp" />
+    <ClCompile Include="View\Dialogs\LicenseW.cpp" />
+    <ClCompile Include="View\Dialogs\RawInfoDialog.cpp" />
+    <ClCompile Include="View\Dialogs\recordindicatordialog.cpp" />
+    <ClCompile Include="View\Dialogs\rectimeitem.cpp" />
+    <ClCompile Include="View\Render\CyDMediaDisScen.cpp" />
+    <ClCompile Include="View\Render\CyMediaDisImagePresenter.cpp" />
+    <ClCompile Include="View\Render\CyMediaDisView.cpp" />
+    <ClCompile Include="View\Render\CyMediaDisViewBckDraw.cpp" />
+    <ClCompile Include="View\Render\CyMediaDisViewThumbnail.cpp" />
+    <ClCompile Include="View\Render\ImageProcessor.cpp" />
   </ItemGroup>
   <ItemDefinitionGroup>
     <QtMoc>
@@ -249,6 +210,18 @@
     <QtUic>
       <QtUicDir>$(SolutionDir)OutFile\BuildTemp\$(ProjectName)\$(Platform)\$(Configuration)\uic\</QtUicDir>
     </QtUic>
+    <QtTranslation>
+      <NoObsolete Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</NoObsolete>
+    </QtTranslation>
+    <QtTranslation>
+      <NoObsolete Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</NoObsolete>
+    </QtTranslation>
+    <QtTranslation>
+      <NoObsolete Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</NoObsolete>
+    </QtTranslation>
+    <QtTranslation>
+      <NoObsolete Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</NoObsolete>
+    </QtTranslation>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

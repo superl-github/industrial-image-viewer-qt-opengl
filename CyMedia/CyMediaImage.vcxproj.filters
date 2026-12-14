@@ -4,36 +4,33 @@
     <Filter Include="common">
       <UniqueIdentifier>{caf47f43-4f95-4c3d-ba6f-1662a89ec712}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Image">
-      <UniqueIdentifier>{b7fb57dd-9f0f-4f00-8852-2f1994453397}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Image\Parse">
-      <UniqueIdentifier>{dd780682-e9f3-4fe9-b569-104cf6eefe22}</UniqueIdentifier>
+    <Filter Include="Parse">
+      <UniqueIdentifier>{722fce55-fc5b-4d39-aea0-aca8b007bc30}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Image\Parse\ImageParse.cpp">
-      <Filter>Image\Parse</Filter>
-    </ClCompile>
-    <ClCompile Include="Image\Parse\FileFunc.cpp">
-      <Filter>Image\Parse</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Image\Parse\ImageParse.h">
-      <Filter>Image\Parse</Filter>
-    </ClInclude>
-    <ClInclude Include="Image\Parse\FileFunc.h">
-      <Filter>Image\Parse</Filter>
-    </ClInclude>
-    <ClInclude Include="Image\Parse\RawImageFormat.h">
-      <Filter>Image\Parse</Filter>
-    </ClInclude>
     <ClInclude Include="common\ParseTypes.h">
       <Filter>common</Filter>
     </ClInclude>
     <ClInclude Include="common\ImageTypes.h">
       <Filter>common</Filter>
     </ClInclude>
+    <ClInclude Include="Image\Parse\FileFunc.h">
+      <Filter>Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Image\Parse\ImageParse.h">
+      <Filter>Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Image\Parse\RawImageFormat.h">
+      <Filter>Parse</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Image\Parse\FileFunc.cpp">
+      <Filter>Parse</Filter>
+    </ClCompile>
+    <ClCompile Include="Image\Parse\ImageParse.cpp">
+      <Filter>Parse</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

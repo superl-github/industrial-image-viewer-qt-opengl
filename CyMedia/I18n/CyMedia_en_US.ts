@@ -13,116 +13,33 @@
     </message>
 </context>
 <context>
-    <name>CyDisDrawItem::BaseItem</name>
+    <name>CyHistogramView</name>
     <message>
-        <source>Geometric shapes</source>
+        <source>Gray</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Delete</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>CyDisDrawItem::CyMediaDisEllipseItem_Menu_geo</name>
-    <message>
-        <source>Width</source>
+        <source>Red</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Height</source>
+        <source>Green</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Confirm</source>
+        <source>Blue</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>CyDisDrawItem::CyMediaDisLineItem_Menu_geo</name>
-    <message>
-        <source>point1</source>
+        <source>Grayscale</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>point2</source>
+        <source>Quantity</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Line type</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Free</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Horizon</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>vertical</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>confirm</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>CyDisDrawItem::CyMediaDisPointItem_Menu_geo</name>
-    <message>
-        <source>confirm</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>CyDisDrawItem::CyMediaDisPolygonItem_Menu_geo</name>
-    <message>
-        <source>width</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>height</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>confirm</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>CyDisDrawItem::CyMediaDisRectItem_Menu_geo</name>
-    <message>
-        <source>width</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>height</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>confirm</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>cancel</source>
+        <source>Horizontal axis</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -167,33 +84,6 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
     </message>
     <message>
         <source>For other third-party components, please refer to LICENSE_QT_CN.txt, LICENSE_QT_EN.txt and LGPL-2.1.txt in the installation directory.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>CyMedia::DisplayToolBar</name>
-    <message>
-        <source>Zoom In</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Zoom Out</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Actual Size</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Fit to window</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Flip Horizontal</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Flip Vertical</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -275,26 +165,6 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Bars</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Line chart</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Outline</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>X/cell</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Y/cell</source>
         <translation type="unfinished"></translation>
     </message>
@@ -303,7 +173,7 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Raw data</source>
+        <source>Bayer raw data</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -350,30 +220,6 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>None</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Point</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rectangle</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Line</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Ellipse</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Polygon</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Reset shaft</source>
         <translation type="unfinished"></translation>
     </message>
@@ -390,22 +236,6 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Bars</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Line chart</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Outline</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>X/cell</source>
         <translation type="unfinished"></translation>
     </message>
@@ -417,35 +247,16 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
         <source>Auto Y</source>
         <translation type="unfinished"></translation>
     </message>
-</context>
-<context>
-    <name>CyHistogramView</name>
     <message>
-        <source>Gray</source>
+        <source>Row</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Red</source>
+        <source>Column</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Green</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Grayscale</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Quantity</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Horizontal axis</source>
+        <source>Distance</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

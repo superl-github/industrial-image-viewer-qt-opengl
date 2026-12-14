@@ -152,25 +152,24 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
   </ItemDefinitionGroup>
-
   <ItemGroup>
-    <ClCompile Include="Calc\Calculate\CalcBayer.cpp" />
-    <ClCompile Include="Calc\Calculate\CalcColor.cpp" />
-    <ClCompile Include="Calc\Calculate\CalcMono.cpp" />
-    <ClCompile Include="Calc\Calculate\CalcRgb.cpp" />
-    <ClCompile Include="Calc\Calculate\CalcYUV.cpp" />
-    <ClCompile Include="Calc\Calculate\Calculate.cpp" />
-    <ClCompile Include="Calc\Calculate\StbImageImpl.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Calc\Calculate\CalcBayer.h" />
-    <ClInclude Include="Calc\Calculate\CalcColor.h" />
-    <ClInclude Include="Calc\Calculate\CalcMono.h" />
-    <ClInclude Include="Calc\Calculate\CalcRgb.h" />
-    <ClInclude Include="Calc\Calculate\CalcYUV.h" />
-    <ClInclude Include="Calc\Calculate\Calculate.h" />
+    <ClInclude Include="Calc\CalcBayer.h" />
+    <ClInclude Include="Calc\CalcColor.h" />
+    <ClInclude Include="Calc\CalcMono.h" />
+    <ClInclude Include="Calc\CalcRgb.h" />
+    <ClInclude Include="Calc\Calculate.h" />
+    <ClInclude Include="Calc\CalcYUV.h" />
     <ClInclude Include="common\ImageTypes.h" />
     <ClInclude Include="common\Export.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Calc\CalcBayer.cpp" />
+    <ClCompile Include="Calc\CalcColor.cpp" />
+    <ClCompile Include="Calc\CalcMono.cpp" />
+    <ClCompile Include="Calc\CalcRgb.cpp" />
+    <ClCompile Include="Calc\Calculate.cpp" />
+    <ClCompile Include="Calc\CalcYUV.cpp" />
+    <ClCompile Include="Calc\StbImageImpl.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

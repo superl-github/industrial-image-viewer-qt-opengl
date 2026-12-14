@@ -1,6 +1,6 @@
 #include "ImageParse.h"
 #include "RawImageFormat.h"
-#include "Calculate/Calculate.h"
+#include "Calculate.h"
 
 #define STBI_WINDOWS_UTF8
 #include "stb_image.h"

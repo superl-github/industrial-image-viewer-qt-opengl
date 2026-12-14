@@ -2,14 +2,14 @@
 
 > 文档入口：
 > - 库级说明：[`CyMedia/README.md`](CyMedia/README.md)
-> - 显示模块：[`CyMedia/View/View/README.md`](CyMedia/View/View/README.md)
+> - 显示模块：[`CyMedia/View/README.md`](CyMedia/View/README.md)
 > - 示例程序：[`CyMediaDisTest/README.md`](CyMediaDisTest/README.md)
 > - 编码规范：[`docs/coding-style.md`](docs/coding-style.md)
 > - 发布包：[`GenRelease.bat`](GenRelease.bat)
 
 > **3.0 结构变更（重要）**：`CyMediaDis` 门面、`CyMediaDisSession`、`ImagePipeline`、`imgShow`、`IItemProvider` 已删除。
 > 库现在由 `CyMediaView` / `CyMediaAnnotation` / `CyMediaWidgets` 三个独立静态库组成，帧队列、线程、缓存与面板喂数据全部由应用层实现。
-> 最新装配方式、线程模型与公共头清单见 [`CyMedia/View/View/README.md`](CyMedia/View/View/README.md)；迁移步骤见 [`docs/3.0-view-only-migration.md`](docs/3.0-view-only-migration.md)。
+> 最新装配方式、线程模型与公共头清单见 [`CyMedia/View/README.md`](CyMedia/View/README.md)；迁移步骤见 [`docs/3.0-view-only-migration.md`](docs/3.0-view-only-migration.md)。
 > **本文以下仍保留 2.0 章节**（含 Pipeline/Display/Session 示例），仅作历史参考，不要按其中的 API 编写新代码。
 
 ## 1. 概述
@@ -29,28 +29,32 @@ CyMedia 是一个基于 **Qt5.14.2** 和 **OpenGL** 的 C++ 库（**2.0**），�
 
 ```text
 CyMedia/
-├── CyMedia/                 # 四个静态模块 + 公共头
+├── CyMedia/                 # 七个静态模块 + 公共头
 │   ├── common/              # header-only：ImageTypes / ParseTypes / Export / Log / Version
-│   ├── Calc/Calculate/      # 计算：色彩转换、直方图、去马赛克
+│   ├── Calc/                # 计算：色彩转换、直方图、去马赛克
 │   ├── Image/Parse/         # 图像：BMP/JPG/RAW 读写（不依赖 FFmpeg）
 │   ├── Video/Parse/         # 视频：FFmpeg / RAW 视频
-│   ├── View/                # 渲染窗口
-│   │   ├── View/            # Session / Pipeline / Render / Annotation / Widgets / Ui / Dialogs
+│   ├── View/                # 渲染窗口 + 标注 + 面板
+│   │   ├── Render/          # 内置场景 / OpenGL 后端
+│   │   ├── Annotation/      # 图元 / Manager / Tool
+│   │   ├── Widgets/         # 灰度拉伸 / 灰度测量 / 直方图
+│   │   ├── Dialogs/         # RAW 参数 / 录像提示 / License
 │   │   └── common/          # common 的 Qt 实现（日志、翻译、资源注册）
 │   ├── resources/           # ICONS / GLSL / translate / colorMap
 │   ├── 3rdparty/            # FFmpeg / stb_image
 │   ├── CyMedia.qrc
-│   ├── CyMediaCalc.vcxproj / CyMediaImage.vcxproj / CyMediaVideo.vcxproj / CyMediaView.vcxproj
+│   ├── CyMediaCalc.vcxproj / CyMediaImage.vcxproj / CyMediaVideo.vcxproj / CyMediaSupport.vcxproj
+│   ├── CyMediaAnnotation.vcxproj / CyMediaWidgets.vcxproj / CyMediaView.vcxproj
 │   └── CMakeLists.txt
-├── CyMediaDisTest/          # 示例/冒烟测试程序（同时链接四个模块）
+├── CyMediaDisTest/          # 示例/冒烟测试程序（链接全部模块）
 ├── OutFile/                 # 构建输出（已忽略）
 ├── CMakeLists.txt           # CMake 顶层入口
-├── CyMedia.sln              # VS 解决方案：四个静态库工程 + demo
+├── CyMedia.sln              # VS 解决方案：七个静态库工程 + demo
 ├── GenRelease.bat           # 静态发布包生成
 └── README.md
 ```
 
-`View` 的内部结构、数据流和线程模型见 [`CyMedia/View/View/README.md`](CyMedia/View/View/README.md)。
+`View` 的内部结构、数据流和线程模型见 [`CyMedia/View/README.md`](CyMedia/View/README.md)。
 
 ---
 
@@ -113,7 +117,7 @@ mindmap
 ### 3.1 显示模块 (`CyMediaDis`)
 
 显示模块的分层、数据流、线程模型和公开 API 见
-[`CyMedia/View/View/README.md`](CyMedia/View/View/README.md)。
+[`CyMedia/View/README.md`](CyMedia/View/README.md)。
 
 该模块提供完整的图像显示窗口，集成渲染、交互、工具面板。
 
@@ -498,12 +502,15 @@ cmake --build build-win32 --config Release --parallel
 CMake 目标（全部是 `STATIC`，`CyMediaCommon` 是 header-only `INTERFACE`）：
 
 - `CyMediaCommon`：公共头、`CYMEDIA_STATIC`、include 根、`/utf-8`；
-- `CyMediaCalc`：`Calc/Calculate/*`，纯 C++，不依赖 Qt/FFmpeg；
+- `CyMediaCalc`：`Calc/*`，纯 C++，不依赖 Qt/FFmpeg；
 - `CyMediaImage`：`Image/Parse/*`（BMP/JPG/RAW），依赖 `CyMediaCalc` 与 Qt Core；
 - `CyMediaVideo`：`Video/Parse/*`，依赖 FFmpeg 与 Qt Core；
-- `CyMediaView`：`View/View/*` + `View/common/*` + `CyMedia.qrc`，依赖 `CyMediaCalc` 与 Qt/OpenGL；
+- `CyMediaSupport`：`View/common/*` + `CyMedia.qrc`（日志 / 翻译 / Qt 资源），依赖 Qt Core；
+- `CyMediaAnnotation`：`View/Annotation/*`，依赖 `CyMediaSupport` 与 Qt Widgets；
+- `CyMediaWidgets`：`View/Widgets/*`，依赖 `CyMediaCalc` / `CyMediaSupport` 与 Qt Widgets；
+- `CyMediaView`：`View/Render/*` + `View/Dialogs/*` + `View/DisplayTypes.h`，依赖 `CyMediaCalc` 与 Qt/OpenGL；
 - `CyMediaAll`：把已启用模块串起来的便利 `INTERFACE` 目标（不是独立产物）；
-- `CyMediaDisTest`：Demo，显式链接四个模块。
+- `CyMediaDisTest`：Demo，显式链接全部模块。
 
 #### 6.2.1 源码集成（推荐）
 

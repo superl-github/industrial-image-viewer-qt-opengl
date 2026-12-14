@@ -152,20 +152,19 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
   </ItemDefinitionGroup>
-
+  <ItemGroup>
+    <ClInclude Include="common\ParseTypes.h" />
+    <ClInclude Include="Video\Parse\VideoFormatRegistry.h" />
+    <ClInclude Include="Video\Parse\VideoParse.h" />
+    <ClInclude Include="Video\Parse\VideoParseBase.h" />
+    <ClInclude Include="Video\Parse\VideoParseFfmpeg.h" />
+    <ClInclude Include="Video\Parse\VideoParseRaw.h" />
+  </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Video\Parse\VideoParse.cpp" />
     <ClCompile Include="Video\Parse\VideoParseBase.cpp" />
     <ClCompile Include="Video\Parse\VideoParseFfmpeg.cpp" />
     <ClCompile Include="Video\Parse\VideoParseRaw.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Video\Parse\VideoParse.h" />
-    <ClInclude Include="Video\Parse\VideoParseBase.h" />
-    <ClInclude Include="Video\Parse\VideoParseFfmpeg.h" />
-    <ClInclude Include="Video\Parse\VideoParseRaw.h" />
-    <ClInclude Include="Video\Parse\VideoFormatRegistry.h" />
-    <ClInclude Include="common\ParseTypes.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

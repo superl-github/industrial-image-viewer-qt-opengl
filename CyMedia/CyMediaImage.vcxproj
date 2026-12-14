@@ -152,22 +152,21 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
   </ItemDefinitionGroup>
-
   <ItemGroup>
-    <ClCompile Include="Image\Parse\ImageParse.cpp" />
-    <ClCompile Include="Image\Parse\FileFunc.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Image\Parse\ImageParse.h" />
-    <ClInclude Include="Image\Parse\FileFunc.h" />
-    <ClInclude Include="Image\Parse\RawImageFormat.h" />
     <ClInclude Include="common\ParseTypes.h" />
     <ClInclude Include="common\ImageTypes.h" />
+    <ClInclude Include="Image\Parse\FileFunc.h" />
+    <ClInclude Include="Image\Parse\ImageParse.h" />
+    <ClInclude Include="Image\Parse\RawImageFormat.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="CyMediaCalc.vcxproj">
       <Project>{A1111111-1111-4111-8111-111111111111}</Project>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Image\Parse\FileFunc.cpp" />
+    <ClCompile Include="Image\Parse\ImageParse.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

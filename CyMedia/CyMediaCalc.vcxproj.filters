@@ -1,63 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Calc">
-      <UniqueIdentifier>{0af29637-b014-4d26-a823-925415ee4347}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Calc\Calculate">
-      <UniqueIdentifier>{abbb91e7-300a-4d2e-b33e-e18a0e2b4294}</UniqueIdentifier>
-    </Filter>
     <Filter Include="common">
       <UniqueIdentifier>{6764c380-c939-4ddf-92cc-5b73fe30c5bb}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Calc\Calculate\CalcBayer.cpp">
-      <Filter>Calc\Calculate</Filter>
-    </ClCompile>
-    <ClCompile Include="Calc\Calculate\CalcColor.cpp">
-      <Filter>Calc\Calculate</Filter>
-    </ClCompile>
-    <ClCompile Include="Calc\Calculate\CalcMono.cpp">
-      <Filter>Calc\Calculate</Filter>
-    </ClCompile>
-    <ClCompile Include="Calc\Calculate\CalcRgb.cpp">
-      <Filter>Calc\Calculate</Filter>
-    </ClCompile>
-    <ClCompile Include="Calc\Calculate\CalcYUV.cpp">
-      <Filter>Calc\Calculate</Filter>
-    </ClCompile>
-    <ClCompile Include="Calc\Calculate\Calculate.cpp">
-      <Filter>Calc\Calculate</Filter>
-    </ClCompile>
-    <ClCompile Include="Calc\Calculate\StbImageImpl.cpp">
-      <Filter>Calc\Calculate</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Calc\Calculate\CalcBayer.h">
-      <Filter>Calc\Calculate</Filter>
-    </ClInclude>
-    <ClInclude Include="Calc\Calculate\CalcColor.h">
-      <Filter>Calc\Calculate</Filter>
-    </ClInclude>
-    <ClInclude Include="Calc\Calculate\CalcMono.h">
-      <Filter>Calc\Calculate</Filter>
-    </ClInclude>
-    <ClInclude Include="Calc\Calculate\CalcRgb.h">
-      <Filter>Calc\Calculate</Filter>
-    </ClInclude>
-    <ClInclude Include="Calc\Calculate\CalcYUV.h">
-      <Filter>Calc\Calculate</Filter>
-    </ClInclude>
-    <ClInclude Include="Calc\Calculate\Calculate.h">
-      <Filter>Calc\Calculate</Filter>
-    </ClInclude>
     <ClInclude Include="common\ImageTypes.h">
       <Filter>common</Filter>
     </ClInclude>
     <ClInclude Include="common\Export.h">
       <Filter>common</Filter>
     </ClInclude>
+    <ClInclude Include="Calc\CalcBayer.h" />
+    <ClInclude Include="Calc\CalcColor.h" />
+    <ClInclude Include="Calc\CalcMono.h" />
+    <ClInclude Include="Calc\CalcRgb.h" />
+    <ClInclude Include="Calc\Calculate.h" />
+    <ClInclude Include="Calc\CalcYUV.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Calc\CalcBayer.cpp" />
+    <ClCompile Include="Calc\CalcColor.cpp" />
+    <ClCompile Include="Calc\CalcMono.cpp" />
+    <ClCompile Include="Calc\CalcRgb.cpp" />
+    <ClCompile Include="Calc\Calculate.cpp" />
+    <ClCompile Include="Calc\CalcYUV.cpp" />
+    <ClCompile Include="Calc\StbImageImpl.cpp" />
   </ItemGroup>
 </Project>

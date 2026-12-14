@@ -2,16 +2,16 @@
 setlocal EnableExtensions EnableDelayedExpansion
 
 :: ============================================================================
-:: CyMedia 2.0 static release package generator
+:: CyMedia 3.0 static release package generator
 :: Usage:
 ::   GenRelease.bat        Incremental package
 ::   GenRelease.bat clean  Remove old package first
 ::
 :: Package layout:
-::   include\  public headers (common / Calculate / Parse / View)
-::   Lib\      4 static libs + PDB + FFmpeg import libs
-::   Bin\      FFmpeg runtime DLLs + colorMap
-::   Demo\     CyMediaDisTest source + CMake
+::   include\   public headers (common / Calculate / Parse / View)
+::   Lib\       7 static libs + PDB + FFmpeg import libs
+::   Bin\       FFmpeg runtime DLLs + colorMap
+::   Demo\      CyMediaDisTest source + CMake
 :: ============================================================================
 
 set "batDir=%~dp0"
@@ -36,6 +36,12 @@ echo  Source : %srcRoot%
 echo  Output : %genDir%
 echo ============================================================================
 
+if not exist "%srcRoot%" (
+    echo [ERROR] Source directory not found: %srcRoot%
+    pause
+    exit /b 1
+)
+
 if not exist "%buildRoot%" (
     echo [ERROR] Build output directory not found: %buildRoot%
     echo         Build CyMedia.sln or the CMake project first.
@@ -49,10 +55,10 @@ if "%doClean%"=="1" (
 )
 
 call :MakeDir "%incDir%\View"
+call :MakeDir "%incDir%\View\Render"
 call :MakeDir "%incDir%\View\Annotation"
 call :MakeDir "%incDir%\View\Dialogs"
 call :MakeDir "%incDir%\View\Widgets"
-call :MakeDir "%incDir%\View\Session"
 call :MakeDir "%incDir%\Parse"
 call :MakeDir "%incDir%\Calculate"
 call :MakeDir "%incDir%\common"
@@ -80,8 +86,8 @@ if exist "%batDir%\README.md" (
 if exist "%srcRoot%\README.md" (
     call :CopyFile "%srcRoot%\README.md" "%genDir%\"
 )
-if exist "%srcRoot%\View\View\README.md" (
-    call :CopyFile "%srcRoot%\View\View\README.md" "%incDir%\View\"
+if exist "%srcRoot%\View\README.md" (
+    call :CopyFile "%srcRoot%\View\README.md" "%incDir%\View\"
 )
 
 if exist "%batDir%\Third-Party_Licenses" (
@@ -93,30 +99,31 @@ if exist "%batDir%\Third-Party_Licenses" (
 :: ----------------------------------------------------------------------------
 echo [INFO] Copying headers...
 call :CopyHeaders "%srcRoot%\common" "%incDir%\common"
+call :CopyFile "%srcRoot%\common\CyMediaBaseDef.h" "%incDir%\"
 
-call :CopyFile "%srcRoot%\Calc\Calculate\Calculate.h" "%incDir%\Calculate\"
-call :CopyHeaders "%srcRoot%\Calc\Calculate" "%incDir%\Calculate"
+call :CopyFile "%srcRoot%\Calc\Calculate.h" "%incDir%\Calculate\"
+call :CopyHeaders "%srcRoot%\Calc" "%incDir%\Calculate"
 
 call :CopyFile "%srcRoot%\Image\Parse\ImageParse.h" "%incDir%\Parse\"
 call :CopyFile "%srcRoot%\Image\Parse\FileFunc.h" "%incDir%\Parse\"
 call :CopyFile "%srcRoot%\Video\Parse\VideoParse.h" "%incDir%\Parse\"
 call :CopyFile "%srcRoot%\Video\Parse\VideoParseBase.h" "%incDir%\Parse\"
 
-call :CopyFile "%srcRoot%\View\View\Display.h" "%incDir%\View\"
-call :CopyFile "%srcRoot%\View\View\DisplayTypes.h" "%incDir%\View\"
-call :CopyFile "%srcRoot%\View\View\Session\CyMediaDisSession.h" "%incDir%\View\Session\"
-call :CopyFile "%srcRoot%\View\View\Annotation\BaseItem.h" "%incDir%\View\Annotation\"
-call :CopyFile "%srcRoot%\View\View\Annotation\DrawItem.h" "%incDir%\View\Annotation\"
-call :CopyFile "%srcRoot%\View\View\Annotation\IItemProvider.h" "%incDir%\View\Annotation\"
-call :CopyHeaders "%srcRoot%\View\View\Dialogs" "%incDir%\View\Dialogs"
-call :CopyFile "%srcRoot%\View\View\Widgets\GrayStretch.h" "%incDir%\View\Widgets\"
-call :CopyFile "%srcRoot%\View\View\Widgets\GrayMeasurement.h" "%incDir%\View\Widgets\"
-call :CopyFile "%srcRoot%\View\View\Widgets\CyHistogramView.h" "%incDir%\View\Widgets\"
-call :CopyFile "%srcRoot%\View\View\Widgets\CyCellStepper.h" "%incDir%\View\Widgets\"
-robocopy "%srcRoot%\View\View" "%incDir%\View" *.h /E /XO /NFL /NDL /NJH /NJS >nul
+call :CopyFile "%srcRoot%\View\DisplayTypes.h" "%incDir%\View\"
+call :CopyFile "%srcRoot%\View\Render\CyMediaDisView.h" "%incDir%\View\Render\"
+call :CopyFile "%srcRoot%\View\Annotation\Annotation.h" "%incDir%\View\Annotation\"
+call :CopyFile "%srcRoot%\View\Annotation\AnnotationFactory.h" "%incDir%\View\Annotation\"
+call :CopyFile "%srcRoot%\View\Annotation\AnnotationManager.h" "%incDir%\View\Annotation\"
+call :CopyFile "%srcRoot%\View\Annotation\AnnotationTool.h" "%incDir%\View\Annotation\"
+call :CopyFile "%srcRoot%\View\Annotation\BaseItem.h" "%incDir%\View\Annotation\"
+call :CopyFile "%srcRoot%\View\Widgets\GrayStretch.h" "%incDir%\View\Widgets\"
+call :CopyFile "%srcRoot%\View\Widgets\GrayMeasurement.h" "%incDir%\View\Widgets\"
+call :CopyHeaders "%srcRoot%\View\Dialogs" "%incDir%\View\Dialogs"
+:: Ship every View header (internal ones included) so in-tree consumers keep building.
+robocopy "%srcRoot%\View" "%incDir%\View" *.h /E /XO /NFL /NDL /NJH /NJS >nul
 
 :: ----------------------------------------------------------------------------
-:: Lib?????????? + PDB + FFmpeg ?????
+:: Static libs + PDB + FFmpeg import libs
 :: ----------------------------------------------------------------------------
 echo [INFO] Copying static libraries...
 call :CopyArch "x64" "Debug"
@@ -125,7 +132,7 @@ call :CopyArch "Win32" "Debug"
 call :CopyArch "Win32" "Release"
 
 :: ----------------------------------------------------------------------------
-:: Bin??FFmpeg ?????? + colorMap???????? CyMedia.dll??
+:: Bin: FFmpeg runtime DLLs + colorMap (no CyMedia DLL since 3.0)
 :: ----------------------------------------------------------------------------
 if exist "%srcRoot%\3rdparty\ffmpeg\Bin\x64" (
     xcopy /y /d /i /e "%srcRoot%\3rdparty\ffmpeg\Bin\x64\*" "%binDir%\x64\Debug\" >nul
@@ -160,7 +167,8 @@ echo.
 echo ============================================================================
 echo  Package generated: %genDir%
 echo    include\   public headers (common / Calculate / Parse / View)
-echo    Lib\       CyMediaCalc.lib, CyMediaImage.lib, CyMediaVideo.lib, CyMediaAnnotation.lib, CyMediaSupport.lib, CyMediaWidgets.lib, CyMediaView.lib
+echo    Lib\       CyMediaCalc.lib, CyMediaImage.lib, CyMediaVideo.lib,
+echo               CyMediaSupport.lib, CyMediaAnnotation.lib, CyMediaWidgets.lib, CyMediaView.lib
 echo               + PDB + ffmpeg\*.lib import libraries
 echo    Bin\       FFmpeg DLLs + colorMap
 echo    Demo\      CyMediaDisTest source + CMake
@@ -204,14 +212,17 @@ set "outBin=%binDir%\%arch%\%cfg%"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaCalc.lib" "%outLib%\"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaImage.lib" "%outLib%\"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaVideo.lib" "%outLib%\"
-call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaAnnotation.lib" "%outLib%\"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaSupport.lib" "%outLib%\"
+call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaAnnotation.lib" "%outLib%\"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaWidgets.lib" "%outLib%\"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaView.lib" "%outLib%\"
 if /I "%cfg%"=="Debug" (
     call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaCalc.pdb" "%outLib%\"
     call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaImage.pdb" "%outLib%\"
     call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaVideo.pdb" "%outLib%\"
+    call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaSupport.pdb" "%outLib%\"
+    call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaAnnotation.pdb" "%outLib%\"
+    call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaWidgets.pdb" "%outLib%\"
     call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaView.pdb" "%outLib%\"
 )
 if exist "%srcRoot%\3rdparty\ffmpeg\Lib\%arch%" (

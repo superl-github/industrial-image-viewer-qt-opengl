@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="common">
@@ -7,126 +7,14 @@
     <Filter Include="I18n">
       <UniqueIdentifier>{6c81a29c-00e7-4351-acda-26a095c3ac25}</UniqueIdentifier>
     </Filter>
-    <Filter Include="View">
-      <UniqueIdentifier>{4123395c-65ad-4601-add0-c0aab4890a4a}</UniqueIdentifier>
+    <Filter Include="Dialogs">
+      <UniqueIdentifier>{5979f972-90ea-40a9-ac64-4524bef9b115}</UniqueIdentifier>
     </Filter>
-    <Filter Include="View\common">
-      <UniqueIdentifier>{9ff1f7f4-953d-4559-ba64-caea1fc1e886}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View">
-      <UniqueIdentifier>{afc31cde-6eea-4971-8853-21dacdf41fcf}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View\Annotation">
-      <UniqueIdentifier>{a41e093e-9a48-4f81-8325-c8bab7a645de}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View\Dialogs">
-      <UniqueIdentifier>{54a3f608-b4cb-41de-9f5c-d6215c9bbe28}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View\Pipeline">
-      <UniqueIdentifier>{487503fa-ab39-45bb-9222-444e29a87452}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View\Render">
-      <UniqueIdentifier>{a4fe9bcb-58a0-4f02-b2cb-4fc89f4c1e1a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View\Session">
-      <UniqueIdentifier>{ea1a4297-754a-40a5-9400-bc29359331b4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View\Ui">
-      <UniqueIdentifier>{a78535fb-37ed-424b-95dc-50880bacce7f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View\Widgets">
-      <UniqueIdentifier>{4772f2f6-a799-47c8-95e5-9a3d20bdddae}</UniqueIdentifier>
+    <Filter Include="Render">
+      <UniqueIdentifier>{61bfde1d-17e6-4831-80b3-21f57733eb3a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="View\View\Annotation\BaseItem.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Annotation\DrawItem.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Annotation\DrawItemTool.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Annotation\ItemFactory.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Annotation\ItemManager.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Dialogs\LicenseW.cpp">
-      <Filter>View\View\Dialogs</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Dialogs\RawInfoDialog.cpp">
-      <Filter>View\View\Dialogs</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Dialogs\recordindicatordialog.cpp">
-      <Filter>View\View\Dialogs</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Dialogs\rectimeitem.cpp">
-      <Filter>View\View\Dialogs</Filter>
-    </ClCompile>
-    
-    <ClCompile Include="View\View\Render\ImageProcessor.cpp">
-      <Filter>View\View\Render</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Render\CyDMediaDisScen.cpp">
-      <Filter>View\View\Render</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Render\CyMediaDisImagePresenter.cpp">
-      <Filter>View\View\Render</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Render\CyMediaDisView.cpp">
-      <Filter>View\View\Render</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Render\CyMediaDisViewBckDraw.cpp">
-      <Filter>View\View\Render</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Render\CyMediaDisViewThumbnail.cpp">
-      <Filter>View\View\Render</Filter>
-    </ClCompile>
-    
-    
-    <ClCompile Include="View\View\Widgets\CyCellStepper.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Widgets\CyHistogramView.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Widgets\GrayMeasurement.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Widgets\GrayStretch.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Widgets\ledindicator.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </ClCompile>
-    <ClCompile Include="View\common\CyMediaLog.cpp">
-      <Filter>View\common</Filter>
-    </ClCompile>
-    <ClCompile Include="View\common\CyMediaI18n.cpp">
-      <Filter>View\common</Filter>
-    </ClCompile>
-    <ClCompile Include="View\common\ResourceInit.cpp">
-      <Filter>View\common</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="View\View\DisplayTypes.h">
-      <Filter>View\View</Filter>
-    </ClInclude>
-    <ClInclude Include="View\View\Annotation\DrawItem.h">
-      <Filter>View\View\Annotation</Filter>
-    </ClInclude>
-    
-    <ClInclude Include="View\View\Annotation\ItemFactory.h">
-      <Filter>View\View\Annotation</Filter>
-    </ClInclude>
-    
-    <ClInclude Include="View\View\Render\ImageProcessor.h">
-      <Filter>View\View\Render</Filter>
-    </ClInclude>
     <ClInclude Include="common\CyMediaBaseDef.h">
       <Filter>common</Filter>
     </ClInclude>
@@ -154,105 +42,42 @@
     <ClInclude Include="common\Version.h">
       <Filter>common</Filter>
     </ClInclude>
+    <ClInclude Include="View\DisplayTypes.h" />
+    <ClInclude Include="View\Render\ImageProcessor.h">
+      <Filter>Render</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <QtMoc Include="View\View\Widgets\ledindicator.h">
-      <Filter>View\View\Widgets</Filter>
+    <QtMoc Include="View\Dialogs\ledindicator.h">
+      <Filter>Dialogs</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Widgets\GrayMeasurement.h">
-      <Filter>View\View\Widgets</Filter>
+    <QtMoc Include="View\Dialogs\LicenseW.h">
+      <Filter>Dialogs</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Widgets\GrayStretch.h">
-      <Filter>View\View\Widgets</Filter>
+    <QtMoc Include="View\Dialogs\RawInfoDialog.h">
+      <Filter>Dialogs</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Widgets\CyHistogramView.h">
-      <Filter>View\View\Widgets</Filter>
+    <QtMoc Include="View\Dialogs\recordindicatordialog.h">
+      <Filter>Dialogs</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Widgets\CyCellStepper.h">
-      <Filter>View\View\Widgets</Filter>
+    <QtMoc Include="View\Dialogs\rectimeitem.h">
+      <Filter>Dialogs</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Widgets\cycustomwidget.h">
-      <Filter>View\View\Widgets</Filter>
+    <QtMoc Include="View\Render\CyDMediaDisScen.h">
+      <Filter>Render</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Widgets\cycustomwidget.cpp">
-      <Filter>View\View\Widgets</Filter>
+    <QtMoc Include="View\Render\CyMediaDisImagePresenter.h">
+      <Filter>Render</Filter>
     </QtMoc>
-    <QtMoc Include="common\CyMediaI18n.h">
-      <Filter>common</Filter>
+    <QtMoc Include="View\Render\CyMediaDisView.h">
+      <Filter>Render</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Dialogs\recordindicatordialog.h">
-      <Filter>View\View\Dialogs</Filter>
+    <QtMoc Include="View\Render\CyMediaDisViewBckDraw.h">
+      <Filter>Render</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Dialogs\rectimeitem.h">
-      <Filter>View\View\Dialogs</Filter>
+    <QtMoc Include="View\Render\CyMediaDisViewThumbnail.h">
+      <Filter>Render</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Dialogs\LicenseW.h">
-      <Filter>View\View\Dialogs</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Dialogs\RawInfoDialog.h">
-      <Filter>View\View\Dialogs</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\ItemManager.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Rect.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Rect.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Polygon.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Polygon.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Point.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Point.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Line.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Line.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Ellipse.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Ellipse.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\DrawItemTool.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\BaseItem.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Render\CyDMediaDisScen.h">
-      <Filter>View\View\Render</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Render\CyMediaDisImagePresenter.h">
-      <Filter>View\View\Render</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Render\CyMediaDisView.h">
-      <Filter>View\View\Render</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Render\CyMediaDisViewBckDraw.h">
-      <Filter>View\View\Render</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Render\CyMediaDisViewThumbnail.h">
-      <Filter>View\View\Render</Filter>
-    </QtMoc>
-    
-    
-    
-    
-  </ItemGroup>
-  <ItemGroup>
-    <QtRcc Include="CyMedia.qrc" />
   </ItemGroup>
   <ItemGroup>
     <QtTranslation Include="I18n\CyMedia_en_US.ts">
@@ -261,5 +86,40 @@
     <QtTranslation Include="I18n\CyMedia_zh_CN.ts">
       <Filter>I18n</Filter>
     </QtTranslation>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="View\Dialogs\ledindicator.cpp">
+      <Filter>Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Dialogs\LicenseW.cpp">
+      <Filter>Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Dialogs\RawInfoDialog.cpp">
+      <Filter>Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Dialogs\recordindicatordialog.cpp">
+      <Filter>Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Dialogs\rectimeitem.cpp">
+      <Filter>Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Render\CyDMediaDisScen.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Render\CyMediaDisImagePresenter.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Render\CyMediaDisView.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Render\CyMediaDisViewBckDraw.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Render\CyMediaDisViewThumbnail.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Render\ImageProcessor.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

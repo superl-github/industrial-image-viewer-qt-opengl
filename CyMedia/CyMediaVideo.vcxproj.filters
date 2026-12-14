@@ -4,45 +4,42 @@
     <Filter Include="common">
       <UniqueIdentifier>{251dd991-058b-429d-b212-0f6f314f7dd6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Video">
-      <UniqueIdentifier>{34c6b91a-0b71-44ed-8126-f05d9573f145}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Video\Parse">
-      <UniqueIdentifier>{1614c663-93af-4d38-8d7a-e15f4f0cb29a}</UniqueIdentifier>
+    <Filter Include="Parse">
+      <UniqueIdentifier>{6d53266b-d675-4a9a-986b-318b16f22e77}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Video\Parse\VideoParse.cpp">
-      <Filter>Video\Parse</Filter>
-    </ClCompile>
-    <ClCompile Include="Video\Parse\VideoParseBase.cpp">
-      <Filter>Video\Parse</Filter>
-    </ClCompile>
-    <ClCompile Include="Video\Parse\VideoParseFfmpeg.cpp">
-      <Filter>Video\Parse</Filter>
-    </ClCompile>
-    <ClCompile Include="Video\Parse\VideoParseRaw.cpp">
-      <Filter>Video\Parse</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Video\Parse\VideoParse.h">
-      <Filter>Video\Parse</Filter>
-    </ClInclude>
-    <ClInclude Include="Video\Parse\VideoParseBase.h">
-      <Filter>Video\Parse</Filter>
-    </ClInclude>
-    <ClInclude Include="Video\Parse\VideoParseFfmpeg.h">
-      <Filter>Video\Parse</Filter>
-    </ClInclude>
-    <ClInclude Include="Video\Parse\VideoParseRaw.h">
-      <Filter>Video\Parse</Filter>
-    </ClInclude>
-    <ClInclude Include="Video\Parse\VideoFormatRegistry.h">
-      <Filter>Video\Parse</Filter>
-    </ClInclude>
     <ClInclude Include="common\ParseTypes.h">
       <Filter>common</Filter>
     </ClInclude>
+    <ClInclude Include="Video\Parse\VideoFormatRegistry.h">
+      <Filter>Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Video\Parse\VideoParse.h">
+      <Filter>Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Video\Parse\VideoParseBase.h">
+      <Filter>Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Video\Parse\VideoParseFfmpeg.h">
+      <Filter>Parse</Filter>
+    </ClInclude>
+    <ClInclude Include="Video\Parse\VideoParseRaw.h">
+      <Filter>Parse</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Video\Parse\VideoParse.cpp">
+      <Filter>Parse</Filter>
+    </ClCompile>
+    <ClCompile Include="Video\Parse\VideoParseBase.cpp">
+      <Filter>Parse</Filter>
+    </ClCompile>
+    <ClCompile Include="Video\Parse\VideoParseFfmpeg.cpp">
+      <Filter>Parse</Filter>
+    </ClCompile>
+    <ClCompile Include="Video\Parse\VideoParseRaw.cpp">
+      <Filter>Parse</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

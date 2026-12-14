@@ -149,13 +149,11 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    
-    <QtMoc Include="View\View\Widgets\GrayMeasurement.h" />
-    <QtMoc Include="View\View\Widgets\GrayStretch.h" />
-    <QtMoc Include="View\View\Widgets\CyHistogramView.h" />
-    <QtMoc Include="View\View\Widgets\CyCellStepper.h" />
-    <QtMoc Include="View\View\Widgets\cycustomwidget.h" />
-    <QtMoc Include="View\View\Widgets\cycustomwidget.cpp">
+    <ClCompile Include="View\Widgets\CyCellStepper.cpp" />
+    <ClCompile Include="View\Widgets\CyHistogramView.cpp" />
+    <ClCompile Include="View\Widgets\GrayMeasurement.cpp" />
+    <ClCompile Include="View\Widgets\GrayStretch.cpp" />
+    <QtMoc Include="View\Widgets\cycustomwidget.cpp">
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
       <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
@@ -165,69 +163,8 @@
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
       <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
     </QtMoc>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
   </ItemGroup>
   <ItemGroup>
-    
-    
-  </ItemGroup>
-  <ItemGroup>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    <ClCompile Include="View\View\Widgets\CyCellStepper.cpp" />
-    <ClCompile Include="View\View\Widgets\CyHistogramView.cpp" />
-    <ClCompile Include="View\View\Widgets\GrayMeasurement.cpp" />
-    <ClCompile Include="View\View\Widgets\GrayStretch.cpp" />
-    
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="View\View\DisplayTypes.h" />
-    
-    
-    
-    
-    
     <ClInclude Include="common\CyMediaBaseDef.h" />
     <ClInclude Include="common\CyMediaLog.h" />
     <ClInclude Include="common\Export.h" />
@@ -237,10 +174,13 @@
     <ClInclude Include="common\ParseTypes.h" />
     <ClInclude Include="common\ResourceInit.h" />
     <ClInclude Include="common\Version.h" />
+    <QtMoc Include="View\Widgets\GrayStretch.h" />
+    <QtMoc Include="View\Widgets\GrayMeasurement.h" />
+    <QtMoc Include="View\Widgets\CyHistogramView.h" />
+    <QtMoc Include="View\Widgets\cycustomwidget.h" />
+    <QtMoc Include="View\Widgets\CyCellStepper.h" />
   </ItemGroup>
   <ItemGroup>
-    
-    
   </ItemGroup>
   <ItemDefinitionGroup>
     <QtMoc>
@@ -253,7 +193,15 @@
       <QtUicDir>$(SolutionDir)OutFile\BuildTemp\$(ProjectName)\$(Platform)\$(Configuration)\uic\</QtUicDir>
     </QtUic>
   </ItemDefinitionGroup>
-  <ItemGroup><ProjectReference Include="CyMediaCalc.vcxproj"><Project>{A1111111-1111-4111-8111-111111111111}</Project></ProjectReference><ProjectReference Include="CyMediaSupport.vcxproj"><Project>{A5555555-5555-4555-8555-555555555555}</Project></ProjectReference></ItemGroup><Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ItemGroup>
+    <ProjectReference Include="CyMediaCalc.vcxproj">
+      <Project>{A1111111-1111-4111-8111-111111111111}</Project>
+    </ProjectReference>
+    <ProjectReference Include="CyMediaSupport.vcxproj">
+      <Project>{A5555555-5555-4555-8555-555555555555}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
     <Import Project="$(QtMsBuild)\qt.targets" />
   </ImportGroup>

@@ -1,90 +1,11 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Source Files">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View\Annotation">
-      <UniqueIdentifier>{A6666666-1111-4222-8333-444455556666}</UniqueIdentifier>
-    </Filter>
     <Filter Include="common">
       <UniqueIdentifier>{A6666666-2222-4333-8444-555566667777}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="View\View\Annotation\BaseItem.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Annotation\DrawItem.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Annotation\DrawItemTool.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Annotation\ItemFactory.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Annotation\ItemManager.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <QtMoc Include="View\View\Annotation\BaseItem.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\DrawItemTool.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\ItemManager.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Point.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Point.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Rect.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Rect.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Line.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Line.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Ellipse.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Ellipse.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Polygon.h">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Polygon.cpp">
-      <Filter>View\View\Annotation</Filter>
-    </QtMoc>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="View\View\DisplayTypes.h">
-      <Filter>View\View\Annotation</Filter>
-    </ClInclude>
-    <ClInclude Include="View\View\Annotation\BaseItem.h">
-      <Filter>View\View\Annotation</Filter>
-    </ClInclude>
-    <ClInclude Include="View\View\Annotation\DrawItem.h">
-      <Filter>View\View\Annotation</Filter>
-    </ClInclude>
-    <ClInclude Include="View\View\Annotation\ItemFactory.h">
-      <Filter>View\View\Annotation</Filter>
-    </ClInclude>
     <ClInclude Include="common\Export.h">
       <Filter>common</Filter>
     </ClInclude>
@@ -94,5 +15,41 @@
     <ClInclude Include="common\Log.h">
       <Filter>common</Filter>
     </ClInclude>
+    <ClInclude Include="common\Language.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\ParseTypes.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\ResourceInit.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\Version.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="View\Annotation\Annotation.h" />
+    <ClInclude Include="View\Annotation\AnnotationFactory.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="View\Annotation\BaseItem.cpp" />
+    <ClCompile Include="View\Annotation\Annotation.cpp" />
+    <ClCompile Include="View\Annotation\AnnotationTool.cpp" />
+    <ClCompile Include="View\Annotation\AnnotationFactory.cpp" />
+    <ClCompile Include="View\Annotation\AnnotationManager.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="View\Annotation\BaseItem.h" />
+    <QtMoc Include="View\Annotation\AnnotationTool.h" />
+    <QtMoc Include="View\Annotation\Item_Ellipse.cpp" />
+    <QtMoc Include="View\Annotation\Item_Ellipse.h" />
+    <QtMoc Include="View\Annotation\Item_Line.cpp" />
+    <QtMoc Include="View\Annotation\Item_Line.h" />
+    <QtMoc Include="View\Annotation\Item_Point.cpp" />
+    <QtMoc Include="View\Annotation\Item_Point.h" />
+    <QtMoc Include="View\Annotation\Item_Polygon.cpp" />
+    <QtMoc Include="View\Annotation\Item_Polygon.h" />
+    <QtMoc Include="View\Annotation\Item_Rect.cpp" />
+    <QtMoc Include="View\Annotation\Item_Rect.h" />
+    <QtMoc Include="View\Annotation\AnnotationManager.h" />
   </ItemGroup>
 </Project>

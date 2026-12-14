@@ -1,57 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Source Files">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="View\View\Widgets">
-      <UniqueIdentifier>{A7777777-1111-4222-8333-444455556666}</UniqueIdentifier>
-    </Filter>
     <Filter Include="common">
       <UniqueIdentifier>{A7777777-2222-4333-8444-555566667777}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="View\View\Widgets\CyCellStepper.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Widgets\CyHistogramView.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Widgets\GrayMeasurement.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Widgets\GrayStretch.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <QtMoc Include="View\View\Widgets\cycustomwidget.h">
-      <Filter>View\View\Widgets</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Widgets\cycustomwidget.cpp">
-      <Filter>View\View\Widgets</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Widgets\CyCellStepper.h">
-      <Filter>View\View\Widgets</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Widgets\CyHistogramView.h">
-      <Filter>View\View\Widgets</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Widgets\GrayMeasurement.h">
-      <Filter>View\View\Widgets</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Widgets\GrayStretch.h">
-      <Filter>View\View\Widgets</Filter>
-    </QtMoc>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="View\View\DisplayTypes.h">
-      <Filter>View\View\Widgets</Filter>
-    </ClInclude>
     <ClInclude Include="common\Export.h">
       <Filter>common</Filter>
     </ClInclude>
@@ -61,5 +15,37 @@
     <ClInclude Include="common\Log.h">
       <Filter>common</Filter>
     </ClInclude>
+    <ClInclude Include="common\Version.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\Language.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\ParseTypes.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\ResourceInit.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\CyMediaLog.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\CyMediaBaseDef.h">
+      <Filter>common</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="View\Widgets\CyCellStepper.cpp" />
+    <ClCompile Include="View\Widgets\CyHistogramView.cpp" />
+    <ClCompile Include="View\Widgets\GrayMeasurement.cpp" />
+    <ClCompile Include="View\Widgets\GrayStretch.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="View\Widgets\CyCellStepper.h" />
+    <QtMoc Include="View\Widgets\cycustomwidget.cpp" />
+    <QtMoc Include="View\Widgets\cycustomwidget.h" />
+    <QtMoc Include="View\Widgets\CyHistogramView.h" />
+    <QtMoc Include="View\Widgets\GrayMeasurement.h" />
+    <QtMoc Include="View\Widgets\GrayStretch.h" />
   </ItemGroup>
 </Project>
