@@ -60,7 +60,7 @@ int main(int argc, char *argv[]) {
 
     QApplication app(argc, argv);
     //opengl检测
-    bool supportOpenGL = CyMedia::CyMediaDis::supportsOpenGLForCyMedia();
+    bool supportOpenGL = CyMediaDisView::supportsOpenGLForCyMedia();
     if (false == supportOpenGL) {
 #if defined(_WIN32)
         MessageBoxA(

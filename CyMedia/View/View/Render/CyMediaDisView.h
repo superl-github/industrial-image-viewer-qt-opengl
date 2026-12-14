@@ -116,6 +116,9 @@ public:
     bool isRendererReady() const;
     bool hasImage() const;
     CyMedia::ImageShowInfo imageInfo() const;
+    /// 最近一次成功上传时已完成 CPU 转换的图像信息/数据（仅推帧线程使用）。
+    CyMedia::ImageShowInfo lastFrameInfo() const;
+    const uint8_t* lastFrameData() const;
     void clearImage();
     double displayFps() const;
 

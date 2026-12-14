@@ -2,7 +2,15 @@
 
 #include "ui_CyMediaDisTest.h"
 #include "CyMediaTestCommon.h"
-#include "View/Display.h"
+#include "common/Language.h"
+#include "common/Log.h"
+#include "View/DisplayTypes.h"
+#include "View/Render/CyMediaDisView.h"
+#include "View/Annotation/ItemManager.h"
+#include "View/Annotation/DrawItemTool.h"
+#include "View/Widgets/GrayStretch.h"
+#include "View/Widgets/GrayMeasurement.h"
+#include "CyTestFramePipeline.h"
 #include "View/Dialogs/RawInfoDialog.h"
 #include "View/Dialogs/LicenseW.h"
 #include "Parse/ImageParse.h"
@@ -19,12 +27,14 @@
 #include <QmimeData>
 #include <QSettings>
 #include <QSPinBox>
+#include <QMetaObject>
+#include <QPoint>
+#include <QPainterPath>
 #include <QTranslator>
+#include <QUuid>
 
 #include <atomic>
 #include <vector>
-
-class CySessionWindow;
 
 class CyMediaDisTest : public QMainWindow {
     Q_OBJECT
@@ -77,8 +87,6 @@ private:
 
     void on_act_grayscale_measure();
 
-    void on_act_session_demo();
-
     void on_act_language(QAction* act);
     void on_act_about();
     void on_act_qt();
@@ -102,7 +110,14 @@ private:
     void onOpenRawFile(QString filePath);
     CyMedia::ParseResult onOpenVideo(QString filepath, bool format);
     void onViewUpPosPix(qint32 x, qint32 y, double r, double g, double b, bool signlR);
-    void onImageSizeChanged(quint32 w, quint32 h, int bit);
+    void onImageSizeChanged(int32_t w, int32_t h, int bit);
+    void onViewMousePos(int x, int y);
+    void sampleCursorColor();
+
+    /// 把当前选中的 ROI 序列化成面板快照（应用层统一的 ROI 数据源）。
+    void pushRoi(const QUuid& id);
+    /// 灰度测量面板请求切换 ROI 形状。
+    void onGrayTestModeChange(int drawType, int emitType);
 
 private:
     void dragEnterEvent(QDragEnterEvent* event)override;
@@ -113,7 +128,7 @@ private:
     void thread_acquisition();
 
 private:
-    /// 采集线程的统一推帧入口：按 m_zeroCopyFrame 在 upImageData / upImageFrame 之间切换。
+    /// 采集线程的统一推帧入口：交给应用侧管线做 latest-wins 缓冲。
     void pushAcqFrame(const CyMedia::ImageShowInfo& info, const uint8_t* data, size_t len);
 
     /**
@@ -140,7 +155,12 @@ private:
     QTranslator* m_trans = nullptr;
     QAction* m_OldLangugeAct = nullptr;
     Ui::CyMediaDisTestClass ui;
-    CyMedia::CyMediaDis* m_view = nullptr;
+    CyMediaDisView* m_view = nullptr;
+    CyDisDrawItem::ItemManager* m_items = nullptr;
+    CyDisDrawItem::DrawItemTool* m_tool = nullptr;
+    CyMediaDisGrayStretch* m_stretchPanel = nullptr;
+    CyMediaDisGrayTest* m_histPanel = nullptr;
+    CyTestFramePipeline* m_pipeline = nullptr;
     CyMedia::GetRawInfoDialog* m_rawHeaderW = nullptr;
     CyMedia::CyMediaImageParse* m_image_func;
 
@@ -176,9 +196,6 @@ private:
     QMenu* ui_menu_acq_bit_type = nullptr;
     QVector<QAction*> ui_act_acq_bit_type_list;
     QActionGroup* ui_act_group_acq_bit_type = nullptr;
-    QAction* ui_act_acq_zero_copy = nullptr;
-    /// 采集线程会读，主线程会写，所以用 atomic（回归开关，见 Step 3）
-    std::atomic<bool> m_zeroCopyFrame{ false };
     //Menu/image
     QMenu* ui_menu_image = nullptr;
     QAction* ui_act_clear_image = nullptr;
@@ -201,7 +218,6 @@ private:
     QVector<QAction*> ui_act_tool_DrawMode_list;
     QActionGroup* ui_act_group_tool_DrawMode = nullptr;
     QAction* ui_clearDrawItemAct = nullptr;
-    QAction* ui_sessionDemoAct = nullptr;
     //Menu/About
     QMenu* ui_menu_help = nullptr;
     QMenu* ui_menu_language = nullptr;
@@ -213,7 +229,6 @@ private:
 
     //Dialog
     CyMedia::AboutQTDialog* m_AboutQtDialog = nullptr;
-    CySessionWindow* m_sessionWindow = nullptr;
 
     //acquistion
     CyMediaTest::eAnalogImageType m_analog_img_type = CyMediaTest::AnalogImage_Tunnel;
@@ -233,6 +248,14 @@ private:
 
     QTimer* m_statusTimer = nullptr;
 
+    //鼠标位置 / 颜色采样 / 当前 ROI
+    QPoint m_mousePos{ -1, -1 };
+    QTimer* m_colorTimer = nullptr;
+    QUuid m_roiId;
+    QMetaObject::Connection m_roiConn;
+    QPainterPath m_restorePath;
+    CyDisDrawItem::ItemType m_restoreType = CyDisDrawItem::ItemType::Invalid;
+
     //replay
     QWidget* m_replay_w = nullptr;
     QPushButton* ui_playBtn = nullptr;
@@ -247,4 +270,3 @@ private:
     CyMedia::VideoParser* m_videoParse = nullptr;
     CyMedia::VideoParseInfo m_VideoInfo;
 };
-

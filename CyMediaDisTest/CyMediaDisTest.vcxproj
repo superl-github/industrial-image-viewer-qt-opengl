@@ -276,19 +276,10 @@ copy "$(ProjectDir)App_en_US.qm" "$(OutDir)"</Command>
     <QtUic Include="CyMediaDisTest.ui" />
     <QtMoc Include="CyMediaDisTest.h" />
     <ClCompile Include="CyMediaDisTest.cpp" />
-    <QtMoc Include="CySessionWindow.h" />
+    
     <QtMoc Include="CyTestFramePipeline.h" />
     <ClCompile Include="CyTestFramePipeline.cpp" />
-    <QtMoc Include="CySessionWindow.cpp">
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
-    </QtMoc>
+    
     <ClCompile Include="CyMediaTestCommon.cpp" />
     <ClCompile Include="CyPlaySlider.cpp" />
     <ClCompile Include="main.cpp" />
@@ -339,6 +330,15 @@ copy "$(ProjectDir)App_en_US.qm" "$(OutDir)"</Command>
     </ProjectReference>
     <ProjectReference Include="..\CyMedia\CyMediaView.vcxproj">
       <Project>{A4444444-4444-4444-8444-444444444444}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\CyMedia\CyMediaAnnotation.vcxproj">
+      <Project>{A6666666-6666-4666-8666-666666666666}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\CyMedia\CyMediaWidgets.vcxproj">
+      <Project>{A7777777-7777-4777-8777-777777777777}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\CyMedia\CyMediaSupport.vcxproj">
+      <Project>{A5555555-5555-4555-8555-555555555555}</Project>
     </ProjectReference>
   </ItemGroup>
   <ItemDefinitionGroup>

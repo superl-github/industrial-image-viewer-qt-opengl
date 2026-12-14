@@ -80,13 +80,17 @@ private:
         m_panelTimer.restart();
 
         // 与旧 Display 一样：面板在推送线程算，结果用队列信号回 UI。
-        CyMedia::ImageShowInfo info = frame.info;
+        // 用"已完成 CPU 转换"的帧，MJPG/10P/AHD 直方图才是对的。
+        CyMedia::ImageShowInfo info = m_view->lastFrameInfo();
+        const uint8_t* data = m_view->lastFrameData();
+        if (data == nullptr) return;
+        Q_UNUSED(frame);
         const CyMedia::ImageColorOpe ope = m_view->colorOpe();
         if (stretch) {
-            stretch->upImageData(info, const_cast<uint8_t*>(frame.data.data()), ope);
+            stretch->upImageData(info, const_cast<uint8_t*>(data), ope);
         }
         if (hist) {
-            hist->upImage(info, const_cast<uint8_t*>(frame.data.data()), ope);
+            hist->upImage(info, const_cast<uint8_t*>(data), ope);
         }
     }
 

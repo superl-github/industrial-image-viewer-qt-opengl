@@ -25,12 +25,10 @@ set(CYMEDIA_DEMO_SOURCES
     CyMediaDisTest.cpp
     CyMediaTestCommon.cpp
     CyPlaySlider.cpp
-    CySessionWindow.cpp
     CyTestFramePipeline.cpp
     CyMediaDisTest.h
     CyMediaTestCommon.h
     CyPlaySlider.h
-    CySessionWindow.h
     CyTestFramePipeline.h
     CyPixelFormat.h
     resource.h
@@ -54,7 +52,8 @@ target_include_directories(CyMediaDisTest PRIVATE
 # ---------------------------------------------------------------------------
 if(TARGET CyMediaView)
     target_link_libraries(CyMediaDisTest PRIVATE
-        CyMediaCalc CyMediaImage CyMediaVideo CyMediaView Qt5::Widgets)
+        CyMediaCalc CyMediaImage CyMediaVideo CyMediaView
+        CyMediaAnnotation CyMediaWidgets CyMediaSupport Qt5::Widgets)
 else()
     # ---- standalone：从静态发布包构建 ----
     if(CMAKE_SIZEOF_VOID_P EQUAL 8)
@@ -80,7 +79,8 @@ else()
             "CyMedia headers not found. Set -DCYMEDIA_PACKAGE_ROOT=<package root>.")
     endif()
 
-    set(_cymedia_modules CyMediaCalc CyMediaImage CyMediaVideo CyMediaView)
+set(_cymedia_modules CyMediaCalc CyMediaImage CyMediaVideo CyMediaView
+    CyMediaAnnotation CyMediaWidgets CyMediaSupport)
     foreach(_mod IN LISTS _cymedia_modules)
         find_library(${_mod}_LIB_RELEASE
             NAMES ${_mod}
@@ -125,7 +125,8 @@ else()
     endif()
 
     target_link_libraries(CyMediaDisTest PRIVATE
-        CyMediaCalc CyMediaImage CyMediaVideo CyMediaView Qt5::Widgets)
+        CyMediaCalc CyMediaImage CyMediaVideo CyMediaView
+        CyMediaAnnotation CyMediaWidgets CyMediaSupport Qt5::Widgets)
 endif()
 
 if(WIN32)

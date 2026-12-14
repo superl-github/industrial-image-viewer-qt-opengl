@@ -536,6 +536,14 @@ CyMedia::ImageShowInfo CyMediaDisView::imageInfo() const {
     return m_presenter ? m_presenter->imageInfo() : CyMedia::ImageShowInfo();
 }
 
+CyMedia::ImageShowInfo CyMediaDisView::lastFrameInfo() const {
+    return m_presenter ? m_presenter->lastFrameInfo() : CyMedia::ImageShowInfo();
+}
+
+const uint8_t* CyMediaDisView::lastFrameData() const {
+    return m_presenter ? m_presenter->lastFrameData() : nullptr;
+}
+
 void CyMediaDisView::clearImage() {
     if (m_presenter) m_presenter->clearImage();
 }

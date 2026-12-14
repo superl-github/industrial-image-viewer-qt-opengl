@@ -120,6 +120,8 @@ bool CyMediaDisImagePresenter::upImage(const CyMedia::ImageShowInfo& info, void*
     }
 
     m_hasImage.store(true, std::memory_order_release);
+    m_lastFrameInfo = frame;
+    m_lastFrameData = static_cast<const uint8_t*>(frameData);
     if (m_uploadFailed.exchange(false)) {
         CyMediaLog::instance().log_printf_Info("[Presenter] texture upload recovered");
     }
@@ -159,6 +161,14 @@ CyMedia::ImageShowInfo CyMediaDisImagePresenter::imageInfo() const {
     return m_info;
 }
 
+CyMedia::ImageShowInfo CyMediaDisImagePresenter::lastFrameInfo() const {
+    return m_lastFrameInfo;
+}
+
+const uint8_t* CyMediaDisImagePresenter::lastFrameData() const {
+    return m_lastFrameData;
+}
+
 void CyMediaDisImagePresenter::clearImage() {
     if (!m_view) return;
 
@@ -168,6 +178,8 @@ void CyMediaDisImagePresenter::clearImage() {
     }
     m_hasImage.store(false, std::memory_order_release);
     m_pendingThumbRefresh.store(false, std::memory_order_release);
+    m_lastFrameInfo = CyMedia::ImageShowInfo();
+    m_lastFrameData = nullptr;
 
     if (m_view->imageDraw()) {
         m_view->imageDraw()->clearBackGround();

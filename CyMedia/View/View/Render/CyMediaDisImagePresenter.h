@@ -51,6 +51,10 @@ public:
     bool isRendererReady() const;
     bool hasImage() const;
     CyMedia::ImageShowInfo imageInfo() const;
+    /// 最近一次成功上传时已完成 CPU 转换的图像信息/数据（仅推帧线程使用；
+    /// data 在下一次 upImage 前有效）。供应用层立即喂直方图/面板。
+    CyMedia::ImageShowInfo lastFrameInfo() const;
+    const uint8_t* lastFrameData() const;
     void clearImage();
     double displayFps() const;
 
@@ -95,6 +99,9 @@ private:
     std::atomic<bool> m_hasImage{ false };
     std::atomic<bool> m_uploadFailed{ false };
     std::atomic<bool> m_pendingThumbRefresh{ false };
+
+    CyMedia::ImageShowInfo m_lastFrameInfo;
+    const uint8_t* m_lastFrameData = nullptr;
 
     /// 非 UI 线程推帧时等待 UI 把尺寸/缩放套用完毕；不用 BlockingQueuedConnection。
     QSemaphore m_infoApplied;

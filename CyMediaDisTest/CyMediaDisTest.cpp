@@ -1,7 +1,9 @@
 #include "CyMediaDisTest.h"
-#include "CySessionWindow.h"
 #include "View/Dialogs/recordindicatordialog.h"
+#include "Calculate/Calculate.h"
 #include "Calculate/CalcYUV.h"
+#include "common/CyMediaI18n.h"
+#include "common/CyMediaLog.h"
 
 #include <QFile>
 #include <QFileDialog>
@@ -10,6 +12,7 @@
 #include <QBuffer>
 #include <QVariant>
 #include <QLayout>
+#include <QPointer>
 #include <qDebug>
 
 #include <cstring>
@@ -142,7 +145,6 @@ namespace {
     constexpr const char* kSettingAnalogType = "Acq/imageType";
     constexpr const char* kSettingTestImageFormat = "Acq/TestImageFormat";
     constexpr const char* kSettingTestImageBit = "Acq/TestImageBit";
-    constexpr const char* kSettingZeroCopy = "Acq/ZeroCopy";
 }
 
 CyMediaDisTest::CyMediaDisTest(QWidget* parent)
@@ -171,7 +173,8 @@ CyMediaDisTest::CyMediaDisTest(QWidget* parent)
 }
 
 CyMediaDisTest::~CyMediaDisTest() {
-    if (m_sessionWindow) delete m_sessionWindow;
+    // 先停推送线程：它在 View 销毁前释放共享上传上下文。
+    if (m_pipeline) m_pipeline->stop();
     //停止回放
     closeReplay();
     //停止采集
@@ -180,6 +183,19 @@ CyMediaDisTest::~CyMediaDisTest() {
         m_AnalogAcquisitionThread->wait();
         m_AnalogAcquisitionThread->terminate();
     }
+
+    delete m_pipeline;
+    m_pipeline = nullptr;
+
+    // ItemManager 持有 scene 里的图元指针，必须先于 View 销毁。
+    delete m_tool;
+    m_tool = nullptr;
+    delete m_items;
+    m_items = nullptr;
+    delete m_stretchPanel;
+    m_stretchPanel = nullptr;
+    delete m_histPanel;
+    m_histPanel = nullptr;
 }
 
 QString CyMediaDisTest::geyBayerMethodStr(CyMedia::DemosaicingMethod methord) {
@@ -242,17 +258,83 @@ uint8_t CyMediaDisTest::calcValueFigures(quint32 value) {
 }
 
 void CyMediaDisTest::initGUI() {
-    m_view = new CyMedia::CyMediaDis(this);
+    m_view = new CyMediaDisView(this);
     m_view->setAcceptDrops(acceptDrops());
     m_view->setSceneAcceptDrop(acceptDrops());
     m_view->setYUVMethod(CyMedia::YUVTRANS_Y);
-    m_view->setLogCallback(&CyMediaDisTest::cyMediaLogCallBack, this);
-    m_view->setLogLevel(CyMedia::LogLevel::DEBUG);
-    m_view->setThumbnailAutoEnable(false);
     m_view->setThumbnailEnable(true);
-    connect(m_view, &CyMedia::CyMediaDis::upPosPix, this, &CyMediaDisTest::onViewUpPosPix);
-    connect(m_view, &CyMedia::CyMediaDis::imageSizeChanged, this, &CyMediaDisTest::onImageSizeChanged);
-    connect(m_view, &CyMedia::CyMediaDis::urlsDrop, this, &CyMediaDisTest::urlsDropOpe);
+
+    CyMediaLog::instance().setLogCallback(&CyMediaDisTest::cyMediaLogCallBack, this);
+    CyMediaLog::instance().setLevel(CyMedia::LogLevel::DEBUG);
+
+    // 标注：应用层自己把 ItemManager / DrawItemTool 接到 View 的内置场景上。
+    m_items = new CyDisDrawItem::ItemManager(m_view->scene(), this);
+    m_tool = new CyDisDrawItem::DrawItemTool(m_items, m_view, this);
+
+    // 两个面板由应用创建、应用布局；库不再按需创建。
+    m_stretchPanel = new CyMediaDisGrayStretch(this);
+    m_stretchPanel->setWindowFlag(Qt::Tool);
+    m_stretchPanel->resize(800, 400);
+    m_stretchPanel->hide();
+    m_histPanel = new CyMediaDisGrayTest(this);
+    m_histPanel->setWindowFlag(Qt::Tool);
+    m_histPanel->resize(800, 400);
+    m_histPanel->hide();
+
+    // 应用自己的帧管线：单推送线程 + 最近一帧缓存 + needImage 重推。
+    m_pipeline = new CyTestFramePipeline(m_view, this);
+    m_pipeline->setPanels(m_stretchPanel, m_histPanel);
+    m_pipeline->start();
+
+    connect(m_view, &CyMediaDisView::imageSizeChanged,
+        this, &CyMediaDisTest::onImageSizeChanged);
+    connect(m_view, &CyMediaDisView::urlsDrop, this, &CyMediaDisTest::urlsDropOpe);
+    connect(m_view, &CyMediaDisView::mousePosChange,
+        this, &CyMediaDisTest::onViewMousePos);
+    connect(m_view, &CyMediaDisView::stretchChanged, this,
+        [this](int type, int start, int end, int max) {
+            if (m_stretchPanel) {
+                m_stretchPanel->setStretchValue(
+                    CyMedia::StretchType(type), start, end, max);
+            }
+        });
+
+    connect(m_stretchPanel, &CyMediaDisGrayStretch::needImage, this, [this]() {
+        if (m_pipeline) m_pipeline->repushLatest();
+        });
+    connect(m_histPanel, &CyMediaDisGrayTest::needImage, this, [this]() {
+        if (m_pipeline) m_pipeline->repushLatest();
+        });
+    connect(m_stretchPanel, &CyMediaDisGrayStretch::stretchParaChange, this, [this]() {
+        if (!m_view || !m_stretchPanel) return;
+        const auto v = m_stretchPanel->stretchValue();
+        m_view->setStretchType(m_stretchPanel->stretchtype());
+        m_view->setStretchPara(uint32_t(v.start), uint32_t(v.end));
+        });
+    connect(m_stretchPanel, &CyMediaDisGrayStretch::stretchTypeChanged, this, [this]() {
+        if (m_view && m_stretchPanel) {
+            m_view->setStretchType(m_stretchPanel->stretchtype());
+        }
+        });
+    connect(m_histPanel, &CyMediaDisGrayTest::testModeChange,
+        this, &CyMediaDisTest::onGrayTestModeChange);
+
+    // ROI：由 ItemManager 组装快照，面板只吃值。
+    connect(m_items, &CyDisDrawItem::ItemManager::itemAdded, this,
+        [this](QUuid id) { pushRoi(id); });
+    connect(m_items, &CyDisDrawItem::ItemManager::itemRemoved, this,
+        [this](QUuid id) { if (id == m_roiId) pushRoi(QUuid()); });
+    connect(m_items, &CyDisDrawItem::ItemManager::itemSelectionChanged, this,
+        [this](QUuid id, bool selected) {
+            if (selected) pushRoi(id);
+            else if (id == m_roiId) pushRoi(QUuid());
+        });
+
+    // 鼠标颜色：库只发坐标；应用从最近一帧采样。
+    m_colorTimer = new QTimer(this);
+    m_colorTimer->setInterval(200);
+    connect(m_colorTimer, &QTimer::timeout, this, &CyMediaDisTest::sampleCursorColor);
+    m_colorTimer->start();
 
     m_rawHeaderW = new CyMedia::GetRawInfoDialog(this);
     m_image_func = new CyMedia::CyMediaImageParse();
@@ -333,10 +415,6 @@ void CyMediaDisTest::initMenu() {
     if (readSet.isValid()) m_test_bit = readSet.toUInt();
     m_test_bit = effectiveTestBit(m_test_format, m_test_bit);
 
-    readSet = m_Setting->value(kSettingZeroCopy);
-    if (readSet.isValid()) m_zeroCopyFrame.store(readSet.toBool());
-
-
     //判断 if (QMenu) 只是为了分块方便查看代码
     ui_menu_bar = this->menuBar();
     QAction* t_act = nullptr;
@@ -387,7 +465,7 @@ void CyMediaDisTest::initMenu() {
             t_act = new QAction(ui_menu_acq_color_type);
             t_act->setCheckable(true);
             t_act->setData(int(format));
-            t_act->setText(CyMedia::CyMediaDis::pixelFormatStr(format));
+            t_act->setText(CyMedia::pixelFormatString(format));
             ui_menu_acq_color_type->addAction(t_act);
             ui_act_group_acq_color_type->addAction(t_act);
             ui_act_acq_color_type_list.append(t_act);
@@ -415,15 +493,11 @@ void CyMediaDisTest::initMenu() {
         ui_menu_acqSet->addMenu(ui_menu_acq_bit_type);
         ui_act_acq_analog = new QAction(ui_menu_acq);
         ui_act_acq_stop = new QAction(ui_menu_acq);
-        ui_act_acq_zero_copy = new QAction(ui_menu_acq);
         
         ui_menu_acq->addAction(ui_act_acq_analog);
         ui_menu_acq->addAction(ui_act_acq_stop);
         ui_menu_acq->addMenu(ui_menu_acqSet);
-        ui_menu_acq->addAction(ui_act_acq_zero_copy);
         
-        ui_act_acq_zero_copy->setCheckable(true);
-        ui_act_acq_zero_copy->setChecked(m_zeroCopyFrame.load());
         syncAcqBitMenu();
 
         connect(ui_act_group_acq_img_type, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_acq_img_type);
@@ -431,10 +505,6 @@ void CyMediaDisTest::initMenu() {
         connect(ui_act_group_acq_bit_type, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_acq_bit_type);
         connect(ui_act_acq_analog, &QAction::triggered, this, &CyMediaDisTest::on_act_acq_analog);
         connect(ui_act_acq_stop, &QAction::triggered, this, &CyMediaDisTest::on_act_acq_stop);
-        connect(ui_act_acq_zero_copy, &QAction::toggled, this, [this](bool on) {
-            m_zeroCopyFrame.store(on, std::memory_order_relaxed);
-            m_Setting->setValue(kSettingZeroCopy, on);
-            });
     }
 
     //image
@@ -518,7 +588,7 @@ void CyMediaDisTest::initMenu() {
             ui_act_tool_DrawMode_list.append(t_act);
             ui_act_group_tool_DrawMode->addAction(t_act);
             m_ToolDrawModeMenu->addAction(t_act);
-            if (i == m_view->drawMode()) {
+            if (i == m_tool->draMode()) {
                 t_act->setChecked(true);
             }
         }
@@ -527,25 +597,21 @@ void CyMediaDisTest::initMenu() {
         ui_menu_Annotation->addMenu(m_ToolDrawModeMenu);
         ui_menu_Annotation->addAction(ui_clearDrawItemAct);
 
-        ui_sessionDemoAct = new QAction(ui_menu_tool);
-        
         ui_menu_tool->addAction(ui_grayscaleMeasurementAct);
         ui_menu_tool->addMenu(ui_menu_Annotation);
-        ui_menu_tool->addAction(ui_sessionDemoAct);
 
         ui_sigleTooItemAct->setCheckable(true);
-        ui_sigleTooItemAct->setChecked(m_view->isSingleItemMode());
+        ui_sigleTooItemAct->setChecked(m_tool->replaceMode());
         ui_clearDrawItemAct->setCheckable(false);
 
         connect(ui_grayscaleMeasurementAct, &QAction::triggered, this, &CyMediaDisTest::on_act_grayscale_measure);
         connect(ui_sigleTooItemAct, &QAction::triggered, this, [this](bool checked) {
-            m_view->setSingleItemMode(checked);
+            m_tool->setReplaceMode(checked);
             });
         connect(ui_act_group_tool_DrawMode, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_tool_item_drawMode);
         connect(ui_clearDrawItemAct, &QAction::triggered, this, [this]() {
-            m_view->clearItem();
+            m_items->clearAll();
             });
-        connect(ui_sessionDemoAct, &QAction::triggered, this, &CyMediaDisTest::on_act_session_demo);
     }
 
     //About
@@ -607,7 +673,7 @@ void CyMediaDisTest::flushTranslate() {
     }
     ui_menu_acq_color_type->setTitle(tr("Test image format"));
     for (auto oneact : ui_act_acq_color_type_list) {
-        oneact->setText(CyMedia::CyMediaDis::pixelFormatStr(CyMedia::ePixType(oneact->data().toInt())));
+        oneact->setText(CyMedia::pixelFormatString(CyMedia::ePixType(oneact->data().toInt())));
     }
     ui_menu_acq_bit_type->setTitle(tr("Test image bit depth"));
     ui_menu_acq_bit_type->setToolTip(isTestBitFixed(m_test_format)
@@ -616,9 +682,6 @@ void CyMediaDisTest::flushTranslate() {
     ui_menu_acqSet->setTitle(tr("acq set"));
     ui_act_acq_analog->setText(tr("Analog capture"));
     ui_act_acq_stop->setText(tr("Stop analog capture"));
-    ui_act_acq_zero_copy->setText(tr("Zero-copy frame"));
-    ui_act_acq_zero_copy->setToolTip(
-        tr("Pipe frames through shared_ptr<FrameBuffer> (upImageFrame) instead of copying"));
 
     ui_menu_image->setTitle(tr("Image"));
     ui_act_clear_image->setText(tr("Clear image"));
@@ -649,8 +712,6 @@ void CyMediaDisTest::flushTranslate() {
         oneact->setText(genDrawItemTypeStr(CyDisDrawItem::ItemType(oneact->data().toUInt())));
     }
     ui_clearDrawItemAct->setText(tr("Clear Too Item"));
-    ui_sessionDemoAct->setText(tr("External pipeline (Session)"));
-
     //replay
     m_playFPSLabel->setText("Fps");
 }
@@ -764,7 +825,7 @@ void CyMediaDisTest::on_act_acq_analog() {
     //    memset(&pData[h * info.width + info.width / 2], 0x00, (info.width - (info.width / 2)));
     //}
 
-    //m_view->upImageData(info, pData);
+    //m_pipeline->submit(info, pData);
     //return;
 
     //启动采集线程
@@ -791,6 +852,11 @@ void CyMediaDisTest::on_act_acq_stop() {
 }
 
 void CyMediaDisTest::on_act_clear_image() {
+    if (m_pipeline) m_pipeline->clear();
+    if (m_histPanel) {
+        m_roiId = QUuid();
+        m_histPanel->clearRoiSnapshot();
+    }
     m_view->clearImage();
 }
 
@@ -800,14 +866,17 @@ void CyMediaDisTest::on_act_view_colormap_type(QAction* act) {
 
 void CyMediaDisTest::on_act_view_bayer_rebuild_type(QAction* act) {
     m_view->setDemosaic(CyMedia::DemosaicingMethod(act->data().toUInt()));
+    // AHD 走 CPU 转换：静态帧需要重推一次才能看到效果。
+    if (m_pipeline) m_pipeline->repushLatest();
 }
 
 void CyMediaDisTest::on_act_view_yuv_rebuild_type(QAction* act) {
     m_view->setYUVMethod(CyMedia::YUVTransMethod(act->data().toUInt()));
+    if (m_pipeline) m_pipeline->repushLatest();
 }
 
 void CyMediaDisTest::on_act_gray_stretch() {
-    auto w = m_view->stretchWidget();
+    auto* w = m_stretchPanel;
     if (!w) return;
     if (false == w->isVisible()) {
         w->setVisible(true);
@@ -820,11 +889,13 @@ void CyMediaDisTest::on_act_gray_stretch() {
 }
 
 void CyMediaDisTest::on_act_tool_item_drawMode(QAction* act) {
-    m_view->setDrawMode(CyDisDrawItem::ItemType(act->data().toUInt()));
+    const auto mode = CyDisDrawItem::ItemType(act->data().toUInt());
+    m_tool->setDrawMode(mode);
+    m_view->setDrawMode(mode != CyDisDrawItem::Invalid);
 }
 
 void CyMediaDisTest::on_act_grayscale_measure() {
-    auto w = m_view->grayTestWidget();
+    auto* w = m_histPanel;
     if (!w) return;
     if (false == w->isVisible()) {
         w->setVisible(true);
@@ -834,15 +905,6 @@ void CyMediaDisTest::on_act_grayscale_measure() {
         auto parentPos = pos();
         w->move(parentPos.x() + (width() - w->width()) / 2, parentPos.y() + (height() - w->height()) / 2);
     }
-}
-
-void CyMediaDisTest::on_act_session_demo() {
-    if (!m_sessionWindow) {
-        m_sessionWindow = new CySessionWindow();
-    }
-    m_sessionWindow->show();
-    m_sessionWindow->raise();
-    m_sessionWindow->activateWindow();
 }
 
 void CyMediaDisTest::on_act_language(QAction* act) {
@@ -878,7 +940,7 @@ void CyMediaDisTest::on_act_language(QAction* act) {
     qApp->installTranslator(m_trans);
     m_OldLangugeAct = act;
     flushTranslate();
-    m_view->setLanguage(tLanguage);
+    CyMediaI18n::instance()->setLanguage(tLanguage);
     m_AboutQtDialog->flushTrans();
     m_language = tLanguage;
     m_Setting->setValue(kSettingAppLanguage, uint32_t(m_language));
@@ -1116,7 +1178,7 @@ void CyMediaDisTest::upPlayFrame(const CyMedia::ImageShowInfo& info, const uint8
             m_bIsPlayFinish = false;
         }
         //更新图像
-        if(pdata) m_view->upImageData(m_ImageInfo, (uint8_t*)pdata, m_bIsPlayFinish);
+        if (pdata) m_pipeline->submit(m_ImageInfo, (uint8_t*)pdata);
         //更新进度条
         emit upPlaySlider(nCount, m_bIsPlayFinish);
     }
@@ -1313,7 +1375,7 @@ void CyMediaDisTest::onFileOpen(QString filePath) {
     }
 
     //更新图像
-    m_view->upImageData(info, data.data());
+    m_pipeline->submit(info, data.data());
 }
 
 void CyMediaDisTest::onOpenRawFile(QString filePath) {
@@ -1450,7 +1512,7 @@ void CyMediaDisTest::onOpenRawFile(QString filePath) {
     }
 
     //更新图像
-    m_view->upImageData(info, data.data());
+    m_pipeline->submit(info, data.data());
 }
 
 CyMedia::ParseResult CyMediaDisTest::onOpenVideo(QString filepath, bool format) {
@@ -1465,7 +1527,7 @@ CyMedia::ParseResult CyMediaDisTest::onOpenVideo(QString filepath, bool format) 
                 .arg(m_VideoInfo.frameInfo.width)
                 .arg(m_VideoInfo.frameInfo.height)
                 .arg(m_VideoInfo.frameInfo.bit)
-                .arg(CyMedia::CyMediaDis::pixelFormatStr(m_VideoInfo.frameInfo.format));
+                .arg(CyMedia::pixelFormatString(m_VideoInfo.frameInfo.format));
         }
         m_videoParse->registerFrameCallback(CyMediaDisTest::rePlayImageCallBack, this);
         m_playStatus = pause;
@@ -1505,7 +1567,7 @@ void CyMediaDisTest::onViewUpPosPix(qint32 x, qint32 y, double r, double g, doub
     }
 }
 
-void CyMediaDisTest::onImageSizeChanged(quint32 w, quint32 h, int bit) {
+void CyMediaDisTest::onImageSizeChanged(int32_t w, int32_t h, int bit) {
     m_width_figure = calcValueFigures(w);
     m_height_figure = calcValueFigures(h);
     m_bit_figure = calcValueFigures((1 << bit) - 1);
@@ -1514,6 +1576,117 @@ void CyMediaDisTest::onImageSizeChanged(quint32 w, quint32 h, int bit) {
         .arg(w)
         .arg(h)
         .arg(bit));
+
+    // ROI 快照里的 spans 依赖图像尺寸，尺寸变化后重取。
+    if (!m_roiId.isNull()) pushRoi(m_roiId);
+}
+
+void CyMediaDisTest::onViewMousePos(int x, int y) {
+    m_mousePos = QPoint(x, y);
+
+    // 坐标立即更新；颜色由 200ms 定时器从最近一帧采样。
+    if (ui_PosColorLabel) {
+        ui_PosColorLabel->setText(QString("(%1, %2)")
+            .arg(x, m_width_figure, 10, QLatin1Char('0'))
+            .arg(y, m_height_figure, 10, QLatin1Char('0')));
+    }
+}
+
+void CyMediaDisTest::sampleCursorColor() {
+    if (!m_pipeline || !m_view) return;
+    if (m_mousePos.x() < 0 || m_mousePos.y() < 0) return;
+
+    CyMedia::ImageShowInfo info;
+    auto frame = m_pipeline->latestFrame(&info);
+    if (!frame) return;
+    if (m_mousePos.x() >= info.width || m_mousePos.y() >= info.height) return;
+
+    CyMedia::ImageShowInfo sampleInfo = info;
+    double r = 0.0, g = 0.0, b = 0.0;
+    const CyMedia::ImageColorOpe ope = m_view->colorOpe();
+    CyMediaCalc::calcCoordinateColor(sampleInfo,
+        const_cast<uint8_t*>(frame->data.data()),
+        m_mousePos.x(), m_mousePos.y(), &r, &g, &b, ope);
+
+    const bool isGray = sampleInfo.isMono()
+        || (sampleInfo.isBayer() && ope.bayerFunc == CyMedia::DEMOSAIC_NONE)
+        || (sampleInfo.isYUV() && ope.YUVFunc == CyMedia::YUVTRANS_Y);
+    onViewUpPosPix(m_mousePos.x(), m_mousePos.y(), r, g, b, isGray);
+}
+
+void CyMediaDisTest::pushRoi(const QUuid& id) {
+    if (!m_histPanel || !m_items) return;
+
+    if (m_roiConn) {
+        QObject::disconnect(m_roiConn);
+        m_roiConn = QMetaObject::Connection();
+    }
+
+    auto* item = id.isNull() ? nullptr : m_items->getItem(id);
+    if (!item) {
+        m_roiId = QUuid();
+        m_histPanel->clearRoiSnapshot();
+        return;
+    }
+
+    CyMedia::ImageShowInfo info;
+    if (m_pipeline && m_pipeline->latestFrame(&info)) {
+        // 用最近一帧的尺寸生成 spans
+    }
+    else if (m_view) {
+        info = m_view->imageInfo();
+    }
+
+    CyMedia::CyMediaRoiSnapshot snap;
+    if (!m_items->roiSnapshot(id, QSize(info.width, info.height), &snap)) {
+        m_roiId = QUuid();
+        m_histPanel->clearRoiSnapshot();
+        return;
+    }
+
+    m_histPanel->setRoiSnapshot(snap);
+    m_roiId = id;
+
+    QPointer<CyDisDrawItem::BaseItem> guard(item);
+    m_roiConn = connect(item, &CyDisDrawItem::BaseItem::geometryChanged, this,
+        [this, guard]() {
+            if (guard) pushRoi(m_roiId);
+        });
+}
+
+void CyMediaDisTest::onGrayTestModeChange(int drawType, int emitType) {
+    if (!m_tool || !m_view || !m_items) return;
+
+    const auto mode = CyDisDrawItem::ItemType(drawType);
+    m_tool->setDrawMode(mode);
+    m_view->setDrawMode(mode != CyDisDrawItem::ItemType::Invalid);
+
+    auto rememberThenRemove = [this]() {
+        if (m_roiId.isNull()) return;
+        if (auto* item = m_items->getItem(m_roiId)) {
+            m_restorePath = item->pathInScene();
+            m_restoreType = item->itemType();
+        }
+        m_items->removeItem(m_roiId);
+    };
+
+    if (mode == CyDisDrawItem::ItemType::Invalid) {
+        rememberThenRemove();
+    }
+
+    switch (CyMediaDisGrayTest::testModeChangeType(emitType)) {
+        case CyMediaDisGrayTest::ModeChange_normal:
+            if (m_pipeline) m_pipeline->repushLatest();
+            break;
+        case CyMediaDisGrayTest::ModeChange_hide:
+            rememberThenRemove();
+            break;
+        case CyMediaDisGrayTest::QPainterPath_show:
+            if (m_restorePath.elementCount()) {
+                m_items->addItemByTypeWidthPath(m_restoreType, m_restorePath);
+            }
+            break;
+    }
 }
 
 void CyMediaDisTest::dragEnterEvent(QDragEnterEvent* event) {
@@ -1541,21 +1714,8 @@ void CyMediaDisTest::urlsDropOpe(QList<QUrl> urls) {
 }
 
 void CyMediaDisTest::pushAcqFrame(const CyMedia::ImageShowInfo& info, const uint8_t* data, size_t len) {
-    if (!m_view || !data || 0 == len) return;
-
-    if (false == m_zeroCopyFrame.load(std::memory_order_relaxed)) {
-        m_view->upImageData(info, const_cast<uint8_t*>(data));
-        return;
-    }
-
-    // 零拷贝：拷贝一次进独立缓冲，之后由 pipeline 直接 retain（不再第二次整帧复制）。
-    // 采集线程每帧都换新缓冲，避免与仍被 pipeline 持有的上一帧竞争。
-    auto buf = std::make_shared<std::vector<uint8_t>>(data, data + len);
-    auto fb = std::make_shared<CyMedia::FrameBuffer>();
-    fb->data = buf->data();
-    fb->length = buf->size();
-    fb->owner = buf;
-    m_view->upImageFrame(info, fb);
+    if (!m_pipeline || !data || 0 == len) return;
+    m_pipeline->submit(info, data);
 }
 
 bool CyMediaDisTest::convertTestImage(const QImage& img, CyMedia::ePixType format, uint8_t bit,
@@ -1870,4 +2030,3 @@ void CyMediaDisTest::thread_acquisition() {
 
     m_AnalogAcquisitionThread->quit();
 }
-
