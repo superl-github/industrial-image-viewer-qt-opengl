@@ -165,7 +165,6 @@
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
       <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
     </QtMoc>
-    <QtMoc Include="common\CyMediaI18n.h" />
     <QtMoc Include="View\View\Dialogs\recordindicatordialog.h" />
     <QtMoc Include="View\View\Dialogs\rectimeitem.h" />
     <QtMoc Include="View\View\Dialogs\LicenseW.h" />
@@ -248,9 +247,6 @@
     </QtMoc>
   </ItemGroup>
   <ItemGroup>
-    <QtRcc Include="CyMedia.qrc" />
-  </ItemGroup>
-  <ItemGroup>
     <QtTranslation Include="I18n\CyMedia_en_US.ts" />
     <QtTranslation Include="I18n\CyMedia_zh_CN.ts">
       <QmOutputDir>$(ProjectDir)resources\translate\</QmOutputDir>
@@ -280,9 +276,6 @@
     <ClCompile Include="View\View\Widgets\GrayMeasurement.cpp" />
     <ClCompile Include="View\View\Widgets\GrayStretch.cpp" />
     <ClCompile Include="View\View\Widgets\ledindicator.cpp" />
-    <ClCompile Include="View\common\CyMediaLog.cpp" />
-    <ClCompile Include="View\common\CyMediaI18n.cpp" />
-    <ClCompile Include="View\common\ResourceInit.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="View\View\DisplayTypes.h" />
@@ -304,6 +297,9 @@
   <ItemGroup>
     <ProjectReference Include="CyMediaCalc.vcxproj">
       <Project>{A1111111-1111-4111-8111-111111111111}</Project>
+    </ProjectReference>
+    <ProjectReference Include="CyMediaSupport.vcxproj">
+      <Project>{A5555555-5555-4555-8555-555555555555}</Project>
     </ProjectReference>
   </ItemGroup>
   <ItemDefinitionGroup>

@@ -162,6 +162,16 @@ endif()
 # ---------------------------------------------------------------------------
 # 渲染窗口
 # ---------------------------------------------------------------------------
+set(CYMEDIA_SUPPORT_SOURCES
+    View/common/CyMediaLog.cpp
+    View/common/CyMediaI18n.cpp
+    View/common/ResourceInit.cpp
+    CyMedia.qrc
+)
+add_library(CyMediaSupport STATIC ${CYMEDIA_SUPPORT_SOURCES})
+target_link_libraries(CyMediaSupport PUBLIC CyMediaCommon Qt5::Core)
+target_compile_definitions(CyMediaSupport PRIVATE QT_NO_PRINTER)
+
 set(CYMEDIA_VIEW_SOURCES
     View/View/Display.cpp
     View/View/Dialogs/LicenseW.cpp
@@ -194,12 +204,6 @@ set(CYMEDIA_VIEW_SOURCES
     View/View/Render/CyMediaDisViewBckDraw.cpp
     View/View/Render/CyMediaDisViewThumbnail.cpp
 
-    # common 的 Qt 实现（common 本身是 header-only）
-    View/common/CyMediaLog.cpp
-    View/common/CyMediaI18n.cpp
-    View/common/ResourceInit.cpp
-
-    CyMedia.qrc
 )
 file(GLOB_RECURSE CYMEDIA_VIEW_HEADERS CONFIGURE_DEPENDS View/View/*.h)
 set(CYMEDIA_VIEW_COMMON_HEADERS common/CyMediaI18n.h common/CyMediaLog.h common/ResourceInit.h)
@@ -214,6 +218,7 @@ target_link_libraries(CyMediaView
     PUBLIC
         CyMediaCommon
         CyMediaCalc
+        CyMediaSupport
         Qt5::Core
         Qt5::Gui
         Qt5::Widgets
@@ -222,7 +227,7 @@ target_link_libraries(CyMediaView
 
 # 便利聚合目标：不是独立产物，只是把已启用的模块串起来。
 add_library(CyMediaAll INTERFACE)
-target_link_libraries(CyMediaAll INTERFACE CyMediaCalc CyMediaView)
+target_link_libraries(CyMediaAll INTERFACE CyMediaCalc CyMediaSupport CyMediaView)
 if(CYMEDIA_BUILD_IMAGE)
     target_link_libraries(CyMediaAll INTERFACE CyMediaImage)
 endif()
@@ -235,7 +240,7 @@ endif()
 # ---------------------------------------------------------------------------
 include(GNUInstallDirs)
 
-set(CYMEDIA_INSTALL_TARGETS CyMediaCalc CyMediaView)
+set(CYMEDIA_INSTALL_TARGETS CyMediaCalc CyMediaSupport CyMediaView)
 if(CYMEDIA_BUILD_IMAGE)
     list(APPEND CYMEDIA_INSTALL_TARGETS CyMediaImage)
 endif()
