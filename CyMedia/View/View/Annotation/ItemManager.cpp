@@ -78,10 +78,11 @@ namespace CyDisDrawItem {
 
         item->setTrackingGeometry(m_trackingGeometryChange);
         // 新建项沿用管理器当前线宽；显式设置过 newItemLineWidth 时优先。
-        // 颜色只覆盖未选中轮廓色，选中高亮仍由主题色/BaseItem 决定。
+        // 颜色同时覆盖选中/未选中，两者使用同一颜色。
         item->setLineWidth(newItemLineWidth());
         if (m_newItemColor.isValid()) {
             item->setUnSelectedContourColor(m_newItemColor);
+            item->setSelectedContourColor(m_newItemColor);
         }
         // 添加到场景
         if (item->scene() != m_scene) {

@@ -80,12 +80,13 @@ CyMediaDisGrayTest* hist = new CyMediaDisGrayTest(parent);
 新标注项的默认样式可以分开设置：
 
 ```cpp
-items->setNewItemColor(QColor(0xE6, 0x3A, 0x3A)); // 只影响之后新建的项（未选中轮廓色）
+items->setNewItemColor(QColor(0xE6, 0x3A, 0x3A)); // 只影响之后新建的项；选中/未选中同色
 items->setNewItemLineWidth(2.0);                  // 只影响之后新建的项
 items->setLineWidth(3.0);                         // 影响已有项 + 之后新建的项
 ```
 
 `setNewItemColor()` / `setNewItemLineWidth()` 不会改动已经添加的图形；`setLineWidth()` 仍保留“立即作用于全部已有项”的语义，并会清掉新的“仅新项”线宽覆盖。
+标注不再有独立的“主题色/选中高亮色”：颜色由 `setNewItemColor()` 统一设置，选中与未选中使用同一颜色。
 
 ## 5. 推帧
 

@@ -27,9 +27,6 @@ namespace CyDisDrawItem {
             m_view->viewport()->removeEventFilter(this);
         }
     }
-    void DrawItemTool::setThemeColor(QColor color) {
-        mThemeColor = color;
-    }
     void DrawItemTool::setDrawMode(ItemType mode) {
         if (m_mode == mode) return;
         CyMediaLog::instance().log_printf_Debug(
@@ -133,7 +130,6 @@ namespace CyDisDrawItem {
                                 }
                             }
                             m_bIsDrawing = true;
-                            m_previewItem->setSelectedContourColor(mThemeColor);
                             m_previewItem->setPreviewMode(true);
                             m_manager->addItem(m_previewItem);
                             // 转发初始点击事件给Item
@@ -173,7 +169,6 @@ namespace CyDisDrawItem {
                                 }
                             }
                             m_bIsDrawing = true;
-                            m_previewItem->setSelectedContourColor(mThemeColor);
                             m_previewItem->setPreviewMode(true);
                             m_manager->addItem(m_previewItem);
                             // 先转发按下事件

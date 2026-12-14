@@ -47,7 +47,7 @@ namespace CyDisDrawItem {
         /**
          * @brief 只影响"之后新建"的标注项颜色；已有项不变。
          * @param color 无效 QColor 表示取消覆盖，回到 BaseItem 默认颜色。
-         * @note 只设置未选中轮廓色；选中高亮仍由主题色/BaseItem 决定。
+         * @note 同时设置选中/未选中轮廓色，两者使用同一颜色。
          */
         void setNewItemColor(const QColor& color);
         QColor newItemColor() const { return m_newItemColor; }

@@ -34,7 +34,6 @@ namespace CyDisDrawItem {
         ~DrawItemTool();
 
     public:
-        void setThemeColor(QColor color);
         void setDrawMode(ItemType mode);
         ItemType draMode() const { return m_mode; }
 
@@ -60,7 +59,6 @@ namespace CyDisDrawItem {
         DrawItemTool::PressItemResult checkItemSelect(QMouseEvent* mouseEvent, QGraphicsItem** selectItem);
 
     private:
-        QColor mThemeColor;
         ItemManager* m_manager = nullptr;
         QGraphicsView* m_view = nullptr;
 
