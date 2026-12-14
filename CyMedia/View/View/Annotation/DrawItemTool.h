@@ -15,7 +15,6 @@
  */
 #pragma once
 #include "BaseItem.h"
-#include "ItemFactory.h"
 #include "ItemManager.h"
 
 #include <QPointer>

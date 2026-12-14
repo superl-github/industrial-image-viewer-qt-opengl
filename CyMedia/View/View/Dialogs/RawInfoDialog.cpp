@@ -1,7 +1,7 @@
 #include "RawInfoDialog.h"
 
 #include "common/CyMediaLog.h"
-#include "View/Display.h" // CyMediaDis::pixelFormatStr
+#include "View/DisplayTypes.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -151,7 +151,7 @@ namespace CyMedia {
         d->uiPixelFormatBox = new QComboBox(this);
         int pixelTypeI = int(CyMedia::MONO);
         for (; pixelTypeI <= int(CyMedia::FOURCC_NV21); pixelTypeI++) {
-            d->uiPixelFormatBox->addItem(CyMediaDis::pixelFormatStr(CyMedia::ePixType(pixelTypeI)));
+            d->uiPixelFormatBox->addItem(CyMedia::pixelFormatString(CyMedia::ePixType(pixelTypeI)));
         }
         ((QListView*)d->uiPixelFormatBox->view())->setRowHidden(int(CyMedia::MONO_OVERSIZE), true);
 

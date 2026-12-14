@@ -29,10 +29,11 @@ endif()
 option(CYMEDIA_BUILD_DEMO "Build the CyMediaDisTest demo application" ${_cymedia_demo_default})
 option(CYMEDIA_BUILD_IMAGE "Build the CyMediaImage module (BMP/JPG/RAW read/write)" ON)
 option(CYMEDIA_BUILD_VIDEO "Build the CyMediaVideo module (FFmpeg video/RAW video)" ON)
+option(CYMEDIA_BUILD_WIDGETS "Build the CyMediaWidgets module (gray stretch/measurement panels)" ON)
 option(CYMEDIA_DEPLOY_QT "Run windeployqt for the demo after build" OFF)
 
-if(CYMEDIA_BUILD_DEMO AND (NOT CYMEDIA_BUILD_IMAGE OR NOT CYMEDIA_BUILD_VIDEO))
-    message(STATUS "CyMediaDisTest needs Image + Video modules; demo disabled.")
+if(CYMEDIA_BUILD_DEMO AND (NOT CYMEDIA_BUILD_IMAGE OR NOT CYMEDIA_BUILD_VIDEO OR NOT CYMEDIA_BUILD_WIDGETS))
+    message(STATUS "CyMediaDisTest needs Image + Video + Widgets modules; demo disabled.")
     set(CYMEDIA_BUILD_DEMO OFF CACHE BOOL "Build the CyMediaDisTest demo application" FORCE)
 endif()
 

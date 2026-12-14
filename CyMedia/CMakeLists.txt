@@ -198,38 +198,36 @@ target_link_libraries(CyMediaAnnotation
         Qt5::Widgets
 )
 
-set(CYMEDIA_WIDGETS_SOURCES
-    View/View/Widgets/CyCellStepper.cpp
-    View/View/Widgets/CyHistogramView.cpp
-    View/View/Widgets/GrayMeasurement.cpp
-    View/View/Widgets/GrayStretch.cpp
-    View/View/Widgets/cycustomwidget.cpp
-)
-add_library(CyMediaWidgets STATIC ${CYMEDIA_WIDGETS_SOURCES})
-target_include_directories(CyMediaWidgets
-    PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/View>
-        $<INSTALL_INTERFACE:include>
-)
-target_compile_definitions(CyMediaWidgets PRIVATE QT_NO_PRINTER)
-target_link_libraries(CyMediaWidgets
-    PUBLIC
-        CyMediaCommon
-        CyMediaCalc
-        CyMediaSupport
-        Qt5::Widgets
-)
+if(CYMEDIA_BUILD_WIDGETS)
+    set(CYMEDIA_WIDGETS_SOURCES
+        View/View/Widgets/CyCellStepper.cpp
+        View/View/Widgets/CyHistogramView.cpp
+        View/View/Widgets/GrayMeasurement.cpp
+        View/View/Widgets/GrayStretch.cpp
+        View/View/Widgets/cycustomwidget.cpp
+    )
+    add_library(CyMediaWidgets STATIC ${CYMEDIA_WIDGETS_SOURCES})
+    target_include_directories(CyMediaWidgets
+        PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/View>
+            $<INSTALL_INTERFACE:include>
+    )
+    target_compile_definitions(CyMediaWidgets PRIVATE QT_NO_PRINTER)
+    target_link_libraries(CyMediaWidgets
+        PUBLIC
+            CyMediaCommon
+            CyMediaCalc
+            CyMediaSupport
+            Qt5::Widgets
+    )
+endif()
 
 set(CYMEDIA_VIEW_SOURCES
-    View/View/Display.cpp
     View/View/Dialogs/LicenseW.cpp
     View/View/Dialogs/RawInfoDialog.cpp
     View/View/Dialogs/recordindicatordialog.cpp
     View/View/Dialogs/rectimeitem.cpp
-    View/View/Pipeline/ImagePipeline.cpp
     View/View/Render/ImageProcessor.cpp
-    View/View/Session/CyMediaDisSession.cpp
-    View/View/Ui/ImageShowWindow.cpp
     View/View/Dialogs/ledindicator.cpp
     View/View/Render/CyDMediaDisScen.cpp
     View/View/Render/CyMediaDisImagePresenter.cpp
@@ -252,8 +250,6 @@ target_link_libraries(CyMediaView
         CyMediaCommon
         CyMediaCalc
         CyMediaSupport
-        CyMediaAnnotation
-        CyMediaWidgets
         Qt5::Core
         Qt5::Gui
         Qt5::Widgets
@@ -262,7 +258,10 @@ target_link_libraries(CyMediaView
 
 # 便利聚合目标：不是独立产物，只是把已启用的模块串起来。
 add_library(CyMediaAll INTERFACE)
-target_link_libraries(CyMediaAll INTERFACE CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaWidgets CyMediaView)
+target_link_libraries(CyMediaAll INTERFACE CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaView)
+if(CYMEDIA_BUILD_WIDGETS)
+    target_link_libraries(CyMediaAll INTERFACE CyMediaWidgets)
+endif()
 if(CYMEDIA_BUILD_IMAGE)
     target_link_libraries(CyMediaAll INTERFACE CyMediaImage)
 endif()
@@ -275,7 +274,10 @@ endif()
 # ---------------------------------------------------------------------------
 include(GNUInstallDirs)
 
-set(CYMEDIA_INSTALL_TARGETS CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaWidgets CyMediaView)
+set(CYMEDIA_INSTALL_TARGETS CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaView)
+if(CYMEDIA_BUILD_WIDGETS)
+    list(APPEND CYMEDIA_INSTALL_TARGETS CyMediaWidgets)
+endif()
 if(CYMEDIA_BUILD_IMAGE)
     list(APPEND CYMEDIA_INSTALL_TARGETS CyMediaImage)
 endif()
@@ -310,16 +312,36 @@ if(CYMEDIA_BUILD_VIDEO)
         FILES_MATCHING PATTERN "*.h"
     )
 endif()
-install(DIRECTORY View/View/
+install(FILES
+    View/View/DisplayTypes.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View
-    FILES_MATCHING
-        PATTERN "Display.h"
-        PATTERN "DisplayTypes.h"
-        PATTERN "CyMediaDisSession.h"
-        PATTERN "CyHistogramView.h"
-        PATTERN "IItemProvider.h"
-        PATTERN "ImagePipeline.h"
-        PATTERN "README.md"
+)
+install(FILES
+    View/View/Render/CyMediaDisView.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Render
+)
+install(FILES
+    View/View/Annotation/DrawItem.h
+    View/View/Annotation/BaseItem.h
+    View/View/Annotation/ItemManager.h
+    View/View/Annotation/DrawItemTool.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Annotation
+)
+if(CYMEDIA_BUILD_WIDGETS)
+    install(FILES
+        View/View/Widgets/GrayStretch.h
+        View/View/Widgets/GrayMeasurement.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Widgets
+    )
+endif()
+install(FILES
+    View/View/Dialogs/RawInfoDialog.h
+    View/View/Dialogs/recordindicatordialog.h
+    View/View/Dialogs/rectimeitem.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Dialogs
+)
+install(FILES View/View/README.md
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View
 )
 
 if(CYMEDIA_BUILD_VIDEO)

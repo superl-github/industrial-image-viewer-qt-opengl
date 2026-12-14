@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="common">
@@ -66,9 +66,7 @@
     <ClCompile Include="View\View\Dialogs\rectimeitem.cpp">
       <Filter>View\View\Dialogs</Filter>
     </ClCompile>
-    <ClCompile Include="View\View\Pipeline\ImagePipeline.cpp">
-      <Filter>View\View\Pipeline</Filter>
-    </ClCompile>
+    
     <ClCompile Include="View\View\Render\ImageProcessor.cpp">
       <Filter>View\View\Render</Filter>
     </ClCompile>
@@ -87,12 +85,8 @@
     <ClCompile Include="View\View\Render\CyMediaDisViewThumbnail.cpp">
       <Filter>View\View\Render</Filter>
     </ClCompile>
-    <ClCompile Include="View\View\Session\CyMediaDisSession.cpp">
-      <Filter>View\View\Session</Filter>
-    </ClCompile>
-    <ClCompile Include="View\View\Ui\ImageShowWindow.cpp">
-      <Filter>View\View\Ui</Filter>
-    </ClCompile>
+    
+    
     <ClCompile Include="View\View\Widgets\CyCellStepper.cpp">
       <Filter>View\View\Widgets</Filter>
     </ClCompile>
@@ -125,15 +119,11 @@
     <ClInclude Include="View\View\Annotation\DrawItem.h">
       <Filter>View\View\Annotation</Filter>
     </ClInclude>
-    <ClInclude Include="View\View\Annotation\IItemProvider.h">
-      <Filter>View\View\Annotation</Filter>
-    </ClInclude>
+    
     <ClInclude Include="View\View\Annotation\ItemFactory.h">
       <Filter>View\View\Annotation</Filter>
     </ClInclude>
-    <ClInclude Include="View\View\Pipeline\ImagePipeline.h">
-      <Filter>View\View\Pipeline</Filter>
-    </ClInclude>
+    
     <ClInclude Include="View\View\Render\ImageProcessor.h">
       <Filter>View\View\Render</Filter>
     </ClInclude>
@@ -256,18 +246,10 @@
     <QtMoc Include="View\View\Render\CyMediaDisViewThumbnail.h">
       <Filter>View\View\Render</Filter>
     </QtMoc>
-    <QtMoc Include="View\View\Session\CyMediaDisSession.h">
-      <Filter>View\View\Session</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Ui\ImageShowWindow.h">
-      <Filter>View\View\Ui</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Display.h">
-      <Filter>View\View</Filter>
-    </QtMoc>
-    <QtMoc Include="View\View\Display.cpp">
-      <Filter>View\View</Filter>
-    </QtMoc>
+    
+    
+    
+    
   </ItemGroup>
   <ItemGroup>
     <QtRcc Include="CyMedia.qrc" />

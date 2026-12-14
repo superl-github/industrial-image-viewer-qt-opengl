@@ -178,19 +178,10 @@
     <QtMoc Include="View\View\Render\CyMediaDisView.h" />
     <QtMoc Include="View\View\Render\CyMediaDisViewBckDraw.h" />
     <QtMoc Include="View\View\Render\CyMediaDisViewThumbnail.h" />
-    <QtMoc Include="View\View\Session\CyMediaDisSession.h" />
-    <QtMoc Include="View\View\Ui\ImageShowWindow.h" />
-    <QtMoc Include="View\View\Display.h" />
-    <QtMoc Include="View\View\Display.cpp">
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
-    </QtMoc>
+    
+    
+    
+    
   </ItemGroup>
   <ItemGroup>
     <QtTranslation Include="I18n\CyMedia_en_US.ts" />
@@ -208,15 +199,15 @@
     <ClCompile Include="View\View\Dialogs\RawInfoDialog.cpp" />
     <ClCompile Include="View\View\Dialogs\recordindicatordialog.cpp" />
     <ClCompile Include="View\View\Dialogs\rectimeitem.cpp" />
-    <ClCompile Include="View\View\Pipeline\ImagePipeline.cpp" />
+    
     <ClCompile Include="View\View\Render\ImageProcessor.cpp" />
     <ClCompile Include="View\View\Render\CyDMediaDisScen.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisImagePresenter.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisView.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisViewBckDraw.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisViewThumbnail.cpp" />
-    <ClCompile Include="View\View\Session\CyMediaDisSession.cpp" />
-    <ClCompile Include="View\View\Ui\ImageShowWindow.cpp" />
+    
+    
     
     
     
@@ -226,9 +217,9 @@
   <ItemGroup>
     <ClInclude Include="View\View\DisplayTypes.h" />
     <ClInclude Include="View\View\Annotation\DrawItem.h" />
-    <ClInclude Include="View\View\Annotation\IItemProvider.h" />
+    
     <ClInclude Include="View\View\Annotation\ItemFactory.h" />
-    <ClInclude Include="View\View\Pipeline\ImagePipeline.h" />
+    
     <ClInclude Include="View\View\Render\ImageProcessor.h" />
     <ClInclude Include="common\CyMediaBaseDef.h" />
     <ClInclude Include="common\CyMediaLog.h" />
@@ -244,10 +235,10 @@
     <ProjectReference Include="CyMediaCalc.vcxproj">
       <Project>{A1111111-1111-4111-8111-111111111111}</Project>
     </ProjectReference>
-    <ProjectReference Include="CyMediaAnnotation.vcxproj"><Project>{A6666666-6666-4666-8666-666666666666}</Project></ProjectReference><ProjectReference Include="CyMediaSupport.vcxproj">
+    <ProjectReference Include="CyMediaSupport.vcxproj">
       <Project>{A5555555-5555-4555-8555-555555555555}</Project>
     </ProjectReference>
-  <ProjectReference Include="CyMediaWidgets.vcxproj"><Project>{A7777777-7777-4777-8777-777777777777}</Project></ProjectReference></ItemGroup>
+  </ItemGroup>
   <ItemDefinitionGroup>
     <QtMoc>
       <QtMocDir>$(SolutionDir)OutFile\BuildTemp\$(ProjectName)\$(Platform)\$(Configuration)\moc\</QtMocDir>

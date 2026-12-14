@@ -1,4 +1,5 @@
 #include "DrawItemTool.h"
+#include "ItemFactory.h"
 #include "common/CyMediaLog.h"
 #include <QMouseEvent>
 #include <QLineF>
