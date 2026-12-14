@@ -169,7 +169,7 @@ set(CYMEDIA_VIEW_SOURCES
     View/View/Dialogs/recordindicatordialog.cpp
     View/View/Dialogs/rectimeitem.cpp
     View/View/Pipeline/ImagePipeline.cpp
-    View/View/Pipeline/ImageProcessor.cpp
+    View/View/Render/ImageProcessor.cpp
     View/View/Session/CyMediaDisSession.cpp
     View/View/Ui/ImageShowWindow.cpp
     View/View/Widgets/ledindicator.cpp

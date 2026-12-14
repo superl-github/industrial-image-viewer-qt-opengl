@@ -267,7 +267,7 @@
     <ClCompile Include="View\View\Dialogs\recordindicatordialog.cpp" />
     <ClCompile Include="View\View\Dialogs\rectimeitem.cpp" />
     <ClCompile Include="View\View\Pipeline\ImagePipeline.cpp" />
-    <ClCompile Include="View\View\Pipeline\ImageProcessor.cpp" />
+    <ClCompile Include="View\View\Render\ImageProcessor.cpp" />
     <ClCompile Include="View\View\Render\CyDMediaDisScen.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisImagePresenter.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisView.cpp" />
@@ -290,7 +290,7 @@
     <ClInclude Include="View\View\Annotation\IItemProvider.h" />
     <ClInclude Include="View\View\Annotation\ItemFactory.h" />
     <ClInclude Include="View\View\Pipeline\ImagePipeline.h" />
-    <ClInclude Include="View\View\Pipeline\ImageProcessor.h" />
+    <ClInclude Include="View\View\Render\ImageProcessor.h" />
     <ClInclude Include="common\CyMediaBaseDef.h" />
     <ClInclude Include="common\CyMediaLog.h" />
     <ClInclude Include="common\Export.h" />

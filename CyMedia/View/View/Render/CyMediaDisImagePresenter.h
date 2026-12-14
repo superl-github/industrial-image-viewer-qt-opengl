@@ -16,6 +16,7 @@
 
 #include "common/ImageTypes.h"
 #include "../DisplayTypes.h"
+#include "ImageProcessor.h"
 
 #include <QObject>
 #include <QElapsedTimer>
@@ -97,6 +98,9 @@ private:
 
     /// 非 UI 线程推帧时等待 UI 把尺寸/缩放套用完毕；不用 BlockingQueuedConnection。
     QSemaphore m_infoApplied;
+
+    /// CPU 格式转换（仅上传线程使用）。
+    CyMedia::ImageProcessor m_processor;
 
     // 拉伸权威状态：只在 UI 线程读写（与应用的面板同步同线程）。
     CyMedia::StretchType m_stretchType = CyMedia::stretch_None;

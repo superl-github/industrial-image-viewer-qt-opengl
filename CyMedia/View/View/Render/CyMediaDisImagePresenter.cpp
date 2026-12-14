@@ -68,18 +68,38 @@ bool CyMediaDisImagePresenter::upImage(const CyMedia::ImageShowInfo& info, void*
         return false;
     }
 
+    // CPU 预处理：MJPG 解码、MONO10P/12P 解包、Bayer DEMOSAIC_NONE、AHD。
+    // 其余 Bayer/YUV 仍交给 GL 着色器；转换结果可能指向 m_processor 的复用缓冲。
+    CyMedia::ImageShowInfo frame = info;
+    void* frameData = data;
+    CyMedia::ImageProcessor::Context ctx;
+    ctx.colorOpe.bayerFunc = m_view->Demosaic();
+    ctx.colorOpe.YUVFunc = m_view->YUVMethod();
+    ctx.colorOpe.stretchType = CyMedia::stretch_None;
+    ctx.colorOpe.stretch_S = 0;
+    ctx.colorOpe.stretch_E = 0;
+    ctx.bayerToRgbOnCpu = (ctx.colorOpe.bayerFunc == CyMedia::DEMOSAIC_AHD);
+    ctx.yuvToRgbOnCpu = false;
+    if (!m_processor.process(frame, frameData, ctx)) {
+        CyMediaLog::instance().log_printf_Error(
+            "[Presenter] format conversion failed: %dx%d bit=%d format=%d len=%llu",
+            frame.width, frame.height, int(frame.bit), int(frame.format),
+            static_cast<unsigned long long>(frame.length));
+        return false;
+    }
+
     bool sizeChanged = false;
     bool infoChanged = false;
     {
         QMutexLocker lock(&m_infoMutex);
-        sizeChanged = m_info.width != info.width || m_info.height != info.height;
-        infoChanged = !(m_info == info);
+        sizeChanged = m_info.width != frame.width || m_info.height != frame.height;
+        infoChanged = !(m_info == frame);
         if (infoChanged) {
-            m_info = info;
+            m_info = frame;
         }
     }
 
-    if (infoChanged && !requestInfoUpdate(info, sizeChanged)) {
+    if (infoChanged && !requestInfoUpdate(frame, sizeChanged)) {
         return false;
     }
 
@@ -88,13 +108,13 @@ bool CyMediaDisImagePresenter::upImage(const CyMedia::ImageShowInfo& info, void*
     }
 
     const bool uploaded = m_view->imageDraw()->upBackGround(
-        info, static_cast<uint8_t*>(data), m_uploadCtx);
+        frame, static_cast<uint8_t*>(frameData), m_uploadCtx);
     if (!uploaded) {
         if (!m_uploadFailed.exchange(true)) {
             CyMediaLog::instance().log_printf_Warning(
                 "[Presenter] texture upload failed: %dx%d bit=%d format=%d "
                 "(further failures suppressed until recovery)",
-                info.width, info.height, int(info.bit), int(info.format));
+                frame.width, frame.height, int(frame.bit), int(frame.format));
         }
         return false;
     }

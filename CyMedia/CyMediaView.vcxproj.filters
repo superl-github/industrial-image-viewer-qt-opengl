@@ -69,8 +69,8 @@
     <ClCompile Include="View\View\Pipeline\ImagePipeline.cpp">
       <Filter>View\View\Pipeline</Filter>
     </ClCompile>
-    <ClCompile Include="View\View\Pipeline\ImageProcessor.cpp">
-      <Filter>View\View\Pipeline</Filter>
+    <ClCompile Include="View\View\Render\ImageProcessor.cpp">
+      <Filter>View\View\Render</Filter>
     </ClCompile>
     <ClCompile Include="View\View\Render\CyDMediaDisScen.cpp">
       <Filter>View\View\Render</Filter>
@@ -134,8 +134,8 @@
     <ClInclude Include="View\View\Pipeline\ImagePipeline.h">
       <Filter>View\View\Pipeline</Filter>
     </ClInclude>
-    <ClInclude Include="View\View\Pipeline\ImageProcessor.h">
-      <Filter>View\View\Pipeline</Filter>
+    <ClInclude Include="View\View\Render\ImageProcessor.h">
+      <Filter>View\View\Render</Filter>
     </ClInclude>
     <ClInclude Include="common\CyMediaBaseDef.h">
       <Filter>common</Filter>
