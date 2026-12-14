@@ -5,8 +5,6 @@
 #include "../Widgets/CyCellStepper.h"
 #include "../Widgets/CyHistogramView.h"
 
-#include "../Annotation/DrawItem.h"
-
 #include <QPointer>
 #include <QMutex>
 #include <QMutexLocker>
@@ -116,7 +114,7 @@ public:
 
     // ROI 值快照：GUI 线程写、图像工作线程读
     mutable QMutex roiMutex;
-    CyMediaRoiSnapshot roi;
+    CyMedia::CyMediaRoiSnapshot roi;
     quint64 roiRevision = 0;
 
     // 线段剖面（工作线程写；mProfileActive 由 UI 槽函数维护，供 onUphisVisible 读取）
@@ -158,14 +156,14 @@ CyMediaDisGrayTest::~CyMediaDisGrayTest() {
     d = nullptr;
 }
 
-void CyMediaDisGrayTest::setRoiSnapshot(const CyMediaRoiSnapshot& snapshot) {
+void CyMediaDisGrayTest::setRoiSnapshot(const CyMedia::CyMediaRoiSnapshot& snapshot) {
     QMutexLocker lock(&d->roiMutex);
     d->roi = snapshot;
     d->roi.revision = ++d->roiRevision;
 }
 
 void CyMediaDisGrayTest::clearRoiSnapshot() {
-    setRoiSnapshot(CyMediaRoiSnapshot());
+        setRoiSnapshot(CyMedia::CyMediaRoiSnapshot());
 }
 
 bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe) {
@@ -205,7 +203,7 @@ bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, Cy
 
     // 线段 ROI：按坐标出剖面（竖直→行号、水平→列号、斜线→沿线距离），不走掩码/直方图
     {
-        CyMediaRoiSnapshot roiSnapshot;
+    CyMedia::CyMediaRoiSnapshot roiSnapshot;
         {
             QMutexLocker lock(&d->roiMutex);
             roiSnapshot = d->roi;
@@ -1049,7 +1047,7 @@ void CyMediaDisGrayTest::syncAxisControls() {
 }
 
 bool CyMediaDisGrayTest::updateLineProfile(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe) {
-    CyMediaRoiSnapshot roi;
+    CyMedia::CyMediaRoiSnapshot roi;
     {
         QMutexLocker lock(&d->roiMutex);
         roi = d->roi;
@@ -1277,7 +1275,7 @@ bool CyMediaDisGrayTest::currentItemIsPos() {
 void CyMediaDisGrayTest::upMask(QSize imgSize) {
     d->mMaskIsfullzero = false;
 
-    CyMediaRoiSnapshot roi;
+    CyMedia::CyMediaRoiSnapshot roi;
     {
         QMutexLocker lock(&d->roiMutex);
         roi = d->roi;
@@ -1294,6 +1292,18 @@ void CyMediaDisGrayTest::upMask(QSize imgSize) {
         return;
     }
 
+    // 快照是按某个图像尺寸预算的；尺寸变了而应用还没重推时不能拿旧区间统计。
+    if (!roi.imageSize.isEmpty() && roi.imageSize != imgSize) {
+        CyMediaLog::instance().log_printf_Warning(
+            "[GrayTest] ROI snapshot size %dx%d != image %dx%d; request a new snapshot",
+            roi.imageSize.width(), roi.imageSize.height(),
+            imgSize.width(), imgSize.height());
+        d->mMaskHaveData = false;
+        d->mMaskReady = false;
+        d->mMaskSpans.clear();
+        return;
+    }
+
     // 缓存命中：几何版本 + 图像尺寸都没变 → 直接复用区间
     if (d->mMaskReady
         && d->mMaskImageSize == imgSize
@@ -1302,13 +1312,10 @@ void CyMediaDisGrayTest::upMask(QSize imgSize) {
         return;
     }
 
-    // 直接从路径生成扫描线区间：只分配包围盒大小的缓冲，不再建整幅掩码（4K 从 8MB 降到 ROI 面积）
-    std::vector<CyMedia::RoiSpan> spans;
-    const bool ok = CyDisDrawItem::pathToSpans(roi.path, imgSize, nullptr, &spans);
-
-    d->mMaskSpans = std::move(spans);
-    // 路径未闭合/完全在图像外/栅格化后没有任何像素，都按"空 ROI"处理（直方图清零）
-    d->mMaskIsfullzero = !ok || d->mMaskSpans.empty();
+    // 区间由 ItemManager::roiSnapshot() 预先算好；面板不再碰 pathToSpans。
+    d->mMaskSpans = roi.spans;
+    // 路径未闭合/完全在图像外/没有像素：空 ROI，直方图清零。
+    d->mMaskIsfullzero = d->mMaskSpans.empty();
     d->mMaskHaveData = true;
 
     d->mMaskImageSize = imgSize;

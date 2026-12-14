@@ -786,6 +786,15 @@ void CyMediaDis::privateData::initItem() {
 
     drawingTool = new CyDisDrawItem::DrawItemTool(drawmanager, m_view, m_parent);
 
+    // ROI 快照里的 spans 依赖图像尺寸：尺寸变化后重取，避免面板用旧区间。
+    connect(this, &CyMediaDisSession::imageSizeChanged, this,
+        [this](int32_t, int32_t, int) {
+            if (mRoiId.isNull() || !drawmanager) return;
+            if (auto* item = drawmanager->getItem(mRoiId)) {
+                pushRoiConfig(item);
+            }
+        });
+
     // 辅助面板与录像指示器不在这里创建：它们是可选的，见 ensure*()/attach*()。
 }
 
@@ -840,12 +849,16 @@ void CyMediaDis::privateData::pushRoiConfig(CyDisDrawItem::BaseItem* item) {
         return;
     }
 
-    // 由本层把标注状态序列化成"测量配置"，面板不再自己查询标注层
+    // ROI 的几何与扫描线区间统一由 ItemManager 组装，面板只吃值快照。
+    const auto imageInfo = imageInfoCopy();
     CyMediaRoiSnapshot cfg;
-    cfg.type = item->itemType();
-    cfg.point = item->pos();
-    cfg.path = item->pathInScene();
-    cfg.preview = item->isPreViewMode();
+    if (!drawmanager->roiSnapshot(item->id(),
+        QSize(imageInfo.width, imageInfo.height), &cfg)) {
+        mRoiId = QUuid();
+        panel->clearRoiSnapshot();
+        if (panel->isVisible()) onGrayToolNeedImage();
+        return;
+    }
     panel->setRoiSnapshot(cfg);
     mRoiId = item->id();
 

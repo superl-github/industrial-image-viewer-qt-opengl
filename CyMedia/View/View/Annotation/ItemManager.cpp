@@ -222,6 +222,35 @@ namespace CyDisDrawItem {
         else return m_items[m_items.size() - 1]->id();
     }
 
+    bool ItemManager::roiSnapshot(QUuid id, const QSize& imageSize, CyMedia::CyMediaRoiSnapshot* out) {
+        if (!out) return false;
+        *out = CyMedia::CyMediaRoiSnapshot();
+
+        BaseItem* item = getItem(id);
+        if (!item) return false;
+
+        out->type = item->itemType();
+        out->point = item->pos();
+        out->path = item->pathInScene();
+        out->preview = item->isPreViewMode();
+        out->imageSize = imageSize;
+        out->revision = ++m_roiRevision;
+
+        // 点/线走采样/剖面，不需要区域扫描线；预览态也不参与统计。
+        if (out->type == ItemType::Invalid
+            || out->type == ItemType::Point
+            || out->type == ItemType::Line
+            || out->preview
+            || out->path.isEmpty()
+            || imageSize.width() <= 0
+            || imageSize.height() <= 0) {
+            return true;
+        }
+
+        pathToSpans(out->path, imageSize, nullptr, &out->spans);
+        return true;
+    }
+
     void ItemManager::onItemSelectionChanged() {
         BaseItem* senderItem = qobject_cast<CyDisDrawItem::BaseItem*>(sender());
         if (!senderItem) return;

@@ -16,11 +16,15 @@
 
 #include "common/ImageTypes.h"
 
+#include <QPainterPath>
+#include <QPointF>
+#include <QSize>
 #include <QString>
 #include <QUuid>
 
 #include <cstdint>
 #include <functional>
+#include <vector>
 
 namespace CyDisDrawItem {
     /**
@@ -50,6 +54,22 @@ namespace CyMedia {
         int32_t start = 0; ///< 拉伸起点
         int32_t end = 0;   ///< 拉伸终点
         int32_t max = 0;   ///< 位深上限（例如 8bit 为 255）
+    };
+
+    /**
+     * @brief 当前 ROI 的值快照（GUI 线程写入、图像工作线程读取）。
+     * @details 面板不再访问 QGraphicsItem：几何、预览态与扫描线区间都由
+     *          `CyDisDrawItem::ItemManager::roiSnapshot()` 序列化后推入。
+     *          `spans` 是按 `imageSize` 预算好的 ROI 行区间；尺寸变化后需要重取快照。
+     */
+    struct CyMediaRoiSnapshot {
+        CyDisDrawItem::ItemType type = CyDisDrawItem::ItemType::Invalid;
+        QPointF point;                       ///< 点模式的场景坐标
+        QPainterPath path;                   ///< 区域/线段的场景路径
+        QSize imageSize;                     ///< spans 对应的图像尺寸
+        std::vector<CyMedia::RoiSpan> spans; ///< ROI 扫描线区间（区域模式）
+        bool preview = false;                ///< 是否仍在绘制中（预览态不参与统计）
+        quint64 revision = 0;                ///< 每次推送自增，供缓存失效判断
     };
 
     /**

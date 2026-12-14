@@ -33,19 +33,6 @@ class QAction;
 class QCloseEvent;
 class QShowEvent;
 
-/**
- * @brief 当前 ROI 的值快照（GUI 线程写入、图像工作线程读取）。
- * @details 面板不再在工作线程里直接访问 QGraphicsItem：几何、预览态都由 UI 线程
- *          序列化成这个快照后推给面板，`revision` 用于缓存掩码/采样结果。
- */
-struct CyMediaRoiSnapshot {
-    CyDisDrawItem::ItemType type = CyDisDrawItem::ItemType::Invalid;
-    QPointF point;              ///< 点模式的场景坐标
-    QPainterPath path;          ///< 区域/线段的场景路径
-    bool preview = false;       ///< 是否仍在绘制中（预览态不参与统计）
-    quint64 revision = 0;       ///< 每次推送自增，供缓存失效判断
-};
-
 class CYMEDIA_LIB CyMediaDisGrayTest : public QWidget {
     Q_OBJECT
 
@@ -94,7 +81,7 @@ public:
      *          面板不再查询标注层、也不再监听 item 的移动，只认这一份配置。
      *          多个 ROI 时由外部传入"当前选中"的那一个。
      */
-    void setRoiSnapshot(const CyMediaRoiSnapshot& snapshot);
+    void setRoiSnapshot(const CyMedia::CyMediaRoiSnapshot& snapshot);
 
     /// 清空配置（等价于 setRoiSnapshot({})，之后统计整幅图像）。
     void clearRoiSnapshot();

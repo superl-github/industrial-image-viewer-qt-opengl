@@ -440,6 +440,11 @@ public:
                     if (selected) pushRoi(id);
                     else if (id == m_roiId) pushRoi(QUuid());
                 });
+            // spans 依赖图像尺寸：尺寸变化后重取快照。
+            QObject::connect(this, &CyMedia::CyMediaDisSession::imageSizeChanged, this,
+                [this](int32_t, int32_t, int) {
+                    if (!m_roiId.isNull()) pushRoi(m_roiId);
+                });
         }
     }
 
@@ -468,11 +473,14 @@ public:
             return;
         }
 
-        CyMediaRoiSnapshot cfg;
-        cfg.type = item->itemType();
-        cfg.point = item->pos();
-        cfg.path = item->pathInScene();
-        cfg.preview = item->isPreViewMode();
+        const auto imageInfo = imageInfoCopy();
+        CyMedia::CyMediaRoiSnapshot cfg;
+        if (!m_items->roiSnapshot(id,
+            QSize(imageInfo.width, imageInfo.height), &cfg)) {
+            m_roiId = QUuid();
+            panel->clearRoiSnapshot();
+            return;
+        }
         panel->setRoiSnapshot(cfg);
         m_roiId = id;
 
