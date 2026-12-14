@@ -68,15 +68,18 @@ private:
         }
 
         m_pipeline->publishLatest(frame);
-        feedPanels(*frame);
+        feedPanels(*frame, repush);
         m_pipeline->recordPushed();
     }
 
-    void feedPanels(const CyTestFramePipeline::Frame& frame) {
+    void feedPanels(const CyTestFramePipeline::Frame& frame, bool force) {
         auto* stretch = m_pipeline ? m_pipeline->m_stretch : nullptr;
         auto* hist = m_pipeline ? m_pipeline->m_hist : nullptr;
         if (!stretch && !hist) return;
-        if (m_panelTimer.isValid() && m_panelTimer.elapsed() < kPanelFeedIntervalMs) return;
+        if (!force && m_panelTimer.isValid()
+            && m_panelTimer.elapsed() < kPanelFeedIntervalMs) {
+            return;
+        }
         m_panelTimer.restart();
 
         // 与旧 Display 一样：面板在推送线程算，结果用队列信号回 UI。

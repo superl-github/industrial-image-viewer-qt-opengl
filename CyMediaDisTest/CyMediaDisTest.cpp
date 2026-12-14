@@ -318,8 +318,6 @@ void CyMediaDisTest::initGUI() {
         });
     connect(m_histPanel, &CyMediaDisGrayTest::roiRestoreRequested,
         this, &CyMediaDisTest::restoreGrayTestRoi);
-    connect(m_histPanel, &CyMediaDisGrayTest::roiHideRequested,
-        this, &CyMediaDisTest::hideGrayTestRoi);
 
     // ROI：由 ItemManager 组装快照，面板只吃值。
     connect(m_items, &CyDisDrawItem::ItemManager::itemAdded, this,
@@ -943,6 +941,10 @@ void CyMediaDisTest::on_act_language(QAction* act) {
     m_OldLangugeAct = act;
     flushTranslate();
     CyMediaI18n::instance()->setLanguage(tLanguage);
+    // 面板/标注是自绘控件，不处理 QEvent::LanguageChange，需要显式刷新。
+    if (m_stretchPanel) m_stretchPanel->flushTrans();
+    if (m_histPanel) m_histPanel->flushTrans();
+    if (m_items) m_items->flushTrans();
     m_AboutQtDialog->flushTrans();
     m_language = tLanguage;
     m_Setting->setValue(kSettingAppLanguage, uint32_t(m_language));
@@ -1628,6 +1630,7 @@ void CyMediaDisTest::pushRoi(const QUuid& id) {
     if (!item) {
         m_roiId = QUuid();
         m_histPanel->clearRoiSnapshot();
+        if (m_histPanel->isVisible() && m_pipeline) m_pipeline->repushLatest();
         return;
     }
 
@@ -1643,6 +1646,7 @@ void CyMediaDisTest::pushRoi(const QUuid& id) {
     if (!m_items->roiSnapshot(id, QSize(info.width, info.height), &snap)) {
         m_roiId = QUuid();
         m_histPanel->clearRoiSnapshot();
+        if (m_histPanel->isVisible() && m_pipeline) m_pipeline->repushLatest();
         return;
     }
 
@@ -1654,6 +1658,9 @@ void CyMediaDisTest::pushRoi(const QUuid& id) {
         [this, guard]() {
             if (guard) pushRoi(m_roiId);
         });
+
+    // 面板可见时立即用新 ROI 重算一次；静态帧没有下一帧，不能只等流。
+    if (m_histPanel->isVisible() && m_pipeline) m_pipeline->repushLatest();
 }
 
 void CyMediaDisTest::restoreGrayTestRoi() {
@@ -1665,17 +1672,6 @@ void CyMediaDisTest::restoreGrayTestRoi() {
         if (!id.isNull()) pushRoi(id);
     }
     if (m_pipeline) m_pipeline->repushLatest();
-}
-
-void CyMediaDisTest::hideGrayTestRoi() {
-    if (!m_items || m_roiId.isNull()) return;
-
-    // 面板不可见时移除当前 ROI；itemRemoved 会触发 pushRoi(空) 回到整幅统计。
-    if (auto* item = m_items->getItem(m_roiId)) {
-        m_restorePath = item->pathInScene();
-        m_restoreType = item->itemType();
-    }
-    m_items->removeItem(m_roiId);
 }
 
 void CyMediaDisTest::dragEnterEvent(QDragEnterEvent* event) {
