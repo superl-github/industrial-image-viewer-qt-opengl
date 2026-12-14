@@ -15,9 +15,12 @@
 
 #include <QGraphicsView>
 #include <QWheelEvent>
+#include <QList>
+#include <QUrl>
 
 class CyMediaDisViewBckDraw;
 class CyMediaDisViewThumbnail;
+class CyDMediaDisScen;
 /**
  * @class CyMediaDisView
  * brief  高性能图像显示控件（基于 QGraphicsView + OpenGL）
@@ -79,8 +82,16 @@ public: signals:
 
     void zoomValueChange(double value);
 
+    /// 鼠标在场景中的坐标；每次有效移动都会发，且只带坐标。
+    void mousePosChange(int x, int y);
+    /// 有文件/URL 拖入内置场景。
+    void urlsDrop(QList<QUrl> urls);
+
 public:
     void setCyScene(QGraphicsScene* scene);
+
+    /// 内置场景是否接受拖放（内部转 CyDMediaDisScen::setAcceptDrops）。
+    void setSceneAcceptDrop(bool accept);
 
     void sceneRectUp(const QRectF& rect);
 
@@ -196,5 +207,7 @@ private:
 
     CyMediaDisViewBckDraw* m_backDraw;
     CyMediaDisViewThumbnail* m_Thumbnail = nullptr;
+    /// 构造时内置的场景；setCyScene 换成外部场景时销毁。
+    CyDMediaDisScen* m_ownedScene = nullptr;
     QColor m_backgroundColor{ Qt::black };   ///< 图像区底色，见 setBackgroundColor()
 };

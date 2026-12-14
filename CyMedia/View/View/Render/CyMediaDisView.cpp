@@ -2,6 +2,7 @@
 #include "CyMediaDisView.h"
 #include "Calculate/Calculate.h"
 #include "common/CyMediaLog.h"
+#include "CyDMediaDisScen.h"
 #include "CyMediaDisViewBckDraw.h"
 #include "CyMediaDisViewThumbnail.h"
 
@@ -205,6 +206,11 @@ CyMediaDisView::CyMediaDisView(QWidget* parent /*= nullptr*/)
 
     m_backDraw = new CyMediaDisViewBckDraw(this);
 
+    // 默认内置场景：调用方只 new View 就能接标注/鼠标坐标/拖放；
+    // 需要自定义场景时仍可 setCyScene()，但内置场景会被销毁。
+    m_ownedScene = new CyDMediaDisScen(0, 0, 1000, 1000, this);
+    setCyScene(m_ownedScene);
+
     // 初始化缩略图窗口
     //m_Thumbnail = new CyMediaDisViewThumbnail(this, this);
     ////m_Thumbnail->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint);
@@ -233,6 +239,13 @@ CyMediaDisView::~CyMediaDisView() {
         m_Thumbnail = nullptr;
     }
 
+    if (m_ownedScene) {
+        auto* scene = m_ownedScene;
+        m_ownedScene = nullptr;
+        setScene(nullptr);
+        delete scene;
+    }
+
     if (d) {
         m_backDraw->clearBackGround();
         delete m_backDraw;
@@ -248,10 +261,37 @@ void CyMediaDisView::setCyScene(QGraphicsScene* scene) {
             "[View] setCyScene called with null scene");
         return;
     }
+
+    // 换场景：内置场景由本类持有，直接销毁；外部场景不接管生命周期。
+    if (m_ownedScene && m_ownedScene != scene) {
+        auto* old = m_ownedScene;
+        m_ownedScene = nullptr;
+        disconnect(old, nullptr, this, nullptr);
+        setScene(nullptr);
+        delete old;
+    }
+
     this->setScene(scene);
     scene->setBackgroundBrush(QBrush(Qt::black, Qt::SolidPattern));
+
+    // 内置场景类型才有鼠标坐标/拖放信号；自定义 QGraphicsScene 不保证。
+    if (auto* cyScene = qobject_cast<CyDMediaDisScen*>(scene)) {
+        connect(cyScene, &CyDMediaDisScen::mousePosChange,
+            this, &CyMediaDisView::mousePosChange, Qt::UniqueConnection);
+        connect(cyScene, &CyDMediaDisScen::urlsDrop,
+            this, &CyMediaDisView::urlsDrop, Qt::UniqueConnection);
+    }
     CyMediaLog::instance().log_printf_Debug(
         "[View] scene attached: %p", scene);
+}
+
+void CyMediaDisView::setSceneAcceptDrop(bool accept) {
+    if (auto* cyScene = qobject_cast<CyDMediaDisScen*>(scene())) {
+        cyScene->setAcceptDrops(accept);
+        return;
+    }
+    CyMediaLog::instance().log_printf_Warning(
+        "[View] setSceneAcceptDrop ignored: current scene is not CyDMediaDisScen");
 }
 
 void CyMediaDisView::sceneRectUp(const QRectF& rect) {
