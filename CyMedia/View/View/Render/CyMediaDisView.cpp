@@ -2,7 +2,9 @@
 #include "CyMediaDisView.h"
 #include "Calculate/Calculate.h"
 #include "common/CyMediaLog.h"
+#include "common/ResourceInit.h"
 #include "CyDMediaDisScen.h"
+#include "CyMediaDisImagePresenter.h"
 #include "CyMediaDisViewBckDraw.h"
 #include "CyMediaDisViewThumbnail.h"
 
@@ -196,6 +198,9 @@ CyMediaDisView::CyMediaDisView(QWidget* parent /*= nullptr*/)
     CyMediaLog::instance().log_printf_Debug(
         "[View] created (parent=%p)", parent);
 
+    // 静态链接时 GLSL/图标/翻译由 qrc 提供，必须在第一次 initgl 之前注册。
+    CyMedia::ensureResources();
+
     //setAttribute(Qt::WA_TranslucentBackground);
     setFrameShape(QFrame::NoFrame);
     setMouseTracking(true);
@@ -210,6 +215,10 @@ CyMediaDisView::CyMediaDisView(QWidget* parent /*= nullptr*/)
     // 需要自定义场景时仍可 setCyScene()，但内置场景会被销毁。
     m_ownedScene = new CyDMediaDisScen(0, 0, 1000, 1000, this);
     setCyScene(m_ownedScene);
+
+    m_presenter = new CyMediaDisImagePresenter(this, this);
+    connect(m_presenter, &CyMediaDisImagePresenter::imageSizeChanged,
+        this, &CyMediaDisView::imageSizeChanged);
 
     // 初始化缩略图窗口
     //m_Thumbnail = new CyMediaDisViewThumbnail(this, this);
@@ -233,6 +242,11 @@ CyMediaDisView::CyMediaDisView(QWidget* parent /*= nullptr*/)
 CyMediaDisView::~CyMediaDisView() {
     CyMediaLog::instance().log_printf_Debug(
         "[View] destroying");
+
+    // 先停图像输入：presenter 可能持有共享上传上下文与排队中的 UI 通知。
+    delete m_presenter;
+    m_presenter = nullptr;
+
     if (m_Thumbnail) {
         m_Thumbnail->setParent(nullptr);
         delete m_Thumbnail;
@@ -491,6 +505,36 @@ void CyMediaDisView::rotateView(double angle) {
 
 bool CyMediaDisView::glIsInit() {
     return d->m_GLIsInit;
+}
+
+//==================== 图像输入（转发给 presenter） ====================
+
+bool CyMediaDisView::upImage(const CyMedia::ImageShowInfo& info, void* data) {
+    return m_presenter ? m_presenter->upImage(info, data) : false;
+}
+
+void CyMediaDisView::releaseUploadContext() {
+    if (m_presenter) m_presenter->releaseUploadContext();
+}
+
+bool CyMediaDisView::isRendererReady() const {
+    return m_presenter ? m_presenter->isRendererReady() : false;
+}
+
+bool CyMediaDisView::hasImage() const {
+    return m_presenter ? m_presenter->hasImage() : false;
+}
+
+CyMedia::ImageShowInfo CyMediaDisView::imageInfo() const {
+    return m_presenter ? m_presenter->imageInfo() : CyMedia::ImageShowInfo();
+}
+
+void CyMediaDisView::clearImage() {
+    if (m_presenter) m_presenter->clearImage();
+}
+
+double CyMediaDisView::displayFps() const {
+    return m_presenter ? m_presenter->displayFps() : 0.0;
 }
 
 CyMediaDisViewBckDraw* CyMediaDisView::imageDraw() const {
@@ -796,4 +840,3 @@ void CyMediaDisView::onScrollValueChanged() {
         d->updateThumbnail();
     }
 }
-

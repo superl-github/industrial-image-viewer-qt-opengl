@@ -229,6 +229,7 @@
     <QtMoc Include="View\View\Annotation\DrawItemTool.h" />
     <QtMoc Include="View\View\Annotation\BaseItem.h" />
     <QtMoc Include="View\View\Render\CyDMediaDisScen.h" />
+    <QtMoc Include="View\View\Render\CyMediaDisImagePresenter.h" />
     <QtMoc Include="View\View\Render\CyMediaDisView.h" />
     <QtMoc Include="View\View\Render\CyMediaDisViewBckDraw.h" />
     <QtMoc Include="View\View\Render\CyMediaDisViewThumbnail.h" />
@@ -268,6 +269,7 @@
     <ClCompile Include="View\View\Pipeline\ImagePipeline.cpp" />
     <ClCompile Include="View\View\Pipeline\ImageProcessor.cpp" />
     <ClCompile Include="View\View\Render\CyDMediaDisScen.cpp" />
+    <ClCompile Include="View\View\Render\CyMediaDisImagePresenter.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisView.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisViewBckDraw.cpp" />
     <ClCompile Include="View\View\Render\CyMediaDisViewThumbnail.cpp" />

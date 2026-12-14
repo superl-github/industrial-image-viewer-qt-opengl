@@ -189,6 +189,7 @@ set(CYMEDIA_VIEW_SOURCES
     View/View/Annotation/ItemFactory.cpp
     View/View/Annotation/ItemManager.cpp
     View/View/Render/CyDMediaDisScen.cpp
+    View/View/Render/CyMediaDisImagePresenter.cpp
     View/View/Render/CyMediaDisView.cpp
     View/View/Render/CyMediaDisViewBckDraw.cpp
     View/View/Render/CyMediaDisViewThumbnail.cpp

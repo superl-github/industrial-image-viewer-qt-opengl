@@ -12,6 +12,7 @@
  *********************************************************************/
 #pragma once
 #include "common/Export.h"
+#include "common/ImageTypes.h"
 
 #include <QGraphicsView>
 #include <QWheelEvent>
@@ -21,6 +22,7 @@
 class CyMediaDisViewBckDraw;
 class CyMediaDisViewThumbnail;
 class CyDMediaDisScen;
+class CyMediaDisImagePresenter;
 /**
  * @class CyMediaDisView
  * brief  高性能图像显示控件（基于 QGraphicsView + OpenGL）
@@ -86,12 +88,31 @@ public: signals:
     void mousePosChange(int x, int y);
     /// 有文件/URL 拖入内置场景。
     void urlsDrop(QList<QUrl> urls);
+    /// 图像尺寸/位深变化（UI 线程）。
+    void imageSizeChanged(int32_t w, int32_t h, int nbit);
 
 public:
     void setCyScene(QGraphicsScene* scene);
 
     /// 内置场景是否接受拖放（内部转 CyDMediaDisScen::setAcceptDrops）。
     void setSceneAcceptDrop(bool accept);
+
+    //==================== 图像输入（同步；同一实例固定线程） ====================
+    /**
+     * @brief 同步上传一帧；返回后 data 即可释放。
+     * @details 内部复用按线程创建的共享 GL 上下文；首帧/分辨率变化会先把
+     *          场景矩形与视图模式套好再上传。渲染器未就绪时返回 false，
+     *          由调用方重试或丢帧。
+     * @note 必须在同一线程调用；该线程退出前调用 releaseUploadContext()。
+     */
+    bool upImage(const CyMedia::ImageShowInfo& info, void* data);
+    /// 释放当前线程创建的共享上传上下文；必须由创建它的线程调用。
+    void releaseUploadContext();
+    bool isRendererReady() const;
+    bool hasImage() const;
+    CyMedia::ImageShowInfo imageInfo() const;
+    void clearImage();
+    double displayFps() const;
 
     void sceneRectUp(const QRectF& rect);
 
@@ -207,6 +228,8 @@ private:
 
     CyMediaDisViewBckDraw* m_backDraw;
     CyMediaDisViewThumbnail* m_Thumbnail = nullptr;
+    /// 图像输入/上传适配（内部实现，生命周期由本类持有）。
+    CyMediaDisImagePresenter* m_presenter = nullptr;
     /// 构造时内置的场景；setCyScene 换成外部场景时销毁。
     CyDMediaDisScen* m_ownedScene = nullptr;
     QColor m_backgroundColor{ Qt::black };   ///< 图像区底色，见 setBackgroundColor()

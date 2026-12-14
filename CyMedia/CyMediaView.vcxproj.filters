@@ -75,6 +75,9 @@
     <ClCompile Include="View\View\Render\CyDMediaDisScen.cpp">
       <Filter>View\View\Render</Filter>
     </ClCompile>
+    <ClCompile Include="View\View\Render\CyMediaDisImagePresenter.cpp">
+      <Filter>View\View\Render</Filter>
+    </ClCompile>
     <ClCompile Include="View\View\Render\CyMediaDisView.cpp">
       <Filter>View\View\Render</Filter>
     </ClCompile>
@@ -239,6 +242,9 @@
       <Filter>View\View\Annotation</Filter>
     </QtMoc>
     <QtMoc Include="View\View\Render\CyDMediaDisScen.h">
+      <Filter>View\View\Render</Filter>
+    </QtMoc>
+    <QtMoc Include="View\View\Render\CyMediaDisImagePresenter.h">
       <Filter>View\View\Render</Filter>
     </QtMoc>
     <QtMoc Include="View\View\Render\CyMediaDisView.h">
