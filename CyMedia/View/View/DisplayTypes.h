@@ -16,6 +16,7 @@
 
 #include "common/ImageTypes.h"
 
+#include <QString>
 #include <QUuid>
 
 #include <cstdint>
@@ -57,5 +58,36 @@ namespace CyMedia {
      *          回调在工作线程中执行，data 仅在回调期间有效。
      */
     using ImageFrameCallback = std::function<void(const ImageShowInfo&, const uint8_t*, void*)>;
-}
 
+    /**
+     * @brief 像素格式枚举转可读字符串（如 "MONO10P"）。
+     * @note 与显示控件解耦的纯函数，供菜单/日志复用。
+     */
+    inline QString pixelFormatString(CyMedia::ePixType format) {
+        switch (format) {
+            case CyMedia::MONO: return QStringLiteral("MONO");
+            case CyMedia::MONO10P: return QStringLiteral("MONO10P");
+            case CyMedia::MONO10P_GVSP: return QStringLiteral("MONO10P_GVSP");
+            case CyMedia::MONO12P: return QStringLiteral("MONO12P");
+            case CyMedia::MONO12P_GVSP: return QStringLiteral("MONO12P_GVSP");
+            case CyMedia::MONO_OVERSIZE: return QStringLiteral("CMONO_OVERSIZE");
+            case CyMedia::RGB: return QStringLiteral("RGB");
+            case CyMedia::RGBA: return QStringLiteral("RGBA");
+            case CyMedia::BGR: return QStringLiteral("BGR");
+            case CyMedia::BAYERGR: return QStringLiteral("BAYER GRBG");
+            case CyMedia::BAYERBG: return QStringLiteral("BAYER BGGR");
+            case CyMedia::BAYERGB: return QStringLiteral("BAYER GBRG");
+            case CyMedia::BAYERRG: return QStringLiteral("BAYER RGGB");
+            case CyMedia::FOURCC_YUY2: return QStringLiteral("YUYV422");
+            case CyMedia::FOURCC_YVYU: return QStringLiteral("YVYU422");
+            case CyMedia::FOURCC_I422: return QStringLiteral("YUV422P");
+            case CyMedia::FOURCC_YV16: return QStringLiteral("YVU422P");
+            case CyMedia::FOURCC_I420: return QStringLiteral("YUV420P");
+            case CyMedia::FOURCC_YV12: return QStringLiteral("YVU420P");
+            case CyMedia::FOURCC_NV12: return QStringLiteral("YUV420SP");
+            case CyMedia::FOURCC_NV21: return QStringLiteral("YVU420SP");
+            case CyMedia::MJPG: return QStringLiteral("JPG");
+            default: return QStringLiteral("UNKNOW");
+        }
+    }
+}

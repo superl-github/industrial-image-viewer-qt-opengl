@@ -2,6 +2,7 @@
 #include "CyMediaDisView.h"
 #include "Calculate/Calculate.h"
 #include "common/CyMediaLog.h"
+#include "common/CyMediaI18n.h"
 #include "common/ResourceInit.h"
 #include "CyDMediaDisScen.h"
 #include "CyMediaDisImagePresenter.h"
@@ -13,6 +14,9 @@
 #include <QScrollBar>
 #include <QTimer>
 #include <QOpenGLWidget>
+#include <QOpenGLContext>
+#include <QOffscreenSurface>
+#include <QSurfaceFormat>
 #include <QGraphicsItem>
 #include <QElapsedTimer>
 #include <QThread>
@@ -200,6 +204,7 @@ CyMediaDisView::CyMediaDisView(QWidget* parent /*= nullptr*/)
 
     // 静态链接时 GLSL/图标/翻译由 qrc 提供，必须在第一次 initgl 之前注册。
     CyMedia::ensureResources();
+    CyMediaI18n::instance()->setTranslatorPath(":/resources/translate/");
 
     //setAttribute(Qt::WA_TranslucentBackground);
     setFrameShape(QFrame::NoFrame);
@@ -535,6 +540,113 @@ void CyMediaDisView::clearImage() {
 
 double CyMediaDisView::displayFps() const {
     return m_presenter ? m_presenter->displayFps() : 0.0;
+}
+
+//==================== 显示参数 ====================
+
+CyMedia::DemosaicingMethod CyMediaDisView::Demosaic() const {
+    return m_backDraw ? m_backDraw->Demosaic() : CyMedia::DEMOSAIC_BILINEAR;
+}
+
+void CyMediaDisView::setDemosaic(CyMedia::DemosaicingMethod method) {
+    if (!m_backDraw || m_backDraw->Demosaic() == method) return;
+    m_backDraw->setDemosaic(method);
+    viewport()->update();
+    if (m_Thumbnail) m_Thumbnail->update();
+}
+
+CyMedia::YUVTransMethod CyMediaDisView::YUVMethod() const {
+    return m_backDraw ? m_backDraw->yuvMethod() : CyMedia::BT601;
+}
+
+void CyMediaDisView::setYUVMethod(CyMedia::YUVTransMethod method) {
+    if (!m_backDraw || m_backDraw->yuvMethod() == method) return;
+    m_backDraw->setYUVTMethod(method);
+    viewport()->update();
+    if (m_Thumbnail) m_Thumbnail->update();
+}
+
+QStringList CyMediaDisView::ColorMapList() const {
+    return m_backDraw ? m_backDraw->ColorMapList() : QStringList();
+}
+
+QString CyMediaDisView::colorMapPath() const {
+    return m_backDraw ? m_backDraw->colorMapPath() : QString();
+}
+
+QString CyMediaDisView::colorMapIconPath(int index) const {
+    return m_backDraw ? m_backDraw->colorMapIconPath(index) : QString();
+}
+
+QString CyMediaDisView::colorMapIconPath(const QString& name) const {
+    return m_backDraw ? m_backDraw->colorMapIconPath(name) : QString();
+}
+
+quint32 CyMediaDisView::colorMapIndex() const {
+    return m_backDraw ? quint32(m_backDraw->colorMapIndex()) : 0u;
+}
+
+bool CyMediaDisView::setColorMap(quint32 index) {
+    if (!m_backDraw || !m_backDraw->setColorMap(qint32(index))) return false;
+    viewport()->update();
+    if (m_Thumbnail) m_Thumbnail->update();
+    return true;
+}
+
+bool CyMediaDisView::setColorMap(const QString& name) {
+    if (!m_backDraw || !m_backDraw->setColorMap(name)) return false;
+    viewport()->update();
+    if (m_Thumbnail) m_Thumbnail->update();
+    return true;
+}
+
+bool CyMediaDisView::supportsOpenGL(int& mainV, int& subV) {
+    mainV = 0;
+    subV = 0;
+
+    QOpenGLContext ctx;
+    QSurfaceFormat fmt;
+    fmt.setRenderableType(QSurfaceFormat::OpenGL);
+    ctx.setFormat(fmt);
+
+    QOffscreenSurface surface;
+    surface.create();
+    if (!surface.isValid()) {
+        CyMediaLog::instance().log_printf_Warning(
+            "[View] OpenGL probe failed: offscreen surface creation failed");
+        return false;
+    }
+    if (!ctx.create()) {
+        CyMediaLog::instance().log_printf_Warning(
+            "[View] OpenGL probe failed: context creation failed");
+        return false;
+    }
+    if (!ctx.makeCurrent(&surface)) {
+        CyMediaLog::instance().log_printf_Warning(
+            "[View] OpenGL probe failed: makeCurrent failed");
+        return false;
+    }
+
+    const QSurfaceFormat ver = ctx.format();
+    mainV = ver.majorVersion();
+    subV = ver.minorVersion();
+    ctx.doneCurrent();
+    CyMediaLog::instance().log_printf_Debug(
+        "[View] OpenGL %d.%d detected", mainV, subV);
+    return true;
+}
+
+bool CyMediaDisView::supportsOpenGLForCyMedia() {
+    int mainV = 0;
+    int subV = 0;
+    if (!supportsOpenGL(mainV, subV)) return false;
+
+    const bool ok = (mainV > 3) || (mainV == 3 && subV >= 3);
+    if (!ok) {
+        CyMediaLog::instance().log_printf_Warning(
+            "[View] OpenGL %d.%d is below the required 3.3", mainV, subV);
+    }
+    return ok;
 }
 
 CyMediaDisViewBckDraw* CyMediaDisView::imageDraw() const {

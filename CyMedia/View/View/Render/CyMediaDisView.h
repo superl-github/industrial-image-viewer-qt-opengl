@@ -17,6 +17,8 @@
 #include <QGraphicsView>
 #include <QWheelEvent>
 #include <QList>
+#include <QString>
+#include <QStringList>
 #include <QUrl>
 
 class CyMediaDisViewBckDraw;
@@ -113,6 +115,26 @@ public:
     CyMedia::ImageShowInfo imageInfo() const;
     void clearImage();
     double displayFps() const;
+
+    //==================== 显示参数（内部转渲染后端） ====================
+    CyMedia::DemosaicingMethod Demosaic() const;
+    void setDemosaic(CyMedia::DemosaicingMethod method);
+    CyMedia::YUVTransMethod YUVMethod() const;
+    void setYUVMethod(CyMedia::YUVTransMethod method);
+
+    QStringList ColorMapList() const;
+    QString colorMapPath() const;
+    QString colorMapIconPath(int index) const;
+    QString colorMapIconPath(const QString& name) const;
+    quint32 colorMapIndex() const;
+    bool setColorMap(quint32 index);
+    bool setColorMap(const QString& name);
+
+    //==================== 平台 ====================
+    /// 查询系统 OpenGL 版本；不支持时返回 false。
+    static bool supportsOpenGL(int& mainV, int& subV);
+    /// 是否满足最低要求（3.3）。
+    static bool supportsOpenGLForCyMedia();
 
     void sceneRectUp(const QRectF& rect);
 
