@@ -148,7 +148,8 @@ else {
 - 图像尺寸变化后要重取快照（`spans` 依赖尺寸）；
 - 面板只吃值快照，不访问 `QGraphicsItem`，也不 include 任何 `Annotation/*`；
 - `needImage` 信号由应用响应（通常是重推最近一帧）；
-- `testModeChange` 由应用映射到 `DrawItemTool::setDrawMode()` / `View::setDrawMode(bool)`。
+- `roiRestoreRequested` / `roiHideRequested` 只表示面板显示/隐藏；应用自行决定恢复/移除 ROI，
+  面板不设置绘制模式（`DrawItemTool::setDrawMode` 完全由应用的工具栏驱动）。
 
 ## 9. 构建与安装
 

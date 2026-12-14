@@ -143,8 +143,6 @@ CyMediaDisGrayTest::CyMediaDisGrayTest(QWidget* parent /*= nullptr*/)
     :QWidget(parent) {
     d = new CyMediaDisGrayTest::PrivateData;
     initGUI();
-    qRegisterMetaType<CyMediaDisGrayTest::testModeChangeType>("CyMediaDisGrayTest::testModeChangeType");
-
     connect(this, &CyMediaDisGrayTest::uphisVisible, this, &CyMediaDisGrayTest::onUphisVisible);
     connect(this, &CyMediaDisGrayTest::upTestData, this, &CyMediaDisGrayTest::onUpTestData);
     connect(this, &CyMediaDisGrayTest::upHisRange, this, &CyMediaDisGrayTest::onUpHisRange);
@@ -309,7 +307,7 @@ void CyMediaDisGrayTest::closeEvent(QCloseEvent* event) {
     QWidget::closeEvent(event);
     if (parent()) {
         hide();
-        emit testModeChange(int(CyDisDrawItem::ItemType::Invalid), CyMediaDisGrayTest::ModeChange_hide);
+        emit roiHideRequested();
     }
     else {
         close();
@@ -317,8 +315,8 @@ void CyMediaDisGrayTest::closeEvent(QCloseEvent* event) {
 }
 
 void CyMediaDisGrayTest::showEvent(QShowEvent* event) {
-    // 图形类型由宿主决定、由本层从 ROI 快照里读；这里只请求"恢复上次的 ROI 形状"
-    emit testModeChange(int(CyDisDrawItem::ItemType::Invalid), CyMediaDisGrayTest::QPainterPath_show);
+    // 只请求宿主恢复上次 ROI；面板不设置/不改写绘制模式。
+    emit roiRestoreRequested();
     //重新显示时恢复 Y 轴自动调整
     d->mHisView->setAutoY(true);
     syncAxisControls();

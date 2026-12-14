@@ -316,8 +316,10 @@ void CyMediaDisTest::initGUI() {
             m_view->setStretchType(m_stretchPanel->stretchtype());
         }
         });
-    connect(m_histPanel, &CyMediaDisGrayTest::testModeChange,
-        this, &CyMediaDisTest::onGrayTestModeChange);
+    connect(m_histPanel, &CyMediaDisGrayTest::roiRestoreRequested,
+        this, &CyMediaDisTest::restoreGrayTestRoi);
+    connect(m_histPanel, &CyMediaDisGrayTest::roiHideRequested,
+        this, &CyMediaDisTest::hideGrayTestRoi);
 
     // ROI：由 ItemManager 组装快照，面板只吃值。
     connect(m_items, &CyDisDrawItem::ItemManager::itemAdded, this,
@@ -1654,39 +1656,26 @@ void CyMediaDisTest::pushRoi(const QUuid& id) {
         });
 }
 
-void CyMediaDisTest::onGrayTestModeChange(int drawType, int emitType) {
-    if (!m_tool || !m_view || !m_items) return;
+void CyMediaDisTest::restoreGrayTestRoi() {
+    if (!m_items) return;
 
-    const auto mode = CyDisDrawItem::ItemType(drawType);
-    m_tool->setDrawMode(mode);
-    m_view->setDrawMode(mode != CyDisDrawItem::ItemType::Invalid);
-
-    auto rememberThenRemove = [this]() {
-        if (m_roiId.isNull()) return;
-        if (auto* item = m_items->getItem(m_roiId)) {
-            m_restorePath = item->pathInScene();
-            m_restoreType = item->itemType();
-        }
-        m_items->removeItem(m_roiId);
-    };
-
-    if (mode == CyDisDrawItem::ItemType::Invalid) {
-        rememberThenRemove();
+    // 只恢复上次 ROI，不修改当前绘制模式。
+    if (m_restorePath.elementCount()) {
+        const auto id = m_items->addItemByTypeWidthPath(m_restoreType, m_restorePath);
+        if (!id.isNull()) pushRoi(id);
     }
+    if (m_pipeline) m_pipeline->repushLatest();
+}
 
-    switch (CyMediaDisGrayTest::testModeChangeType(emitType)) {
-        case CyMediaDisGrayTest::ModeChange_normal:
-            if (m_pipeline) m_pipeline->repushLatest();
-            break;
-        case CyMediaDisGrayTest::ModeChange_hide:
-            rememberThenRemove();
-            break;
-        case CyMediaDisGrayTest::QPainterPath_show:
-            if (m_restorePath.elementCount()) {
-                m_items->addItemByTypeWidthPath(m_restoreType, m_restorePath);
-            }
-            break;
+void CyMediaDisTest::hideGrayTestRoi() {
+    if (!m_items || m_roiId.isNull()) return;
+
+    // 面板不可见时移除当前 ROI；itemRemoved 会触发 pushRoi(空) 回到整幅统计。
+    if (auto* item = m_items->getItem(m_roiId)) {
+        m_restorePath = item->pathInScene();
+        m_restoreType = item->itemType();
     }
+    m_items->removeItem(m_roiId);
 }
 
 void CyMediaDisTest::dragEnterEvent(QDragEnterEvent* event) {

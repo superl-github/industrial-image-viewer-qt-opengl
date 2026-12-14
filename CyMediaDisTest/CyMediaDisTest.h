@@ -116,8 +116,9 @@ private:
 
     /// 把当前选中的 ROI 序列化成面板快照（应用层统一的 ROI 数据源）。
     void pushRoi(const QUuid& id);
-    /// 灰度测量面板请求切换 ROI 形状。
-    void onGrayTestModeChange(int drawType, int emitType);
+    /// 灰度测量面板显示/隐藏时的 ROI 恢复/移除（应用层决定，不碰绘制模式）。
+    void restoreGrayTestRoi();
+    void hideGrayTestRoi();
 
 private:
     void dragEnterEvent(QDragEnterEvent* event)override;

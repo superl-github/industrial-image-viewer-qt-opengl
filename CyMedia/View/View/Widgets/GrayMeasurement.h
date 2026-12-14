@@ -43,11 +43,6 @@ public:
         hisI_G,
         hisI_B,
     };
-    enum testModeChangeType {
-        ModeChange_normal = 0,
-        ModeChange_hide = 1,
-        QPainterPath_show = 2,
-    };
     struct oneChannelTestInfo {
         double ave = 0.0;
         double max = 0.0;
@@ -88,7 +83,10 @@ public:
 
 public:signals:
     void needImage();
-    void testModeChange(int drawType, CyMediaDisGrayTest::testModeChangeType emitType);
+    /// 面板被显示：宿主可恢复上次的 ROI（面板本身不决定绘制模式）。
+    void roiRestoreRequested();
+    /// 面板被关闭/隐藏：宿主应移除当前 ROI，避免对不可见面板继续统计。
+    void roiHideRequested();
 
 private:signals:
     void uphisVisible();
