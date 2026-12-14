@@ -47,9 +47,23 @@ namespace CyDisDrawItem {
         if (qFuzzyCompare(m_lineWidth, value)) return;
 
         m_lineWidth = value;
+        // setLineWidth 的语义是"当前+以后"，因此清掉"只影响新项"的覆盖。
+        m_newItemLineWidth = -1.0;
         for (auto* item : m_items) {
             item->setLineWidth(value);
         }
+    }
+
+    void ItemManager::setNewItemColor(const QColor& color) {
+        m_newItemColor = color;
+    }
+
+    void ItemManager::setNewItemLineWidth(qreal width) {
+        m_newItemLineWidth = (width > 0.0 && std::isfinite(width)) ? width : 1.0;
+    }
+
+    qreal ItemManager::newItemLineWidth() const {
+        return m_newItemLineWidth > 0.0 ? m_newItemLineWidth : m_lineWidth;
     }
 
     void ItemManager::addItem(BaseItem* item) {
@@ -63,8 +77,12 @@ namespace CyDisDrawItem {
         if (m_items.contains(item)) return;
 
         item->setTrackingGeometry(m_trackingGeometryChange);
-        // 新建项沿用管理器当前线宽（绘制预览项也走这里）
-        item->setLineWidth(m_lineWidth);
+        // 新建项沿用管理器当前线宽；显式设置过 newItemLineWidth 时优先。
+        // 颜色只覆盖未选中轮廓色，选中高亮仍由主题色/BaseItem 决定。
+        item->setLineWidth(newItemLineWidth());
+        if (m_newItemColor.isValid()) {
+            item->setUnSelectedContourColor(m_newItemColor);
+        }
         // 添加到场景
         if (item->scene() != m_scene) {
             if (item->scene()) {

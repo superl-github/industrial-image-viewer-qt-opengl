@@ -77,6 +77,16 @@ CyMediaDisGrayTest* hist = new CyMediaDisGrayTest(parent);
 - `view->scene()` 在构造时就存在，直接交给 `ItemManager`；不再需要 `CyDMediaDisScen` 头。
 - 需要自定义场景时仍可 `setCyScene()`，但内置场景会被销毁，且 View 不再转发该场景的鼠标/拖放信号。
 
+新标注项的默认样式可以分开设置：
+
+```cpp
+items->setNewItemColor(QColor(0xE6, 0x3A, 0x3A)); // 只影响之后新建的项（未选中轮廓色）
+items->setNewItemLineWidth(2.0);                  // 只影响之后新建的项
+items->setLineWidth(3.0);                         // 影响已有项 + 之后新建的项
+```
+
+`setNewItemColor()` / `setNewItemLineWidth()` 不会改动已经添加的图形；`setLineWidth()` 仍保留“立即作用于全部已有项”的语义，并会清掉新的“仅新项”线宽覆盖。
+
 ## 5. 推帧
 
 `upImage()` 是**同步**的，并且**同一 View 必须固定一个调用线程**：

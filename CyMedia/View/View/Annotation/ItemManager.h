@@ -1,5 +1,6 @@
 #pragma once
 #include <QObject>
+#include <QColor>
 #include <QList>
 #include <QSize>
 #include <QSet>
@@ -42,6 +43,23 @@ namespace CyDisDrawItem {
          * @param width <=0 或非有限值按 1px 细线处理。
          */
         void setLineWidth(qreal width);
+
+        /**
+         * @brief 只影响"之后新建"的标注项颜色；已有项不变。
+         * @param color 无效 QColor 表示取消覆盖，回到 BaseItem 默认颜色。
+         * @note 只设置未选中轮廓色；选中高亮仍由主题色/BaseItem 决定。
+         */
+        void setNewItemColor(const QColor& color);
+        QColor newItemColor() const { return m_newItemColor; }
+
+        /**
+         * @brief 只影响"之后新建"的标注项线宽；已有项不变。
+         * @param width <=0 或非有限值按 1px 细线处理。
+         * @note 未调用过本接口时，新项沿用 setLineWidth() 的宽度。
+         */
+        void setNewItemLineWidth(qreal width);
+        /// 新项实际会使用的线宽（显式设置优先，否则为 lineWidth()）。
+        qreal newItemLineWidth() const;
 
         void addItem(BaseItem* item);
         QUuid addItemByType(CyDisDrawItem::ItemType itemType);
@@ -86,6 +104,10 @@ namespace CyDisDrawItem {
         bool m_trackingGeometryChange = false;
         /// 新建标注项的默认线宽（屏幕像素）。
         qreal m_lineWidth = 1.0;
+        /// 只作用于之后新建项的颜色；无效值表示不覆盖。
+        QColor m_newItemColor;
+        /// 只作用于之后新建项的线宽；<0 表示沿用 m_lineWidth。
+        qreal m_newItemLineWidth = -1.0;
 
         /// 合并窗口内的待发几何变化（占位 60Hz；同一项只记一次）
         QSet<QUuid> m_pendingGeometry;
