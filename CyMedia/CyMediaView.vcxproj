@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -169,64 +169,19 @@
     <QtMoc Include="View\View\Dialogs\rectimeitem.h" />
     <QtMoc Include="View\View\Dialogs\LicenseW.h" />
     <QtMoc Include="View\View\Dialogs\RawInfoDialog.h" />
-    <QtMoc Include="View\View\Annotation\ItemManager.h" />
-    <QtMoc Include="View\View\Annotation\Item_Rect.h" />
-    <QtMoc Include="View\View\Annotation\Item_Rect.cpp">
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Polygon.h" />
-    <QtMoc Include="View\View\Annotation\Item_Polygon.cpp">
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Point.h" />
-    <QtMoc Include="View\View\Annotation\Item_Point.cpp">
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Line.h" />
-    <QtMoc Include="View\View\Annotation\Item_Line.cpp">
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\Item_Ellipse.h" />
-    <QtMoc Include="View\View\Annotation\Item_Ellipse.cpp">
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(Filename).moc</QtMocFileName>
-      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
-      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
-    </QtMoc>
-    <QtMoc Include="View\View\Annotation\DrawItemTool.h" />
-    <QtMoc Include="View\View\Annotation\BaseItem.h" />
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     <QtMoc Include="View\View\Render\CyDMediaDisScen.h" />
     <QtMoc Include="View\View\Render\CyMediaDisImagePresenter.h" />
     <QtMoc Include="View\View\Render\CyMediaDisView.h" />
@@ -253,11 +208,11 @@
     </QtTranslation>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="View\View\Annotation\BaseItem.cpp" />
-    <ClCompile Include="View\View\Annotation\DrawItem.cpp" />
-    <ClCompile Include="View\View\Annotation\DrawItemTool.cpp" />
-    <ClCompile Include="View\View\Annotation\ItemFactory.cpp" />
-    <ClCompile Include="View\View\Annotation\ItemManager.cpp" />
+    
+    
+    
+    
+    
     <ClCompile Include="View\View\Dialogs\LicenseW.cpp" />
     <ClCompile Include="View\View\Dialogs\RawInfoDialog.cpp" />
     <ClCompile Include="View\View\Dialogs\recordindicatordialog.cpp" />
@@ -298,7 +253,7 @@
     <ProjectReference Include="CyMediaCalc.vcxproj">
       <Project>{A1111111-1111-4111-8111-111111111111}</Project>
     </ProjectReference>
-    <ProjectReference Include="CyMediaSupport.vcxproj">
+    <ProjectReference Include="CyMediaAnnotation.vcxproj"><Project>{A6666666-6666-4666-8666-666666666666}</Project></ProjectReference><ProjectReference Include="CyMediaSupport.vcxproj">
       <Project>{A5555555-5555-4555-8555-555555555555}</Project>
     </ProjectReference>
   </ItemGroup>

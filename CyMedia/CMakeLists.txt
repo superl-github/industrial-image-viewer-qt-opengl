@@ -172,6 +172,32 @@ add_library(CyMediaSupport STATIC ${CYMEDIA_SUPPORT_SOURCES})
 target_link_libraries(CyMediaSupport PUBLIC CyMediaCommon Qt5::Core)
 target_compile_definitions(CyMediaSupport PRIVATE QT_NO_PRINTER)
 
+set(CYMEDIA_ANNOTATION_SOURCES
+    View/View/Annotation/BaseItem.cpp
+    View/View/Annotation/DrawItem.cpp
+    View/View/Annotation/DrawItemTool.cpp
+    View/View/Annotation/Item_Ellipse.cpp
+    View/View/Annotation/Item_Line.cpp
+    View/View/Annotation/Item_Point.cpp
+    View/View/Annotation/Item_Polygon.cpp
+    View/View/Annotation/Item_Rect.cpp
+    View/View/Annotation/ItemFactory.cpp
+    View/View/Annotation/ItemManager.cpp
+)
+add_library(CyMediaAnnotation STATIC ${CYMEDIA_ANNOTATION_SOURCES})
+target_include_directories(CyMediaAnnotation
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/View>
+        $<INSTALL_INTERFACE:include>
+)
+target_compile_definitions(CyMediaAnnotation PRIVATE QT_NO_PRINTER)
+target_link_libraries(CyMediaAnnotation
+    PUBLIC
+        CyMediaCommon
+        CyMediaSupport
+        Qt5::Widgets
+)
+
 set(CYMEDIA_VIEW_SOURCES
     View/View/Display.cpp
     View/View/Dialogs/LicenseW.cpp
@@ -188,16 +214,6 @@ set(CYMEDIA_VIEW_SOURCES
     View/View/Widgets/CyHistogramView.cpp
     View/View/Widgets/GrayMeasurement.cpp
     View/View/Widgets/GrayStretch.cpp
-    View/View/Annotation/BaseItem.cpp
-    View/View/Annotation/DrawItem.cpp
-    View/View/Annotation/DrawItemTool.cpp
-    View/View/Annotation/Item_Ellipse.cpp
-    View/View/Annotation/Item_Line.cpp
-    View/View/Annotation/Item_Point.cpp
-    View/View/Annotation/Item_Polygon.cpp
-    View/View/Annotation/Item_Rect.cpp
-    View/View/Annotation/ItemFactory.cpp
-    View/View/Annotation/ItemManager.cpp
     View/View/Render/CyDMediaDisScen.cpp
     View/View/Render/CyMediaDisImagePresenter.cpp
     View/View/Render/CyMediaDisView.cpp
@@ -219,6 +235,7 @@ target_link_libraries(CyMediaView
         CyMediaCommon
         CyMediaCalc
         CyMediaSupport
+        CyMediaAnnotation
         Qt5::Core
         Qt5::Gui
         Qt5::Widgets
@@ -227,7 +244,7 @@ target_link_libraries(CyMediaView
 
 # 便利聚合目标：不是独立产物，只是把已启用的模块串起来。
 add_library(CyMediaAll INTERFACE)
-target_link_libraries(CyMediaAll INTERFACE CyMediaCalc CyMediaSupport CyMediaView)
+target_link_libraries(CyMediaAll INTERFACE CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaView)
 if(CYMEDIA_BUILD_IMAGE)
     target_link_libraries(CyMediaAll INTERFACE CyMediaImage)
 endif()
@@ -240,7 +257,7 @@ endif()
 # ---------------------------------------------------------------------------
 include(GNUInstallDirs)
 
-set(CYMEDIA_INSTALL_TARGETS CyMediaCalc CyMediaSupport CyMediaView)
+set(CYMEDIA_INSTALL_TARGETS CyMediaCalc CyMediaSupport CyMediaAnnotation CyMediaView)
 if(CYMEDIA_BUILD_IMAGE)
     list(APPEND CYMEDIA_INSTALL_TARGETS CyMediaImage)
 endif()

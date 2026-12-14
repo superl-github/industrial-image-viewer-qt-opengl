@@ -160,7 +160,7 @@ echo.
 echo ============================================================================
 echo  Package generated: %genDir%
 echo    include\   public headers (common / Calculate / Parse / View)
-echo    Lib\       CyMediaCalc.lib, CyMediaImage.lib, CyMediaVideo.lib, CyMediaSupport.lib, CyMediaView.lib
+echo    Lib\       CyMediaCalc.lib, CyMediaImage.lib, CyMediaVideo.lib, CyMediaAnnotation.lib, CyMediaSupport.lib, CyMediaView.lib
 echo               + PDB + ffmpeg\*.lib import libraries
 echo    Bin\       FFmpeg DLLs + colorMap
 echo    Demo\      CyMediaDisTest source + CMake
@@ -204,6 +204,7 @@ set "outBin=%binDir%\%arch%\%cfg%"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaCalc.lib" "%outLib%\"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaImage.lib" "%outLib%\"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaVideo.lib" "%outLib%\"
+call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaAnnotation.lib" "%outLib%\"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaSupport.lib" "%outLib%\"
 call :CopyFile "%buildRoot%\%arch%\%cfg%\CyMediaView.lib" "%outLib%\"
 if /I "%cfg%"=="Debug" (
