@@ -29,9 +29,6 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="common\CyMediaI18n.h">
-      <Filter>common</Filter>
-    </ClInclude>
     <ClInclude Include="common\CyMediaLog.h">
       <Filter>common</Filter>
     </ClInclude>

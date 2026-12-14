@@ -160,7 +160,6 @@
     <ClCompile Include="View\common\ResourceInit.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="common\CyMediaI18n.h" />
     <ClInclude Include="common\CyMediaLog.h" />
     <ClInclude Include="common\ResourceInit.h" />
     <ClInclude Include="common\Export.h" />
