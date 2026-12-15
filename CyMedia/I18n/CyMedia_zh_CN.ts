@@ -177,6 +177,18 @@ Qt 相关库遵循 GNU 宽通用公共许可证 2.1 版 (LGPLv2.1)。</translati
         <source>Bayer raw data</source>
         <translation>Bayer源数据</translation>
     </message>
+    <message>
+        <source>Upper limit</source>
+        <translation>上限</translation>
+    </message>
+    <message>
+        <source>Lower limit</source>
+        <translation>下限</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>复位</translation>
+    </message>
 </context>
 <context>
     <name>CyMediaDisGrayTest</name>

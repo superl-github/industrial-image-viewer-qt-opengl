@@ -315,7 +315,7 @@ void CyMediaDisViewBckDraw::drawBackground(QPainter* painter, const QRectF& rect
         f->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
             m_ColorMapData_Width,
             m_ColorMapData_Height,
-            GL_RED, GL_UNSIGNED_BYTE, m_ColorMapData);
+            GL_RGBA, GL_UNSIGNED_BYTE, m_ColorMapData);
         GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Warning(
@@ -420,7 +420,8 @@ QOpenGLVertexArrayObject* CyMediaDisViewBckDraw::createVAO() {
 
 void CyMediaDisViewBckDraw::initColorMap(QString path) {
     //初始化ColorMap内存
-    m_ColorMapData = new quint8[m_ColorMapFileSize];
+    //上传给着色器的是打包后的 256x1 RGBA 纹理，文件本身仍是三个 256 字节通道平面。
+    m_ColorMapData = new quint8[(m_ColorMapFileSize / 3) * 4]();
     //添加默认
     m_ColorMapList.clear();
     m_ColorMapList.push_back("None");
@@ -457,9 +458,9 @@ void CyMediaDisViewBckDraw::initColorMap(QString path) {
                     oneCMPath.toUtf8().constData());
             }
         }
-        m_ColorMapData_Width = m_ColorMapFileSize / 3;
-        m_ColorMapData_Height = 3;
     }
+    m_ColorMapData_Width = m_ColorMapFileSize / 3;
+    m_ColorMapData_Height = 1;
     m_ColorMapIndex = 0;
     CyMediaLog::instance().log_printf_Info(
         "[ColorMap] loaded %d map(s) from %s",
@@ -796,13 +797,14 @@ void CyMediaDisViewBckDraw::initTexture(QOpenGLExtraFunctions* f) {
     f->glActiveTexture(GL_TEXTURE3);
     f->glBindTexture(GL_TEXTURE_2D, pTexture_ColorMap->textureId());
     // Texture filtering method
-    pTexture_ColorMap->setMagnificationFilter(QOpenGLTexture::Nearest); // GL_NEAREST：临近插值，容易看出像素点
-    pTexture_ColorMap->setMinificationFilter(QOpenGLTexture::Linear);  // GL_LINEAR：线性插值，平滑模糊
+    //用硬件线性过滤在相邻 LUT 项之间插值，高位灰度不再被截成 256 级色带。
+    pTexture_ColorMap->setMagnificationFilter(QOpenGLTexture::Linear);
+    pTexture_ColorMap->setMinificationFilter(QOpenGLTexture::Linear);
     // Texture wrapping
     pTexture_ColorMap->setWrapMode(QOpenGLTexture::ClampToEdge);
     if (m_ColorMapData) {
-        f->glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, m_ColorMapData_Width, m_ColorMapData_Height,
-            0, GL_RED, GL_UNSIGNED_BYTE, m_ColorMapData);
+        f->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, m_ColorMapData_Width, m_ColorMapData_Height,
+            0, GL_RGBA, GL_UNSIGNED_BYTE, m_ColorMapData);
         GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Warning(
@@ -1560,7 +1562,15 @@ bool CyMediaDisViewBckDraw::setColorMap(qint32 index) {
                 static_cast<long long>(readCode.size()), m_ColorMapFileSize);
             return false;
         }
-        memcpy(m_ColorMapData, readCode.data(), m_ColorMapFileSize);
+        // [R0..R255][G0..G255][B0..B255] -> 交错 RGBA，供 RGB 一条采样指令取出。
+        const quint8* src = reinterpret_cast<const quint8*>(readCode.constData());
+        const int entries = m_ColorMapFileSize / 3;
+        for (int i = 0; i < entries; ++i) {
+            m_ColorMapData[i * 4 + 0] = src[i];
+            m_ColorMapData[i * 4 + 1] = src[entries + i];
+            m_ColorMapData[i * 4 + 2] = src[entries * 2 + i];
+            m_ColorMapData[i * 4 + 3] = 255;
+        }
     }
     m_ColorMapIndex = index;
     m_ColorMapName = m_ColorMapList[index];

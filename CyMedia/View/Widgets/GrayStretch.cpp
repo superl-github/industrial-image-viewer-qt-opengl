@@ -8,6 +8,7 @@
 
 #include <QBoxLayout>
 #include <QLabel>
+#include <QPushButton>
 #include <QSignalBlocker>
 #include <QTimer>
 
@@ -34,6 +35,7 @@ public:
     //UI
     QColor mThemeColor = QColor(0x2a, 0xa3, 0xc6);
     bool mIsInit = false;
+    Qt::Orientation orientation = Qt::Horizontal;
 
     CyHistogramView* mHisView = nullptr;
 
@@ -51,6 +53,20 @@ public:
 
     QLabel* mRGBStretchTypeLab = nullptr;
     QComboBox* mRGBStretchTypeBox = nullptr;
+
+    // layout containers
+    QVBoxLayout* mMainLayout = nullptr;
+    QWidget* mRangeW = nullptr;
+    QHBoxLayout* mRangeLayout = nullptr;
+    QWidget* mAxisW = nullptr;
+    QWidget* mEndRowW = nullptr;
+    QWidget* mStartRowW = nullptr;
+    QHBoxLayout* mEndRowLayout = nullptr;
+    QHBoxLayout* mStartRowLayout = nullptr;
+    QLabel* mEndLab = nullptr;
+    QLabel* mStartLab = nullptr;
+    QPushButton* mResetBtn = nullptr;
+    QSizePolicy mRGBStretchTypeLabPolicy;
 
     //histogram
     std::vector<double> mHisData;
@@ -98,6 +114,9 @@ void CyMediaDisGrayStretch::flushTrans() {
     d->mYCellStep->setCaption(tr("Y/cell"));
     d->mAutoYBox->setText(tr("Auto Y"));
     d->mRawBayerBox->setText(tr("Bayer raw data"));
+    d->mEndLab->setText(tr("Upper limit"));
+    d->mStartLab->setText(tr("Lower limit"));
+    d->mResetBtn->setText(tr("Reset"));
 
     d->mHisView->setChannelName(CyHistogramView::Ch_Gray, tr("Quantity"));
     updateAxisTitle();
@@ -110,6 +129,89 @@ void CyMediaDisGrayStretch::setThemeColor(QColor color) {
 
     color.setAlpha(0xFF);
     d->mAutoStretchBtn->setEnableCheckColor(color);
+}
+
+void CyMediaDisGrayStretch::setOrientation(Qt::Orientation orientation) {
+    if (d->orientation == orientation) return;
+    d->orientation = orientation;
+    applyOrientation();
+}
+
+Qt::Orientation CyMediaDisGrayStretch::orientation() const {
+    return d->orientation;
+}
+
+void CyMediaDisGrayStretch::setAxisLabelsVisible(bool levelLabels, bool countLabels) {
+    d->mHisView->setAxisLabelsVisible(levelLabels, countLabels);
+}
+
+bool CyMediaDisGrayStretch::levelLabelsVisible() const {
+    return d->mHisView->levelLabelsVisible();
+}
+
+bool CyMediaDisGrayStretch::countLabelsVisible() const {
+    return d->mHisView->countLabelsVisible();
+}
+
+void CyMediaDisGrayStretch::applyOrientation() {
+    const bool vertical = (d->orientation == Qt::Vertical);
+
+    // 清空主布局：这里只取走布局项（不删除控件），随后按方向重新排列。
+    while (QLayoutItem* item = d->mMainLayout->takeAt(0)) {
+        delete item;
+    }
+
+    // 上下限编辑框在横向（同一行）与竖向（各占一行）容器之间移动。
+    d->mRangeLayout->removeWidget(d->mStartNumberBox);
+    d->mRangeLayout->removeWidget(d->mEndNumberBox);
+    d->mEndRowLayout->removeWidget(d->mEndNumberBox);
+    d->mStartRowLayout->removeWidget(d->mStartNumberBox);
+
+    if (vertical) {
+        d->mEndRowLayout->addWidget(d->mEndNumberBox, 1);
+        d->mStartRowLayout->addWidget(d->mStartNumberBox, 1);
+
+        d->mMainLayout->addWidget(d->mControlTab);
+        d->mMainLayout->addWidget(d->mHisView, 1);
+        d->mMainLayout->addWidget(d->mEndRowW);
+        d->mMainLayout->addWidget(d->mStartRowW);
+        d->mMainLayout->addWidget(d->mResetBtn);
+    }
+    else {
+        d->mRangeLayout->insertWidget(0, d->mStartNumberBox);
+        d->mRangeLayout->addWidget(d->mEndNumberBox);
+
+        d->mMainLayout->addWidget(d->mHisView, 1);
+        d->mMainLayout->addWidget(d->mRangeW);
+        d->mMainLayout->addWidget(d->mAxisW);
+        d->mMainLayout->addWidget(d->mControlTab);
+    }
+
+    // 不属于当前方向的容器必须显式隐藏：它们仍是 this 的子控件，
+    // 不在布局里时若不隐藏会叠在控件左上角。
+    d->mRangeW->setVisible(!vertical);
+    d->mAxisW->setVisible(!vertical);
+    d->mEndRowW->setVisible(vertical);
+    d->mStartRowW->setVisible(vertical);
+    d->mResetBtn->setVisible(vertical);
+
+    //竖向窄侧栏：允许拉伸类型标签换行/收缩，避免英文长标签把面板撑宽。
+    if (vertical) {
+        d->mRGBStretchTypeLab->setWordWrap(true);
+        QSizePolicy policy = d->mRGBStretchTypeLabPolicy;
+        policy.setHorizontalPolicy(QSizePolicy::Ignored);
+        d->mRGBStretchTypeLab->setSizePolicy(policy);
+    }
+    else {
+        d->mRGBStretchTypeLab->setWordWrap(false);
+        d->mRGBStretchTypeLab->setSizePolicy(d->mRGBStretchTypeLabPolicy);
+    }
+
+    d->mHisView->setOrientation(vertical
+        ? CyHistogramView::Vertical : CyHistogramView::Horizontal);
+
+    d->mMainLayout->activate();
+    updateGeometry();
 }
 
 void CyMediaDisGrayStretch::updateAxisTitle() {
@@ -281,6 +383,41 @@ void CyMediaDisGrayStretch::setAutoStretch(bool on) {
     d->mAutoStretchBtn->setChecked(on);
 }
 
+void CyMediaDisGrayStretch::resetStretch() {
+    const int32_t maxV = int32_t(d->mSelect_max);
+    if (maxV <= 0) return;
+
+    // 自动拉伸会在下一帧重新覆盖区间，复位时必须一并关闭（不触发 needImage）。
+    if (d->mAutostretch) {
+        d->mAutostretch = false;
+        QSignalBlocker blocker(d->mAutoStretchBtn);
+        d->mAutoStretchBtn->setChecked(false);
+    }
+
+    // 丢掉还没发出的拖动节流，避免复位后又被旧值覆盖。
+    d->mSelectionDragging = false;
+    if (d->mStretchEmitTimer) {
+        d->mStretchEmitTimer->stop();
+        d->mStretchEmitPending = false;
+    }
+
+    d->mStretchValue.max = maxV;
+    if (d->mStretchValue.start == 0 && d->mStretchValue.end == maxV) {
+        return;
+    }
+
+    if (d->mStretchType == CyMedia::stretch_None) {
+        // None 状态下没有生效的拉伸：只复位显示值，不把类型自动切到 Gray。
+        d->mStretchValue.start = 0;
+        d->mStretchValue.end = maxV;
+        d->mHisView->setSelection(0, maxV);
+        onUpEditorNumber(0, maxV);
+        return;
+    }
+
+    upSelectRectChange(0, maxV, true);
+}
+
 void CyMediaDisGrayStretch::closeEvent(QCloseEvent* event) {
     QWidget::closeEvent(event);
     if (parent()) {
@@ -447,6 +584,7 @@ void CyMediaDisGrayStretch::initGUI() {
     d->mAutoStretchBtn->setChecked(d->mAutostretch);
 
     d->mRGBStretchTypeLab = new QLabel(this);
+    d->mRGBStretchTypeLabPolicy = d->mRGBStretchTypeLab->sizePolicy();
     d->mRGBStretchTypeBox = new QComboBox(this);
     d->mRGBStretchTypeBox->installEventFilter(this);
     d->mRGBStretchTypeBox->addItem("");
@@ -475,36 +613,52 @@ void CyMediaDisGrayStretch::initGUI() {
     rgbCtrW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
 
     //拉伸区间编辑行
-    QWidget* rangeW = new QWidget(this);
-    QHBoxLayout* rangeLayout = new QHBoxLayout(rangeW);
-    rangeLayout->setContentsMargins(0, 0, 0, 0);
-    rangeLayout->setSpacing(4);
-    rangeLayout->addWidget(d->mStartNumberBox);
-    rangeLayout->addItem(new QSpacerItem(20, 10, QSizePolicy::Expanding, QSizePolicy::Minimum));
-    rangeLayout->addWidget(d->mEndNumberBox);
-    rangeW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    d->mRangeW = new QWidget(this);
+    d->mRangeLayout = new QHBoxLayout(d->mRangeW);
+    d->mRangeLayout->setContentsMargins(0, 0, 0, 0);
+    d->mRangeLayout->setSpacing(4);
+    d->mRangeLayout->addWidget(d->mStartNumberBox);
+    d->mRangeLayout->addItem(new QSpacerItem(20, 10, QSizePolicy::Expanding, QSizePolicy::Minimum));
+    d->mRangeLayout->addWidget(d->mEndNumberBox);
+    d->mRangeW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
     //坐标轴/风格控制行
-    QWidget* axisW = new QWidget(this);
-    QHBoxLayout* axisLayout = new QHBoxLayout(axisW);
+    d->mAxisW = new QWidget(this);
+    QHBoxLayout* axisLayout = new QHBoxLayout(d->mAxisW);
     axisLayout->setContentsMargins(0, 0, 0, 0);
     //X 轴固定为全量程，只保留 Y 轴格子调节
     axisLayout->addWidget(d->mYCellStep);
     axisLayout->addWidget(d->mAutoYBox);
     axisLayout->addItem(new QSpacerItem(10, 10, QSizePolicy::Expanding, QSizePolicy::Minimum));
     axisLayout->addWidget(d->mRawBayerBox);
-    axisW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    d->mAxisW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
-    QVBoxLayout* mainLayou = new QVBoxLayout(this);
-    mainLayou->setContentsMargins(0, 0, 0, 0);
-    mainLayou->setSpacing(2);
-    mainLayou->addWidget(d->mHisView, 1);
-    mainLayou->addWidget(rangeW);
-    mainLayou->addWidget(axisW);
-    mainLayou->addWidget(d->mControlTab);
+    //竖向布局的上下限行（默认隐藏，切换方向时把编辑框挂进来）
+    d->mEndLab = new QLabel(this);
+    d->mStartLab = new QLabel(this);
+    d->mEndRowW = new QWidget(this);
+    d->mEndRowLayout = new QHBoxLayout(d->mEndRowW);
+    d->mEndRowLayout->setContentsMargins(0, 0, 0, 0);
+    d->mEndRowLayout->setSpacing(4);
+    d->mEndRowLayout->addWidget(d->mEndLab);
+    d->mStartRowW = new QWidget(this);
+    d->mStartRowLayout = new QHBoxLayout(d->mStartRowW);
+    d->mStartRowLayout->setContentsMargins(0, 0, 0, 0);
+    d->mStartRowLayout->setSpacing(4);
+    d->mStartRowLayout->addWidget(d->mStartLab);
+    d->mEndRowW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    d->mStartRowW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+
+    d->mResetBtn = new QPushButton(this);
+    d->mResetBtn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+
+    d->mMainLayout = new QVBoxLayout(this);
+    d->mMainLayout->setContentsMargins(0, 0, 0, 0);
+    d->mMainLayout->setSpacing(2);
     d->mHisView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     d->mControlTab->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
 
+    applyOrientation();
     flushTrans();
     setThemeColor(d->mThemeColor);
     updateAxisRanges();
@@ -517,6 +671,7 @@ void CyMediaDisGrayStretch::initGUI() {
     connect(d->mAutoStretchBtn, &CyCustomWidget::CyCheckButton::stateChanged, this, &CyMediaDisGrayStretch::onAutoStretchChange);
     connect(d->mRGBStretchTypeBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CyMediaDisGrayStretch::onStretchTypeChange);
     connect(d->mRawBayerBox, &QCheckBox::toggled, this, &CyMediaDisGrayStretch::onRawBayerChange);
+    connect(d->mResetBtn, &QPushButton::clicked, this, &CyMediaDisGrayStretch::resetStretch);
 
     connect(d->mYCellStep, &CyCellStepper::valueChanged, this,
         [this](int value) {

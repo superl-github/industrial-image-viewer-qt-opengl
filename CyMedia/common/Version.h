@@ -6,5 +6,5 @@
 #pragma once
 
 namespace CyMedia {
-    inline constexpr char VERSION[] = "V 2.0.0";
+    inline constexpr char VERSION[] = "V 3.0.0";
 }

@@ -70,7 +70,7 @@ else()
         "CyMedia static package root (contains include/ and Lib/)")
 
     find_path(CYMEDIA_INCLUDE_DIR
-        NAMES View/Display.h
+        NAMES View/DisplayTypes.h
         HINTS "${CYMEDIA_PACKAGE_ROOT}/include"
         NO_DEFAULT_PATH
     )
@@ -97,7 +97,7 @@ set(_cymedia_modules CyMediaCalc CyMediaImage CyMediaVideo CyMediaView
         endif()
         add_library(${_mod} STATIC IMPORTED)
         set_target_properties(${_mod} PROPERTIES
-            INTERFACE_INCLUDE_DIRECTORIES "${CYMEDIA_INCLUDE_DIR}"
+            INTERFACE_INCLUDE_DIRECTORIES "${CYMEDIA_INCLUDE_DIR};${CYMEDIA_INCLUDE_DIR}/Calculate"
             INTERFACE_COMPILE_DEFINITIONS "CYMEDIA_STATIC"
         )
         if(${_mod}_LIB_RELEASE)

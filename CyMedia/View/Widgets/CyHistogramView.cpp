@@ -435,6 +435,7 @@ void CyHistogramView::setOrientation(Orientation orientation) {
 
     //方向变了：边距、自动缩放、选区命中判定都依赖轴向，统一刷新一次
     updateLayout();
+    updateGeometry();
     applyAutoX(true);
     applyAutoY(true);
     clampX();
@@ -881,7 +882,8 @@ QSize CyHistogramView::sizeHint() const {
 }
 
 QSize CyHistogramView::minimumSizeHint() const {
-    return QSize(160, 90);
+    //竖向模式通常嵌在窄侧栏里：允许比横向更窄，刻度文字关闭后也不会有大块空白边距。
+    return (d->orientation == Vertical) ? QSize(80, 90) : QSize(160, 90);
 }
 
 int CyHistogramView::hitTestSelection(const QPoint& pos) const {

@@ -48,9 +48,11 @@ void main() {
     //===== 色彩映射 =====
     if (colorMapIndex > 0) {
         float disValue = rgba.r * 0.299 + rgba.g * 0.587 + rgba.b * 0.114;
-        rgba.r = texelFetch(texture_ColorMap, ivec2(int(disValue * 255.0), 0), 0).r;
-        rgba.g = texelFetch(texture_ColorMap, ivec2(int(disValue * 255.0), 1), 0).r;
-        rgba.b = texelFetch(texture_ColorMap, ivec2(int(disValue * 255.0), 2), 0).r;
+        // 256 项 LUT：按坐标在相邻两项之间线性插值，避免高位灰度被截断成 256 级色带。
+        // 项 i 位于纹理中心 (i + 0.5) / 256，灰度值 v 对应项索引 v * 255。
+        float u = (clamp(disValue, 0.0, 1.0) * 255.0 + 0.5) / 256.0;
+        // 注意：主纹理 uniform 名为 texture，会遮蔽同名内置函数，这里用 textureLod 显式取 LOD 0。
+        rgba.rgb = textureLod(texture_ColorMap, vec2(u, 0.5), 0.0).rgb;
     }
     
     //===== Border Drawing =====
@@ -75,7 +77,7 @@ void main() {
     }
 
     fragColor = rgba;
-};
+}
 
 // Helper function to clamp values explicitly in the fragment shader context
 float saturate(float x) {

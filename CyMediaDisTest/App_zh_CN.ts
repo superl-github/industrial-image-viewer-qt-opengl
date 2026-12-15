@@ -223,6 +223,10 @@
         <source>Annotation</source>
         <translation>标注</translation>
     </message>
+    <message>
+        <source>Fit to window size</source>
+        <translation>适应窗口尺寸</translation>
+    </message>
 </context>
 <context>
     <name>CyMediaDisTestClass</name>

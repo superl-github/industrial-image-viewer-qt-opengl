@@ -176,6 +176,18 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
         <source>Bayer raw data</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Upper limit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lower limit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>CyMediaDisGrayTest</name>

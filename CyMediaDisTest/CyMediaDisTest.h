@@ -6,8 +6,8 @@
 #include "common/Log.h"
 #include "View/DisplayTypes.h"
 #include "View/Render/CyMediaDisView.h"
-#include "View/Annotation/ItemManager.h"
-#include "View/Annotation/DrawItemTool.h"
+#include "View/Annotation/AnnotationManager.h"
+#include "View/Annotation/AnnotationTool.h"
 #include "View/Widgets/GrayStretch.h"
 #include "View/Widgets/GrayMeasurement.h"
 #include "CyTestFramePipeline.h"
@@ -49,7 +49,7 @@ signals:
 public:
     QString geyBayerMethodStr(CyMedia::DemosaicingMethod methord);
     QString geyYUVMethodStr(CyMedia::YUVTransMethod methord);
-    QString genDrawItemTypeStr(CyDisDrawItem::ItemType type);
+    QString genDrawItemTypeStr(CyMediaAnnotation::Type type);
 
     void openFile(QString filePath);
 
@@ -82,7 +82,7 @@ private:
     void on_act_view_colormap_type(QAction* act);
     void on_act_view_bayer_rebuild_type(QAction* act);
     void on_act_view_yuv_rebuild_type(QAction* act);
-    void on_act_gray_stretch();
+    void on_act_gray_stretch(bool checked);
     void on_act_tool_item_drawMode(QAction* act);
 
     void on_act_grayscale_measure();
@@ -118,7 +118,6 @@ private:
     void pushRoi(const QUuid& id);
     /// 灰度测量面板显示/隐藏时的 ROI 恢复/移除（应用层决定，不碰绘制模式）。
     void restoreGrayTestRoi();
-    void hideGrayTestRoi();
 
 private:
     void dragEnterEvent(QDragEnterEvent* event)override;
@@ -157,8 +156,8 @@ private:
     QAction* m_OldLangugeAct = nullptr;
     Ui::CyMediaDisTestClass ui;
     CyMediaDisView* m_view = nullptr;
-    CyDisDrawItem::ItemManager* m_items = nullptr;
-    CyDisDrawItem::DrawItemTool* m_tool = nullptr;
+    CyMediaAnnotation::Manager* m_items = nullptr;
+    CyMediaAnnotation::Tool* m_tool = nullptr;
     CyMediaDisGrayStretch* m_stretchPanel = nullptr;
     CyMediaDisGrayTest* m_histPanel = nullptr;
     CyTestFramePipeline* m_pipeline = nullptr;
@@ -199,6 +198,8 @@ private:
     QActionGroup* ui_act_group_acq_bit_type = nullptr;
     //Menu/image
     QMenu* ui_menu_image = nullptr;
+    QAction* ui_act_zoomraw = nullptr;
+    QAction* ui_act_zoomfit = nullptr;
     QAction* ui_act_clear_image = nullptr;
     QMenu* ui_menu_colormaping = nullptr;
     QVector<QAction*> ui_act_view_colomap_list;
@@ -255,7 +256,7 @@ private:
     QUuid m_roiId;
     QMetaObject::Connection m_roiConn;
     QPainterPath m_restorePath;
-    CyDisDrawItem::ItemType m_restoreType = CyDisDrawItem::ItemType::Invalid;
+    CyMediaAnnotation::Type m_restoreType = CyMediaAnnotation::Type::Invalid;
 
     //replay
     QWidget* m_replay_w = nullptr;

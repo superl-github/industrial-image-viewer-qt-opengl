@@ -26,6 +26,12 @@
  *    - 支持三种拉伸策略：Gray（灰度直接拉伸）、HSV（基于 V 亮度通道）、Lab（基于 L* 明度通道）。
  *    - 针对彩色图像，可有效避免拉伸导致的色偏问题。
  *
+ * 5. 竖向布局
+ *    - 可通过 setOrientation(Qt::Vertical) 切换为竖向紧凑布局，适合嵌入图像窗口侧边；
+ *    - 从上到下依次为：自动拉伸/拉伸类型、直方图（灰度级自下而上，即高值在上、
+ *      低值在下）、拉伸上限值、拉伸下限值、复位按钮；
+ *    - 复位按钮把拉伸区间恢复为全量程并关闭自动拉伸（不改变拉伸类型）。
+ *
  * @note 设计要点
  *    - 本控件不直接修改图像数据，仅输出拉伸参数（起始/结束值）和拉伸类型。
  *    - 外部模块需监听 stretchParaChange 信号，获取参数后执行实际的像素拉伸计算。
@@ -91,6 +97,29 @@ public:
     //histogram
     bool upImageData(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe colorOpe);
 
+    //layout
+    /**
+     * @brief 设置面板布局方向。
+     * @details
+     *  - Horizontal（默认）：原有布局，直方图在上，区间编辑/坐标轴/控制行在下；
+     *  - Vertical：竖向紧凑布局，从上到下依次为控制行（自动拉伸/拉伸类型）、
+     *    直方图（灰度级自下而上，高值在上）、拉伸上限值、拉伸下限值、复位按钮；
+     *    坐标轴格子等行内控件不显示。
+     *  切换方向只改变布局，不改变拉伸参数，也不触发 stretchParaChange。
+     */
+    void setOrientation(Qt::Orientation orientation);
+    Qt::Orientation orientation() const;
+
+    /**
+     * @brief 是否显示直方图刻度文字。
+     * @param levelLabels 灰度/数值轴刻度（竖向模式位于左侧）。
+     * @param countLabels 计数轴刻度（竖向模式位于底部）。
+     * @details 竖向嵌入窄侧栏时可关闭灰度刻度文字，把宽度让给直方图。
+     */
+    void setAxisLabelsVisible(bool levelLabels, bool countLabels);
+    bool levelLabelsVisible() const;
+    bool countLabelsVisible() const;
+
     //stretch
     CyMedia::StretchType stretchtype();
     StretchValue stretchValue();
@@ -101,6 +130,8 @@ public:
         int32_t start, int32_t end, int32_t max);
     /// 外部手动设置时关闭面板自动拉伸；不触发信号。
     void setAutoStretch(bool on);
+    /// 复位拉伸区间为全量程并关闭自动拉伸（不改变拉伸类型）；区间变化时发出 stretchParaChange。
+    void resetStretch();
 
 protected:
     void closeEvent(QCloseEvent* event)override;
@@ -116,6 +147,9 @@ private:
     void onAutoStretchChange(bool enable);
     void onStretchTypeChange(int idx);
     void onRawBayerChange(bool enable);
+
+    /// 按当前方向重建主布局（只移动控件，不改变拉伸状态）。
+    void applyOrientation();
 
     void upSelectRectChange(int32_t start, int32_t end, bool needSignals = true);
     void onUpSelectRectRange(int32_t start, int32_t end);

@@ -1,7 +1,7 @@
 #include "CyMediaDisTest.h"
 #include "View/Dialogs/recordindicatordialog.h"
-#include "Calculate/Calculate.h"
-#include "Calculate/CalcYUV.h"
+#include "Calculate.h"
+#include "CalcYUV.h"
 #include "common/CyMediaI18n.h"
 #include "common/CyMediaLog.h"
 
@@ -218,14 +218,14 @@ QString CyMediaDisTest::geyYUVMethodStr(CyMedia::YUVTransMethod methord) {
     return QString("unknown");
 }
 
-QString CyMediaDisTest::genDrawItemTypeStr(CyDisDrawItem::ItemType type) {
+QString CyMediaDisTest::genDrawItemTypeStr(CyMediaAnnotation::Type type) {
     switch (type) {
-    case CyDisDrawItem::Invalid: return tr("pointer");
-    case CyDisDrawItem::Point: return tr("Point");
-    case CyDisDrawItem::Rectangle: return tr("Rectangle");
-    case CyDisDrawItem::Line: return tr("Line");
-    case CyDisDrawItem::Ellipse: return tr("Ellipse");
-    case CyDisDrawItem::Polygon: return tr("Polygon");
+    case CyMediaAnnotation::Invalid: return tr("pointer");
+    case CyMediaAnnotation::Point: return tr("Point");
+    case CyMediaAnnotation::Rectangle: return tr("Rectangle");
+    case CyMediaAnnotation::Line: return tr("Line");
+    case CyMediaAnnotation::Ellipse: return tr("Ellipse");
+    case CyMediaAnnotation::Polygon: return tr("Polygon");
     }
 
     return QString("unknown");
@@ -268,14 +268,14 @@ void CyMediaDisTest::initGUI() {
     CyMediaLog::instance().setLevel(CyMedia::LogLevel::DEBUG);
 
     // 标注：应用层自己把 ItemManager / DrawItemTool 接到 View 的内置场景上。
-    m_items = new CyDisDrawItem::ItemManager(m_view->scene(), this);
-    m_tool = new CyDisDrawItem::DrawItemTool(m_items, m_view, this);
+    m_items = new CyMediaAnnotation::Manager(m_view->scene(), this);
+    m_tool = new CyMediaAnnotation::Tool(m_items, m_view, this);
 
     // 两个面板由应用创建、应用布局；库不再按需创建。
     m_stretchPanel = new CyMediaDisGrayStretch(this);
-    m_stretchPanel->setWindowFlag(Qt::Tool);
-    m_stretchPanel->resize(800, 400);
-    m_stretchPanel->hide();
+    m_stretchPanel->setOrientation(Qt::Vertical);
+    m_stretchPanel->setAxisLabelsVisible(false, true);
+    m_stretchPanel->setFixedWidth(80);
     m_histPanel = new CyMediaDisGrayTest(this);
     m_histPanel->setWindowFlag(Qt::Tool);
     m_histPanel->resize(800, 400);
@@ -320,11 +320,11 @@ void CyMediaDisTest::initGUI() {
         this, &CyMediaDisTest::restoreGrayTestRoi);
 
     // ROI：由 ItemManager 组装快照，面板只吃值。
-    connect(m_items, &CyDisDrawItem::ItemManager::itemAdded, this,
+    connect(m_items, &CyMediaAnnotation::Manager::itemAdded, this,
         [this](QUuid id) { pushRoi(id); });
-    connect(m_items, &CyDisDrawItem::ItemManager::itemRemoved, this,
+    connect(m_items, &CyMediaAnnotation::Manager::itemRemoved, this,
         [this](QUuid id) { if (id == m_roiId) pushRoi(QUuid()); });
-    connect(m_items, &CyDisDrawItem::ItemManager::itemSelectionChanged, this,
+    connect(m_items, &CyMediaAnnotation::Manager::itemSelectionChanged, this,
         [this](QUuid id, bool selected) {
             if (selected) pushRoi(id);
             else if (id == m_roiId) pushRoi(QUuid());
@@ -367,8 +367,13 @@ void CyMediaDisTest::initGUI() {
     QGridLayout* mainLyout = new QGridLayout(ui.centralWidget);
     mainLyout->setContentsMargins(0, 0, 0, 0);
     mainLyout->setSpacing(0);
+    mainLyout->setColumnStretch(0, 1);
+    mainLyout->setColumnStretch(1, 0);
+    mainLyout->setRowStretch(0, 1);
+    mainLyout->setRowStretch(1, 0);
     mainLyout->addWidget(m_view, 0, 0, 1, 1);
     mainLyout->addWidget(m_replay_w, 1, 0, 1, 1);
+    mainLyout->addWidget(m_stretchPanel, 0, 1, 2, 1);
 
     initStatus();
     initMenu();
@@ -510,6 +515,8 @@ void CyMediaDisTest::initMenu() {
     //image
     ui_menu_image = new QMenu(this);
     if (ui_menu_image) {
+        ui_act_zoomraw = new QAction(this);
+        ui_act_zoomfit = new QAction(this);
         ui_act_clear_image = new QAction(this);
         ui_menu_colormaping = new QMenu(ui_menu_image);
         ui_act_group_view_colomap = new QActionGroup(this);
@@ -555,8 +562,12 @@ void CyMediaDisTest::initMenu() {
             }
         }
         ui_grayscaleStretchAct = new QAction(ui_menu_image);
+        ui_grayscaleStretchAct->setCheckable(true);
+        ui_grayscaleStretchAct->setChecked(true);
         
 
+        ui_menu_image->addAction(ui_act_zoomraw);
+        ui_menu_image->addAction(ui_act_zoomfit);
         ui_menu_image->addAction(ui_grayscaleStretchAct);
         ui_menu_image->addMenu(ui_menu_colormaping);
         ui_menu_image->addMenu(ui_menu_bayer_rebuild);
@@ -565,6 +576,14 @@ void CyMediaDisTest::initMenu() {
 
         ui_act_clear_image->setCheckable(false);
 
+        connect(ui_act_zoomraw, &QAction::triggered, 
+            this, [this]() {
+                m_view->zoomRaw();
+            });
+        connect(ui_act_zoomfit, &QAction::triggered,
+            this, [this]() {
+                m_view->zoomAuto();
+            });
         connect(ui_act_clear_image, &QAction::triggered, this, &CyMediaDisTest::on_act_clear_image);
         connect(ui_act_group_view_colomap, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_view_colormap_type);
         connect(ui_act_group_view_bayer_rebuild, &QActionGroup::triggered, this, &CyMediaDisTest::on_act_view_bayer_rebuild_type);
@@ -581,7 +600,7 @@ void CyMediaDisTest::initMenu() {
         ui_sigleTooItemAct = new QAction(this);
         m_ToolDrawModeMenu = new QMenu(this);
         ui_act_group_tool_DrawMode = new QActionGroup(this);
-        for (int i = CyDisDrawItem::Invalid; i <= CyDisDrawItem::Polygon; i++) {
+        for (int i = CyMediaAnnotation::Invalid; i <= CyMediaAnnotation::Polygon; i++) {
             t_act = new QAction(m_ToolDrawModeMenu);
             t_act->setCheckable(true);
             t_act->setData(i);
@@ -694,6 +713,8 @@ void CyMediaDisTest::flushTranslate() {
     for (auto oneact : ui_act_view_yuv_rebuild_list) {
         oneact->setText(geyYUVMethodStr(CyMedia::YUVTransMethod(oneact->data().toUInt())));
     }
+    ui_act_zoomraw->setText("1:1");
+    ui_act_zoomfit->setText(tr("Fit to window size"));
     ui_grayscaleStretchAct->setText(tr("Grayscale stretching"));
 
     ui_menu_tool->setTitle(tr("Tool"));
@@ -709,7 +730,7 @@ void CyMediaDisTest::flushTranslate() {
     ui_sigleTooItemAct->setText(tr("Sigle Draw"));
     m_ToolDrawModeMenu->setTitle(tr("Draw Tool Type"));
     for (auto oneact : ui_act_tool_DrawMode_list) {
-        oneact->setText(genDrawItemTypeStr(CyDisDrawItem::ItemType(oneact->data().toUInt())));
+        oneact->setText(genDrawItemTypeStr(CyMediaAnnotation::Type(oneact->data().toUInt())));
     }
     ui_clearDrawItemAct->setText(tr("Clear Too Item"));
     //replay
@@ -875,23 +896,16 @@ void CyMediaDisTest::on_act_view_yuv_rebuild_type(QAction* act) {
     if (m_pipeline) m_pipeline->repushLatest();
 }
 
-void CyMediaDisTest::on_act_gray_stretch() {
-    auto* w = m_stretchPanel;
-    if (!w) return;
-    if (false == w->isVisible()) {
-        w->setVisible(true);
-    }
-    else {
-        w->raise();
-        auto parentPos = pos();
-        w->move(parentPos.x() + (width() - w->width()) / 2, parentPos.y() + (height() - w->height()) / 2);
+void CyMediaDisTest::on_act_gray_stretch(bool checked) {
+    if (m_stretchPanel) {
+        m_stretchPanel->setVisible(checked);
     }
 }
 
 void CyMediaDisTest::on_act_tool_item_drawMode(QAction* act) {
-    const auto mode = CyDisDrawItem::ItemType(act->data().toUInt());
+    const auto mode = CyMediaAnnotation::Type(act->data().toUInt());
     m_tool->setDrawMode(mode);
-    m_view->setDrawMode(mode != CyDisDrawItem::Invalid);
+    m_view->setDrawMode(mode != CyMediaAnnotation::Type::Invalid);
 }
 
 void CyMediaDisTest::on_act_grayscale_measure() {
@@ -1586,13 +1600,10 @@ void CyMediaDisTest::onImageSizeChanged(int32_t w, int32_t h, int bit) {
 }
 
 void CyMediaDisTest::onViewMousePos(int x, int y) {
-    m_mousePos = QPoint(x, y);
+    bool changeed = m_mousePos.x() != x || m_mousePos.y() != y;
 
-    // 坐标立即更新；颜色由 200ms 定时器从最近一帧采样。
-    if (ui_PosColorLabel) {
-        ui_PosColorLabel->setText(QString("(%1, %2)")
-            .arg(x, m_width_figure, 10, QLatin1Char('0'))
-            .arg(y, m_height_figure, 10, QLatin1Char('0')));
+    if (changeed) {
+        m_mousePos = QPoint(x, y);
     }
 }
 
@@ -1653,8 +1664,8 @@ void CyMediaDisTest::pushRoi(const QUuid& id) {
     m_histPanel->setRoiSnapshot(snap);
     m_roiId = id;
 
-    QPointer<CyDisDrawItem::BaseItem> guard(item);
-    m_roiConn = connect(item, &CyDisDrawItem::BaseItem::geometryChanged, this,
+    QPointer<CyMediaAnnotation::BaseItem> guard(item);
+    m_roiConn = connect(item, &CyMediaAnnotation::BaseItem::geometryChanged, this,
         [this, guard]() {
             if (guard) pushRoi(m_roiId);
         });

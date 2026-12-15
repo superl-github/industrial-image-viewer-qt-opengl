@@ -77,6 +77,12 @@ CyMediaDisGrayStretch* stretch = new CyMediaDisGrayStretch(parent);
 CyMediaDisGrayTest* hist = new CyMediaDisGrayTest(parent);
 ```
 
+- 灰度拉伸面板可用 `stretch->setOrientation(Qt::Vertical)` 切换为竖向紧凑布局：
+  从上到下依次是控制行（自动拉伸/拉伸类型）、直方图（灰度级自下而上，高值在上）、
+  拉伸上限值、拉伸下限值、复位按钮；适合放进图像窗口旁边的侧栏。
+  复位按钮把区间恢复为全量程并关闭自动拉伸（不改变拉伸类型）。
+  竖向窄侧栏可配合 `stretch->setAxisLabelsVisible(false, true)` 隐藏左侧的灰度刻度文字
+  （第二个参数控制底部计数刻度），再按需用 `setFixedWidth()` 收窄面板。
 - `view->scene()` 在构造时就存在，直接交给 `Manager`；不再需要 `CyDMediaDisScen` 头。
 - 需要自定义场景时仍可 `setCyScene()`，但内置场景会被销毁，且 View 不再转发该场景的鼠标/拖放信号。
 
@@ -121,6 +127,13 @@ view->setYUVMethod(CyMedia::BT601);
 - 拉伸权威状态在 View/内部 presenter：首帧前设置会暂存，位深变化自动更新量程，Lab 固定 0~100；
 - `stretchChanged(type,start,end,max)` 供应用同步自己的面板；
 - `colorOpe()` 返回当前 Demosaic/YUV/拉伸，应用层在自己的帧上采样颜色时直接使用。
+
+### 颜色映射
+
+`.cm` 文件仍是 256 项（R/G/B 三个 256 字节平面）。上传 GPU 时会打包为 256x1 RGBA 纹理，
+着色器对相邻 LUT 项做硬件线性插值；高位灰度不会再被 `int(value * 255)` 截成 256 级色带，
+每次像素映射也从 3 次 `texelFetch` 降为 1 次纹理采样。若需要真正高于 256 项的颜色精度，
+必须提供更高分辨率的色表源文件，仅靠插值无法恢复原始文件里不存在的采样点。
 
 ## 7. 鼠标位置与颜色
 
