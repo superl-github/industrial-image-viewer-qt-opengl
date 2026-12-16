@@ -53,6 +53,7 @@ View/
 #include "View/Annotation/AnnotationTool.h"
 #include "View/Widgets/GrayStretch.h"
 #include "View/Widgets/GrayMeasurement.h"
+#include "View/Widgets/GrayBar.h"
 #include "View/Dialogs/LicenseW.h"
 #include "View/Dialogs/RawInfoDialog.h"
 #include "View/Dialogs/recordindicatordialog.h"
@@ -75,6 +76,7 @@ CyMediaAnnotation::Tool* tool =
 
 CyMediaDisGrayStretch* stretch = new CyMediaDisGrayStretch(parent);
 CyMediaDisGrayTest* hist = new CyMediaDisGrayTest(parent);
+stretch->setGrayBarVisible(true);   // 显示内置灰度/颜色映射渐变条
 ```
 
 - 灰度拉伸面板可用 `stretch->setOrientation(Qt::Vertical)` 切换为竖向紧凑布局：
@@ -83,6 +85,12 @@ CyMediaDisGrayTest* hist = new CyMediaDisGrayTest(parent);
   复位按钮把区间恢复为全量程并关闭自动拉伸（不改变拉伸类型）。
   竖向窄侧栏可配合 `stretch->setAxisLabelsVisible(false, true)` 隐藏左侧的灰度刻度文字
   （第二个参数控制底部计数刻度），再按需用 `setFixedWidth()` 收窄面板。
+- `CyMediaDisGrayStretch` 内置 `CyMediaDisGrayBar`，默认隐藏，用
+  `setGrayBarVisible(true)` 打开；色条方向、选区压缩和与直方图绘图区的对齐
+  都由拉伸面板自动处理（横向模式在直方图上方，竖向模式在直方图右侧）。
+  `stretch->grayBar()` 返回内置色条，`setColorMapData()` / `loadColorMap()`
+  可换成交错 RGB 的 `.cm` 色表。`setHistogramMaximumWidth()` 可限制竖向直方图
+  宽度（居中显示）。
 - `view->scene()` 在构造时就存在，直接交给 `Manager`；不再需要 `CyDMediaDisScen` 头。
 - 需要自定义场景时仍可 `setCyScene()`，但内置场景会被销毁，且 View 不再转发该场景的鼠标/拖放信号。
 
@@ -130,7 +138,7 @@ view->setYUVMethod(CyMedia::BT601);
 
 ### 颜色映射
 
-`.cm` 文件仍是 256 项（R/G/B 三个 256 字节平面）。上传 GPU 时会打包为 256x1 RGBA 纹理，
+`.cm` 文件是 256 项交错 RGB（R0,G0,B0,R1,G1,B1,...，768 字节），直接上传为 256x1 RGB 纹理，
 着色器对相邻 LUT 项做硬件线性插值；高位灰度不会再被 `int(value * 255)` 截成 256 级色带，
 每次像素映射也从 3 次 `texelFetch` 降为 1 次纹理采样。若需要真正高于 256 项的颜色精度，
 必须提供更高分辨率的色表源文件，仅靠插值无法恢复原始文件里不存在的采样点。

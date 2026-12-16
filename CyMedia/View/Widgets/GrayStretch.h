@@ -62,8 +62,10 @@
 #include <QCheckBox>
 #include <QColor>
 #include <QPointF>
+#include <QRect>
 
 class CyHistogramView;
+class CyMediaDisGrayBar;
 
 class CYMEDIA_LIB CyMediaDisGrayStretch : public QWidget {
     Q_OBJECT
@@ -83,6 +85,8 @@ public:signals:
     void needImage();
     void stretchParaChange();
     void stretchTypeChanged();
+    /// 面板选区变化（拖动、编辑、自动拉伸或 setStretchValue 同步后）。
+    void stretchSelectionChanged(int32_t start, int32_t end, int32_t max);
 
 private:signals:
     void transImageType(int index);
@@ -101,7 +105,8 @@ public:
     /**
      * @brief 设置面板布局方向。
      * @details
-     *  - Horizontal（默认）：原有布局，直方图在上，区间编辑/坐标轴/控制行在下；
+     *  - Horizontal（默认）：直方图在上，区间编辑、Y 轴控制、自动拉伸/拉伸类型
+     *    与复位按钮合并为同一行紧凑控制栏，放在直方图下方；
      *  - Vertical：竖向紧凑布局，从上到下依次为控制行（自动拉伸/拉伸类型）、
      *    直方图（灰度级自下而上，高值在上）、拉伸上限值、拉伸下限值、复位按钮；
      *    坐标轴格子等行内控件不显示。
@@ -120,6 +125,10 @@ public:
     bool levelLabelsVisible() const;
     bool countLabelsVisible() const;
 
+    /// 左上角灰度/数量读数框显示开关；嵌入全宽紧凑布局时可关闭，给直方图让出空间。
+    void setReadoutVisible(bool visible);
+    bool readoutVisible() const;
+
     //stretch
     CyMedia::StretchType stretchtype();
     StretchValue stretchValue();
@@ -130,6 +139,16 @@ public:
         int32_t start, int32_t end, int32_t max);
     /// 外部手动设置时关闭面板自动拉伸；不触发信号。
     void setAutoStretch(bool on);
+    /// 直方图绘图区在本面板坐标系中的矩形（用于和外部色条等控件对齐）。
+    QRect histogramPlotRect() const;
+    /// 竖向模式下限制直方图最大宽度（0 表示铺满面板），水平居中显示；横向模式不受影响。
+    void setHistogramMaximumWidth(int width);
+    int histogramMaximumWidth() const;
+    /// 是否在直方图旁显示渐变条（默认隐藏）。
+    void setGrayBarVisible(bool visible);
+    bool grayBarVisible() const;
+    /// 内置渐变条；颜色表由外部通过 loadColorMap()/setColorMapData() 设置。
+    CyMediaDisGrayBar* grayBar() const;
     /// 复位拉伸区间为全量程并关闭自动拉伸（不改变拉伸类型）；区间变化时发出 stretchParaChange。
     void resetStretch();
 
@@ -140,6 +159,10 @@ protected:
 
 private:
     void initGUI();
+    /// 竖向模式下把顶部控制行收紧到当前控件需要的单行高度。
+    void updateControlRowHeight();
+    /// 让渐变条的绘制区与直方图绘图区对齐。
+    void updateGrayBarAlignment();
 
     void onStartValueEdit(int start);
     void onEndValueEdit(int end);

@@ -1099,9 +1099,13 @@ void CyHistogramView::updateLayout() {
     const bool useLeftLabels = vertical ? d->levelLabelsVisible : d->countLabelsVisible;
     const bool useBottomLabels = vertical ? d->countLabelsVisible : d->levelLabelsVisible;
 
+    // 横向且两侧刻度都关闭时左右不再留边，绘图区和外层色条/图像窗口等宽。
+    const bool noAxisLabels = !useLeftLabels && !useBottomLabels;
     d->marginLeft = useLeftLabels
-        ? qMax(34, qMax(levelLabelWidth, countLabelWidth) + 12) : 4;
-    d->marginRight = (d->orientation == Vertical) ? 12 : 10;
+        ? qMax(34, qMax(levelLabelWidth, countLabelWidth) + 12)
+        : ((d->orientation == Horizontal) ? 0 : 4);
+    d->marginRight = (d->orientation == Vertical)
+        ? 12 : (noAxisLabels ? 0 : 10);
     d->marginTop = 8;
     d->marginBottom = useBottomLabels ? qMax(18, fm.height() + 8) : 6;
 

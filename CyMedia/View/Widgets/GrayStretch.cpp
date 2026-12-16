@@ -1,4 +1,5 @@
 #include "GrayStretch.h"
+#include "GrayBar.h"
 
 #include "Calculate.h"
 #include "common/CyMediaLog.h"
@@ -56,6 +57,12 @@ public:
 
     // layout containers
     QVBoxLayout* mMainLayout = nullptr;
+    QWidget* mFooterW = nullptr;
+    QHBoxLayout* mFooterLayout = nullptr;
+    QWidget* mHistRowW = nullptr;
+    QHBoxLayout* mHistRowLayout = nullptr;
+    CyMediaDisGrayBar* mGrayBar = nullptr;
+    bool mGrayBarVisible = false;
     QWidget* mRangeW = nullptr;
     QHBoxLayout* mRangeLayout = nullptr;
     QWidget* mAxisW = nullptr;
@@ -66,6 +73,7 @@ public:
     QLabel* mEndLab = nullptr;
     QLabel* mStartLab = nullptr;
     QPushButton* mResetBtn = nullptr;
+    int mHistMaxWidth = 0;
     QSizePolicy mRGBStretchTypeLabPolicy;
 
     //histogram
@@ -120,6 +128,7 @@ void CyMediaDisGrayStretch::flushTrans() {
 
     d->mHisView->setChannelName(CyHistogramView::Ch_Gray, tr("Quantity"));
     updateAxisTitle();
+    updateControlRowHeight();
 }
 
 void CyMediaDisGrayStretch::setThemeColor(QColor color) {
@@ -143,6 +152,7 @@ Qt::Orientation CyMediaDisGrayStretch::orientation() const {
 
 void CyMediaDisGrayStretch::setAxisLabelsVisible(bool levelLabels, bool countLabels) {
     d->mHisView->setAxisLabelsVisible(levelLabels, countLabels);
+    updateGrayBarAlignment();
 }
 
 bool CyMediaDisGrayStretch::levelLabelsVisible() const {
@@ -153,11 +163,47 @@ bool CyMediaDisGrayStretch::countLabelsVisible() const {
     return d->mHisView->countLabelsVisible();
 }
 
+void CyMediaDisGrayStretch::setReadoutVisible(bool visible) {
+    d->mHisView->setReadoutVisible(visible);
+}
+
+bool CyMediaDisGrayStretch::readoutVisible() const {
+    return d->mHisView->readoutVisible();
+}
+
+void CyMediaDisGrayStretch::updateControlRowHeight() {
+    if (!d->mControlTab) return;
+
+    const bool vertical = (d->orientation == Qt::Vertical);
+    if (!vertical) {
+        d->mControlTab->setMinimumHeight(0);
+        d->mControlTab->setMaximumHeight(QWIDGETSIZE_MAX);
+        d->mControlTab->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Minimum);
+        return;
+    }
+
+    // 直接按可见控件计算行高，不用 QStackedWidget::sizeHint():
+    // 隐藏的 RGB 页在窄宽度下标签换行，会把堆叠控件的公共高度撑大。
+    int rowHeight = qMax(d->mAutoStretchBtn->minimumSizeHint().height(),
+        d->mRGBStretchTypeBox->minimumSizeHint().height());
+    rowHeight = qMax(rowHeight, d->mAutoStretchLab->minimumSizeHint().height());
+    rowHeight = qMax(rowHeight, d->mRGBStretchTypeLab->minimumSizeHint().height());
+    rowHeight = qMax(rowHeight, 24);
+    d->mControlTab->setFixedHeight(rowHeight);
+    d->mControlTab->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+}
+
 void CyMediaDisGrayStretch::applyOrientation() {
     const bool vertical = (d->orientation == Qt::Vertical);
 
-    // 清空主布局：这里只取走布局项（不删除控件），随后按方向重新排列。
+    // 清空主布局和横向控制栏：这里只取走布局项（不删除控件），随后按方向重新排列。
     while (QLayoutItem* item = d->mMainLayout->takeAt(0)) {
+        delete item;
+    }
+    while (QLayoutItem* item = d->mFooterLayout->takeAt(0)) {
+        delete item;
+    }
+    while (QLayoutItem* item = d->mHistRowLayout->takeAt(0)) {
         delete item;
     }
 
@@ -171,8 +217,35 @@ void CyMediaDisGrayStretch::applyOrientation() {
         d->mEndRowLayout->addWidget(d->mEndNumberBox, 1);
         d->mStartRowLayout->addWidget(d->mStartNumberBox, 1);
 
+        d->mGrayBar->setOrientation(Qt::Vertical);
+        d->mResetBtn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         d->mMainLayout->addWidget(d->mControlTab);
-        d->mMainLayout->addWidget(d->mHisView, 1);
+        const bool useHistRow = d->mGrayBarVisible || d->mHistMaxWidth > 0;
+        if (useHistRow) {
+            if (d->mHistMaxWidth > 0) {
+                d->mHisView->setMaximumWidth(d->mHistMaxWidth);
+                d->mHistRowLayout->addStretch(1);
+                d->mHistRowLayout->addWidget(d->mHisView);
+                if (d->mGrayBarVisible) {
+                    d->mHistRowLayout->addSpacing(4);
+                    d->mHistRowLayout->addWidget(d->mGrayBar);
+                }
+                d->mHistRowLayout->addStretch(1);
+            }
+            else {
+                d->mHisView->setMaximumWidth(QWIDGETSIZE_MAX);
+                d->mHistRowLayout->addWidget(d->mHisView, 1);
+                if (d->mGrayBarVisible) {
+                    d->mHistRowLayout->addSpacing(4);
+                    d->mHistRowLayout->addWidget(d->mGrayBar);
+                }
+            }
+            d->mMainLayout->addWidget(d->mHistRowW, 1);
+        }
+        else {
+            d->mHisView->setMaximumWidth(QWIDGETSIZE_MAX);
+            d->mMainLayout->addWidget(d->mHisView, 1);
+        }
         d->mMainLayout->addWidget(d->mEndRowW);
         d->mMainLayout->addWidget(d->mStartRowW);
         d->mMainLayout->addWidget(d->mResetBtn);
@@ -181,19 +254,34 @@ void CyMediaDisGrayStretch::applyOrientation() {
         d->mRangeLayout->insertWidget(0, d->mStartNumberBox);
         d->mRangeLayout->addWidget(d->mEndNumberBox);
 
+        d->mGrayBar->setOrientation(Qt::Horizontal);
+        // 横向模式：控制项全部并成一行，避免每个小控件各占一行造成大面积留白
+        d->mRangeW->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+        d->mAxisW->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+        d->mResetBtn->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        d->mFooterLayout->addWidget(d->mRangeW);
+        d->mFooterLayout->addWidget(d->mAxisW);
+        d->mFooterLayout->addStretch(1);
+        d->mFooterLayout->addWidget(d->mControlTab);
+        d->mFooterLayout->addWidget(d->mResetBtn);
+
+        d->mHisView->setMaximumWidth(QWIDGETSIZE_MAX);
+        if (d->mGrayBarVisible) {
+            d->mMainLayout->addWidget(d->mGrayBar);
+        }
         d->mMainLayout->addWidget(d->mHisView, 1);
-        d->mMainLayout->addWidget(d->mRangeW);
-        d->mMainLayout->addWidget(d->mAxisW);
-        d->mMainLayout->addWidget(d->mControlTab);
+        d->mMainLayout->addWidget(d->mFooterW);
     }
 
     // 不属于当前方向的容器必须显式隐藏：它们仍是 this 的子控件，
     // 不在布局里时若不隐藏会叠在控件左上角。
     d->mRangeW->setVisible(!vertical);
     d->mAxisW->setVisible(!vertical);
+    d->mFooterW->setVisible(!vertical);
+    d->mHistRowW->setVisible(vertical && (d->mGrayBarVisible || d->mHistMaxWidth > 0));
+    d->mGrayBar->setVisible(d->mGrayBarVisible);
     d->mEndRowW->setVisible(vertical);
     d->mStartRowW->setVisible(vertical);
-    d->mResetBtn->setVisible(vertical);
 
     //竖向窄侧栏：允许拉伸类型标签换行/收缩，避免英文长标签把面板撑宽。
     if (vertical) {
@@ -210,7 +298,11 @@ void CyMediaDisGrayStretch::applyOrientation() {
     d->mHisView->setOrientation(vertical
         ? CyHistogramView::Vertical : CyHistogramView::Horizontal);
 
+    updateControlRowHeight();
     d->mMainLayout->activate();
+    d->mGrayBar->setSelection(
+        d->mStretchValue.start, d->mStretchValue.end, d->mStretchValue.max);
+    updateGrayBarAlignment();
     updateGeometry();
 }
 
@@ -341,6 +433,55 @@ bool CyMediaDisGrayStretch::isAutoStretch() {
     return d->mAutoStretchBtn->isChecked() && d->mControlTab->currentIndex() == 0;
 }
 
+QRect CyMediaDisGrayStretch::histogramPlotRect() const {
+    if (!d->mHisView) return QRect();
+    const QRect plot = d->mHisView->plotRect();
+    if (!plot.isValid()) return QRect();
+    return QRect(d->mHisView->mapTo(this, plot.topLeft()), plot.size());
+}
+
+void CyMediaDisGrayStretch::setHistogramMaximumWidth(int width) {
+    width = qMax(0, width);
+    if (d->mHistMaxWidth == width) return;
+    d->mHistMaxWidth = width;
+    applyOrientation();
+}
+
+int CyMediaDisGrayStretch::histogramMaximumWidth() const {
+    return d->mHistMaxWidth;
+}
+
+void CyMediaDisGrayStretch::setGrayBarVisible(bool visible) {
+    if (d->mGrayBarVisible == visible) return;
+    d->mGrayBarVisible = visible;
+    applyOrientation();
+}
+
+bool CyMediaDisGrayStretch::grayBarVisible() const {
+    return d->mGrayBarVisible;
+}
+
+CyMediaDisGrayBar* CyMediaDisGrayStretch::grayBar() const {
+    return d->mGrayBar;
+}
+
+void CyMediaDisGrayStretch::updateGrayBarAlignment() {
+    if (!d->mGrayBar || !d->mHisView || !d->mGrayBarVisible) return;
+    const QRect plot = d->mHisView->plotRect();
+    if (!plot.isValid() || plot.isEmpty()) return;
+
+    if (d->orientation == Qt::Vertical) {
+        d->mGrayBar->setHorizontalMargins(0, 0);
+        d->mGrayBar->setVerticalMargins(qMax(0, plot.top()),
+            qMax(0, d->mHisView->height() - (plot.top() + plot.height())));
+    }
+    else {
+        d->mGrayBar->setVerticalMargins(0, 0);
+        d->mGrayBar->setHorizontalMargins(qMax(0, plot.left()),
+            qMax(0, d->mHisView->width() - (plot.left() + plot.width())));
+    }
+}
+
 void CyMediaDisGrayStretch::setStretchValue(CyMedia::StretchType type, int32_t start, int32_t end, int32_t max) {
     if (max <= 0) return;
 
@@ -373,7 +514,9 @@ void CyMediaDisGrayStretch::setStretchValue(CyMedia::StretchType type, int32_t s
 
     d->mHisView->setXMaxRange(max);
     d->mHisView->setSelection(start, end);
+    d->mGrayBar->setSelection(start, end, max);
     syncAxisControls();
+    emit stretchSelectionChanged(start, end, max);
 }
 
 void CyMediaDisGrayStretch::setAutoStretch(bool on) {
@@ -429,6 +572,8 @@ void CyMediaDisGrayStretch::closeEvent(QCloseEvent* event) {
 }
 
 void CyMediaDisGrayStretch::showEvent(QShowEvent* event) {
+    updateControlRowHeight();
+    updateGrayBarAlignment();
     d->mHisView->setAutoY(true);
     syncAxisControls();
     emit needImage();
@@ -438,6 +583,12 @@ void CyMediaDisGrayStretch::showEvent(QShowEvent* event) {
 
 bool CyMediaDisGrayStretch::eventFilter(QObject* obj, QEvent* event) {
     if (event->type() == QEvent::Wheel && (obj->inherits("QSpinBox") || obj->inherits("QComboBox"))) return true;
+    if (obj == d->mHisView
+        && (event->type() == QEvent::Resize
+            || event->type() == QEvent::Show
+            || event->type() == QEvent::LayoutRequest)) {
+        updateGrayBarAlignment();
+    }
 
     return QWidget::eventFilter(obj, event);
 }
@@ -513,6 +664,8 @@ void CyMediaDisGrayStretch::upSelectRectChange(int32_t start, int32_t end, bool 
 
     d->mHisView->setSelection(start, end);
     onUpEditorNumber(start, end);
+    d->mGrayBar->setSelection(start, end, maxV);
+    emit stretchSelectionChanged(start, end, maxV);
 
     if (needSignals) {
         emit stretchParaChange();
@@ -552,6 +705,11 @@ void CyMediaDisGrayStretch::initGUI() {
     d->mHisView->setSeriesVisible(CyHistogramView::Ch_Gray, true);
     //X 轴固定为全量程（0 ~ 最大 bit 值），不提供缩放/平移
     d->mHisView->setXAdjustable(false);
+    d->mHisView->installEventFilter(this);
+
+    // 可选的内置渐变条，默认隐藏，由 setGrayBarVisible() 打开
+    d->mGrayBar = new CyMediaDisGrayBar(this);
+    d->mGrayBar->hide();
 
     //格子
     d->mYCellStep = new CyCellStepper(CyCellStepper::Vertical, this);
@@ -652,6 +810,20 @@ void CyMediaDisGrayStretch::initGUI() {
     d->mResetBtn = new QPushButton(this);
     d->mResetBtn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
+    // 横向布局的底部控制栏：区间、Y 轴、自动/拉伸类型并排一行
+    d->mFooterW = new QWidget(this);
+    d->mFooterW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    d->mFooterLayout = new QHBoxLayout(d->mFooterW);
+    d->mFooterLayout->setContentsMargins(0, 0, 0, 0);
+    d->mFooterLayout->setSpacing(10);
+
+    // 竖向布局里可选的直方图居中容器：限制宽度时用它撑开左右留白
+    d->mHistRowW = new QWidget(this);
+    d->mHistRowW->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    d->mHistRowLayout = new QHBoxLayout(d->mHistRowW);
+    d->mHistRowLayout->setContentsMargins(0, 0, 0, 0);
+    d->mHistRowLayout->setSpacing(0);
+
     d->mMainLayout = new QVBoxLayout(this);
     d->mMainLayout->setContentsMargins(0, 0, 0, 0);
     d->mMainLayout->setSpacing(2);
@@ -718,6 +890,7 @@ void CyMediaDisGrayStretch::initGUI() {
 void CyMediaDisGrayStretch::onTransImageType(int index) {
     d->mControlTab->setCurrentIndex(index);
     d->mMonoTab = (index == 0);
+    updateControlRowHeight();
 }
 
 void CyMediaDisGrayStretch::onSelectionChanged(double start, double end) {

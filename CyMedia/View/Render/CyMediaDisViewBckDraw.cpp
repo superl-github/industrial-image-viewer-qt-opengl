@@ -7,6 +7,8 @@
 #include <QThread>
 #include <QElapsedTimer>
 
+#include <cstring>
+
 // glGetError 会 flush 命令队列，每帧调用多次是实打实的开销（4K 上传时尤其明显）。
 // Release 下把调用编译掉；需要诊断时在工程里定义 CYMEDIA_GL_DEBUG 重新打开。
 #if defined(CYMEDIA_GL_DEBUG)
@@ -311,11 +313,11 @@ void CyMediaDisViewBckDraw::drawBackground(QPainter* painter, const QRectF& rect
     //Colormap 纹理
     f->glActiveTexture(GL_TEXTURE3);
     f->glBindTexture(GL_TEXTURE_2D, pTexture_ColorMap->textureId());
-    if (bColorMapChange) {
-        f->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
-            m_ColorMapData_Width,
-            m_ColorMapData_Height,
-            GL_RGBA, GL_UNSIGNED_BYTE, m_ColorMapData);
+        if (bColorMapChange) {
+            f->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
+                m_ColorMapData_Width,
+                m_ColorMapData_Height,
+                GL_RGB, GL_UNSIGNED_BYTE, m_ColorMapData);
         GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Warning(
@@ -420,8 +422,8 @@ QOpenGLVertexArrayObject* CyMediaDisViewBckDraw::createVAO() {
 
 void CyMediaDisViewBckDraw::initColorMap(QString path) {
     //初始化ColorMap内存
-    //上传给着色器的是打包后的 256x1 RGBA 纹理，文件本身仍是三个 256 字节通道平面。
-    m_ColorMapData = new quint8[(m_ColorMapFileSize / 3) * 4]();
+    // .cm 文件已是 256 项交错 RGB（768 字节），直接作为 256x1 RGB 纹理上传。
+    m_ColorMapData = new quint8[m_ColorMapFileSize]();
     //添加默认
     m_ColorMapList.clear();
     m_ColorMapList.push_back("None");
@@ -803,8 +805,8 @@ void CyMediaDisViewBckDraw::initTexture(QOpenGLExtraFunctions* f) {
     // Texture wrapping
     pTexture_ColorMap->setWrapMode(QOpenGLTexture::ClampToEdge);
     if (m_ColorMapData) {
-        f->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, m_ColorMapData_Width, m_ColorMapData_Height,
-            0, GL_RGBA, GL_UNSIGNED_BYTE, m_ColorMapData);
+        f->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, m_ColorMapData_Width, m_ColorMapData_Height,
+            0, GL_RGB, GL_UNSIGNED_BYTE, m_ColorMapData);
         GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Warning(
@@ -1562,15 +1564,8 @@ bool CyMediaDisViewBckDraw::setColorMap(qint32 index) {
                 static_cast<long long>(readCode.size()), m_ColorMapFileSize);
             return false;
         }
-        // [R0..R255][G0..G255][B0..B255] -> 交错 RGBA，供 RGB 一条采样指令取出。
-        const quint8* src = reinterpret_cast<const quint8*>(readCode.constData());
-        const int entries = m_ColorMapFileSize / 3;
-        for (int i = 0; i < entries; ++i) {
-            m_ColorMapData[i * 4 + 0] = src[i];
-            m_ColorMapData[i * 4 + 1] = src[entries + i];
-            m_ColorMapData[i * 4 + 2] = src[entries * 2 + i];
-            m_ColorMapData[i * 4 + 3] = 255;
-        }
+        // 文件内容已是交错 RGB（R0,G0,B0,R1,G1,B1,...），直接拷贝待上传。
+        std::memcpy(m_ColorMapData, readCode.constData(), size_t(m_ColorMapFileSize));
     }
     m_ColorMapIndex = index;
     m_ColorMapName = m_ColorMapList[index];

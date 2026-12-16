@@ -42,7 +42,7 @@
  *  设计为可在任意线程（主线程或子线程）中调用 `upBackGround()` 更新纹理，
  *  需配合 `createSharedContext()` 创建共享 OpenGL 上下文以确保线程安全。
  *
- *  colormap文件 768字节 = 256(R) + 256(G) + 256(B)；上传时打包为 256x1 RGBA 纹理，
+ *  colormap文件 768字节 = 256 项交错 RGB（R0,G0,B0,...）；直接上传为 256x1 RGB 纹理，
  *  着色器线性插值采样，避免高位灰度被截成 256 级色带。
  *
  *  @warning 采用全局共享上下文方案，需要在初始化QApplication前，QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
@@ -222,7 +222,7 @@ private:
     QStringList m_ColorMapList;
     qint32 m_ColorMapIndex = 0;
     QString m_ColorMapName;
-    quint8* m_ColorMapData = nullptr; ///< 256x1 RGBA 纹理数据（由 .cm 的三个 256 字节通道平面打包）
+    quint8* m_ColorMapData = nullptr; ///< 256x1 RGB 纹理数据（.cm 的交错 RGB 内容）
     qint32 m_ColorMapFileSize = 768;
     qint32 m_ColorMapData_Width = 0;
     qint32 m_ColorMapData_Height = 0;

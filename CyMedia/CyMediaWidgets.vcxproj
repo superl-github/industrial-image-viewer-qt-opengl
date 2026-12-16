@@ -152,6 +152,7 @@
     <ClCompile Include="View\Widgets\CyCellStepper.cpp" />
     <ClCompile Include="View\Widgets\CyHistogramView.cpp" />
     <ClCompile Include="View\Widgets\GrayMeasurement.cpp" />
+    <ClCompile Include="View\Widgets\GrayBar.cpp" />
     <ClCompile Include="View\Widgets\GrayStretch.cpp" />
     <QtMoc Include="View\Widgets\cycustomwidget.cpp">
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
@@ -176,6 +177,7 @@
     <ClInclude Include="common\Version.h" />
     <QtMoc Include="View\Widgets\GrayStretch.h" />
     <QtMoc Include="View\Widgets\GrayMeasurement.h" />
+    <QtMoc Include="View\Widgets\GrayBar.h" />
     <QtMoc Include="View\Widgets\CyHistogramView.h" />
     <QtMoc Include="View\Widgets\cycustomwidget.h" />
     <QtMoc Include="View\Widgets\CyCellStepper.h" />

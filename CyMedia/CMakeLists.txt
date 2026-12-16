@@ -228,6 +228,7 @@ if(CYMEDIA_BUILD_WIDGETS)
         View/Widgets/CyCellStepper.cpp
         View/Widgets/CyHistogramView.cpp
         View/Widgets/GrayMeasurement.cpp
+        View/Widgets/GrayBar.cpp
         View/Widgets/GrayStretch.cpp
         View/Widgets/cycustomwidget.cpp
     )
@@ -235,6 +236,7 @@ if(CYMEDIA_BUILD_WIDGETS)
         View/Widgets/CyCellStepper.h
         View/Widgets/CyHistogramView.h
         View/Widgets/GrayMeasurement.h
+        View/Widgets/GrayBar.h
         View/Widgets/GrayStretch.h
         View/Widgets/cycustomwidget.h
     )
@@ -366,10 +368,11 @@ install(FILES
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Annotation
 )
 if(CYMEDIA_BUILD_WIDGETS)
-    install(FILES
-        View/Widgets/GrayStretch.h
-        View/Widgets/GrayMeasurement.h
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Widgets
+install(FILES
+    View/Widgets/GrayStretch.h
+    View/Widgets/GrayMeasurement.h
+    View/Widgets/GrayBar.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Widgets
     )
 endif()
 install(FILES
