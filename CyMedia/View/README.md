@@ -36,7 +36,7 @@ View/
 │   ├── ImageProcessor          CPU 格式转换（内部）
 │   └── CyDMediaDisScen         内置场景（内部）
 ├── Annotation/                 Annotation / BaseItem / Manager / Tool（公开）
-├── Widgets/                    两个面板（公开头只有 GrayStretch / GrayMeasurement）
+├── Widgets/                    两个面板 + 共享直方图分析（GrayStretch / GrayMeasurement / CyMediaHistogramAnalysis）
 ├── Dialogs/                    RAW 参数、录像提示、License
 └── common/                     日志 / 翻译 / 资源注册的实现（无公开头）
 ```
@@ -53,6 +53,7 @@ View/
 #include "View/Annotation/AnnotationTool.h"
 #include "View/Widgets/GrayStretch.h"
 #include "View/Widgets/GrayMeasurement.h"
+#include "View/Widgets/CyMediaHistogramAnalysis.h"
 #include "View/Widgets/GrayBar.h"
 #include "View/Dialogs/LicenseW.h"
 #include "View/Dialogs/RawInfoDialog.h"
@@ -186,6 +187,32 @@ else {
 - `needImage` 信号由应用响应（通常是重推最近一帧）；
 - `roiRestoreRequested` / `roiHideRequested` 只表示面板显示/隐藏；应用自行决定恢复/移除 ROI，
   面板不设置绘制模式（`Tool::setDrawMode` 完全由应用的工具栏驱动）。
+
+### 8.1 共享直方图分析（推荐）
+
+两个面板都会计算整幅直方图。大图高帧率下，各自吃原始帧会重复扫描同一帧，
+自动拉伸也会随每帧重算。推荐由应用按 4~5Hz 的节拍调用一次
+`CyMedia::HistogramAnalyzer`，再把同一份 `HistogramSnapshot` 交给两个面板：
+
+```cpp
+CyMedia::HistogramAnalyzer analyzer;          // 应用持有，单线程使用
+CyMedia::HistogramAnalyzer::Request req;
+req.needStretch = stretch->needsHistogram(info);
+req.needMeasurement = hist->isVisible() && hist->isFullImageHistogramMode();
+req.stretchType = stretch->stretchtype();
+req.rawBayer = stretch->rawBayerEnabled();
+
+CyMedia::HistogramSnapshot snapshot;
+analyzer.analyze(info, data, view->colorOpe(), req, snapshot);
+if (req.needStretch) stretch->upHistogram(snapshot);
+if (req.needMeasurement) hist->upHistogram(snapshot);
+```
+
+- 单色（以及 Bayer raw）整图时，`snapshot.stretch` 直接复用 `snapshot.gray`，只扫一遍；
+- 面板只负责绘制与 bin 级统计；自动拉伸由 `computeGrayStretchPara` 基于同一份直方图计算；
+- 点模式时序、线段剖面、带 ROI 统计仍用 `upImage()`，应用保持原有节奏；
+- 旧的 `upImageData()` / `upImage()` 保留兼容，内部对整图直方图做了 200ms 节流，
+  点/线模式不节流。
 
 ## 9. 构建与安装
 

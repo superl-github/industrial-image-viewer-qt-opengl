@@ -149,6 +149,7 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="View\Widgets\CyMediaHistogramAnalysis.cpp" />
     <ClCompile Include="View\Widgets\CyCellStepper.cpp" />
     <ClCompile Include="View\Widgets\CyHistogramView.cpp" />
     <ClCompile Include="View\Widgets\GrayMeasurement.cpp" />
@@ -181,6 +182,7 @@
     <QtMoc Include="View\Widgets\CyHistogramView.h" />
     <QtMoc Include="View\Widgets\cycustomwidget.h" />
     <QtMoc Include="View\Widgets\CyCellStepper.h" />
+    <ClInclude Include="View\Widgets\CyMediaHistogramAnalysis.h" />
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>

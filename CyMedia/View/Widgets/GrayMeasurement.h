@@ -19,6 +19,7 @@
 #pragma once
 #include "common/Export.h"
 #include "common/ImageTypes.h"
+#include "CyMediaHistogramAnalysis.h"
 #include "../DisplayTypes.h"
 
 #include <QColor>
@@ -102,6 +103,11 @@ public:
 
     //histogram
     bool upImage(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe);
+    /// 使用共享的直方图快照刷新（工作线程调用）。仅处理“整图、无 ROI”的直方图模式；
+    /// 点模式时序、线段剖面、带 ROI 统计仍走 upImage。
+    bool upHistogram(const CyMedia::HistogramSnapshot& snapshot);
+    /// 当前 ROI 配置是否为整图直方图模式（无 ROI、非点、非线段剖面）。
+    bool isFullImageHistogramMode() const;
     bool currentTestDataIsGray();
     CyMediaDisGrayTest::oneChannelTestInfo& getGrayTestData();
     CyMediaDisGrayTest::threeChannelTestInfo& getRGBTestData();

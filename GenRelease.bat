@@ -116,6 +116,7 @@ call :CopyFile "%srcRoot%\View\Annotation\AnnotationFactory.h" "%incDir%\View\An
 call :CopyFile "%srcRoot%\View\Annotation\AnnotationManager.h" "%incDir%\View\Annotation\"
 call :CopyFile "%srcRoot%\View\Annotation\AnnotationTool.h" "%incDir%\View\Annotation\"
 call :CopyFile "%srcRoot%\View\Annotation\BaseItem.h" "%incDir%\View\Annotation\"
+call :CopyFile "%srcRoot%\View\Widgets\CyMediaHistogramAnalysis.h" "%incDir%\View\Widgets\"
 call :CopyFile "%srcRoot%\View\Widgets\GrayStretch.h" "%incDir%\View\Widgets\"
 call :CopyFile "%srcRoot%\View\Widgets\GrayMeasurement.h" "%incDir%\View\Widgets\"
 call :CopyHeaders "%srcRoot%\View\Dialogs" "%incDir%\View\Dialogs"

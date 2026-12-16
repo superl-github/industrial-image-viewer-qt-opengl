@@ -35,6 +35,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="View\Widgets\CyMediaHistogramAnalysis.cpp" />
     <ClCompile Include="View\Widgets\CyCellStepper.cpp" />
     <ClCompile Include="View\Widgets\CyHistogramView.cpp" />
     <ClCompile Include="View\Widgets\GrayMeasurement.cpp" />
@@ -49,5 +50,6 @@
     <QtMoc Include="View\Widgets\GrayMeasurement.h" />
     <QtMoc Include="View\Widgets\GrayBar.h" />
     <QtMoc Include="View\Widgets\GrayStretch.h" />
+    <ClInclude Include="View\Widgets\CyMediaHistogramAnalysis.h" />
   </ItemGroup>
 </Project>

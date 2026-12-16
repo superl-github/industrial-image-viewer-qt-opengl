@@ -8,6 +8,7 @@
 #include <QPointer>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QElapsedTimer>
 #include <QThread>
 #include <QToolBar>
 #include <QPushButton>
@@ -20,6 +21,7 @@
 #include <QGridLayout>
 #include <QTimer>
 
+#include <atomic>
 #include <cmath>
 
 namespace {
@@ -37,6 +39,9 @@ namespace {
     // kAxisSnapRatio（且至少 kAxisSnapMinPx 像素）时按主轴处理，再大的倾斜才算斜线。
     constexpr double kAxisSnapMinPx = 4.0;
     constexpr double kAxisSnapRatio = 0.015;
+
+    /// 整图/ROI 直方图的最小重算间隔（毫秒）。点模式时序和线段剖面不节流，保持采样密度。
+    constexpr int kHistogramUpdateIntervalMs = 200;
 
     // 点模式的统计量：对已采样的历史序列求值。
     struct PosStatistics {
@@ -137,6 +142,11 @@ public:
     bool currentIsPosCalc = false;
     int mLastUnsupportedBit = -1;
     int mLastUnsupportedFormat = -1;
+    QElapsedTimer mLastHistogramUpdate;
+    CyMedia::ImageShowInfo mLastHistogramInfo;
+    quint64 mLastHistogramRoiRevision = 0;
+    /// UI 线程请求立即重算；工作线程读到后清掉，避免跨线程碰 QElapsedTimer。
+    std::atomic<bool> mForceHistogramUpdate{ false };
 };
 
 CyMediaDisGrayTest::CyMediaDisGrayTest(QWidget* parent /*= nullptr*/)
@@ -183,6 +193,33 @@ bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, Cy
         return false;
     }
     d->mLastUnsupportedBit = -1;
+
+    // 点模式/线段剖面是测量采样，保持原推进频率；直方图属于慢变量，按节拍重算。
+    // 图像信息或 ROI 配置变化时立即重算。
+    bool histogramMode = true;
+    quint64 roiRevision = 0;
+    {
+        QMutexLocker lock(&d->roiMutex);
+        const auto& roi = d->roi;
+        const bool isLine = (roi.type == CyMediaAnnotation::Type::Line
+            && !roi.preview && !roi.path.isEmpty());
+        if (isLine || roi.type == CyMediaAnnotation::Type::Point) histogramMode = false;
+        roiRevision = d->roiRevision;
+    }
+    if (histogramMode
+        && d->mLastHistogramUpdate.isValid()
+        && d->mLastHistogramUpdate.elapsed() < kHistogramUpdateIntervalMs
+        && false == d->mForceHistogramUpdate.load(std::memory_order_acquire)
+        && d->mLastHistogramInfo == info
+        && d->mLastHistogramRoiRevision == roiRevision) {
+        return false;
+    }
+    if (histogramMode) {
+        d->mLastHistogramUpdate.restart();
+        d->mLastHistogramInfo = info;
+        d->mLastHistogramRoiRevision = roiRevision;
+        d->mForceHistogramUpdate.store(false, std::memory_order_release);
+    }
 
     // 测量目标完全由外部配置决定：
     //   type == Invalid → 整幅图像；Point → 单点采样；Line → 沿线剖面；其它 → ROI 区域。
@@ -291,6 +328,119 @@ bool CyMediaDisGrayTest::upImage(CyMedia::ImageShowInfo& info, uint8_t* data, Cy
     return true;
 }
 
+bool CyMediaDisGrayTest::isFullImageHistogramMode() const {
+    QMutexLocker lock(&d->roiMutex);
+    const auto& roi = d->roi;
+    const bool isLine = (roi.type == CyMediaAnnotation::Type::Line
+        && !roi.preview && !roi.path.isEmpty());
+    const bool isPos = (roi.type == CyMediaAnnotation::Type::Point);
+    const bool hasRoi = (roi.type != CyMediaAnnotation::Type::Invalid && !roi.path.isEmpty());
+    return !isLine && !isPos && !hasRoi;
+}
+
+bool CyMediaDisGrayTest::upHistogram(const CyMedia::HistogramSnapshot& snapshot) {
+    if (false == this->isVisible()) return false;
+
+    const CyMedia::ImageShowInfo& info = snapshot.info;
+    if (info.bit < 1 || info.bit > mMaxHistogramBits) {
+        if (d->mLastUnsupportedBit != info.bit) {
+            d->mLastUnsupportedBit = info.bit;
+            CyMediaLog::instance().log_printf_Warning(
+                "[GrayTest] unsupported bit depth %d (supported 1..%d), histogram update skipped",
+                int(info.bit), int(mMaxHistogramBits));
+        }
+        return false;
+    }
+    d->mLastUnsupportedBit = -1;
+
+    // 共享快照只覆盖整图直方图；点模式/线段剖面/带 ROI 统计仍由 upImage 处理。
+    if (false == isFullImageHistogramMode()) return false;
+
+    const bool tIsMono = info.isMono(snapshot.colorOpe);
+    if (d->mIsGray != tIsMono || d->mIsPos) {
+        d->mIsGray = tIsMono;
+        d->mIsPos = false;
+        emit uphisVisible();
+    }
+
+    // 与 upImage 一致：离开点模式时清掉采样历史。
+    if (d->mIsPos != d->currentIsPosCalc) {
+        d->mPosHisMaxY = 0.0;
+        d->currentIsPosCalc = true;
+        for (int i = hisI_Gray; i <= hisI_B; i++) {
+            d->mPosHisData[i].init();
+            d->mHistogramData[i].clear();
+        }
+    }
+    d->currentIsPosCalc = false;
+
+    d->mMaskHaveData = false;
+    d->mMaskIsfullzero = false;
+    leaveProfileMode();
+
+    calcImageHisFlag calcRe;
+    if (tIsMono) {
+        if (false == snapshot.grayValid || snapshot.gray.empty()) {
+            for (int i = hisI_Gray; i <= hisI_B; i++) {
+                d->mHistogramData[i].clear();
+                publishSeries(i);
+            }
+            return false;
+        }
+        d->mHistogramData[hisI_Gray] = snapshot.gray;
+        d->mHisTestData.max = snapshot.grayMax;
+        d->mHisTestData.min = snapshot.grayMin;
+        d->mHisTestData.ave = snapshot.grayAve;
+        publishSeries(hisI_Gray);
+
+        int maxXrange = 0;
+        CyMediaCalc::computerUniformity(d->mHistogramData[hisI_Gray],
+            d->mHisTestData.ave, bitMaxValue(info.bit),
+            &d->mHisTestData.std, &d->mHisTestData.Uniformity, &maxXrange);
+        calcRe.calcHisMaxY = CyMediaCalc::determineYAxisMax(d->mHistogramData[hisI_Gray]);
+    }
+    else {
+        if (false == snapshot.rgbValid
+            || snapshot.red.empty() || snapshot.green.empty() || snapshot.blue.empty()) {
+            for (int i = hisI_Gray; i <= hisI_B; i++) {
+                d->mHistogramData[i].clear();
+                publishSeries(i);
+            }
+            return false;
+        }
+        d->mHistogramData[hisI_R] = snapshot.red;
+        d->mHistogramData[hisI_G] = snapshot.green;
+        d->mHistogramData[hisI_B] = snapshot.blue;
+        if (snapshot.rgbMax.size() >= 3) d->mRGBTestData.max = snapshot.rgbMax;
+        if (snapshot.rgbMin.size() >= 3) d->mRGBTestData.min = snapshot.rgbMin;
+        if (snapshot.rgbAve.size() >= 3) d->mRGBTestData.ave = snapshot.rgbAve;
+
+        for (int i = hisI_R; i <= hisI_B; i++) {
+            publishSeries(i);
+        }
+
+        std::vector<int> maxXrange(3);
+        CyMediaCalc::computerThreeUniformity(
+            d->mHistogramData[hisI_R], d->mHistogramData[hisI_G], d->mHistogramData[hisI_B],
+            d->mRGBTestData.ave, bitMaxValue(info.bit),
+            d->mRGBTestData.std, d->mRGBTestData.Uniformity, maxXrange);
+        for (int i = hisI_R; i <= hisI_B; i++) {
+            calcRe.calcHisMaxY = std::max(calcRe.calcHisMaxY,
+                CyMediaCalc::determineYAxisMax(d->mHistogramData[i],
+                    int(d->mHistogramData[i].size() * 0.02)));
+        }
+    }
+
+    d->mXLevels = int(bitRangeValue(info.bit));
+    if (d->mXLevels < 2) d->mXLevels = 2;
+    d->mYHint = qMax(1, int(calcRe.calcHisMaxY));
+    d->mLastUnsupportedFormat = -1;
+
+    emit upHisRange(0, d->mXLevels - 1, d->mYHint);
+    emit upTestData();
+    return true;
+}
+
 bool CyMediaDisGrayTest::currentTestDataIsGray() {
     return d->mIsGray;
 }
@@ -319,6 +469,7 @@ void CyMediaDisGrayTest::showEvent(QShowEvent* event) {
     emit roiRestoreRequested();
     //重新显示时恢复 Y 轴自动调整
     d->mHisView->setAutoY(true);
+    d->mForceHistogramUpdate.store(true, std::memory_order_release);
     syncAxisControls();
     emit needImage();
     QWidget::showEvent(event);

@@ -11,8 +11,10 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QElapsedTimer>
 #include <QTimer>
 
+#include <atomic>
 #include <cmath>
 
 enum grayHistogrameIndex {
@@ -29,6 +31,10 @@ namespace {
     /// 拖动选区时 stretchParaChange 的最小发送间隔（毫秒）。
     /// 大图重处理耗时高，拖动过程中合并请求；松开鼠标时再补发最终值。
     const int kStretchDragThrottleMs = 50;
+
+    /// 同一幅图像的直方图/自动拉伸最小重算间隔（毫秒）。
+    /// 直方图、自动拉伸是慢变量，5Hz 已足够；图像信息变化或用户改变选项时立即重算。
+    const int kHistogramUpdateIntervalMs = 200;
 }
 
 struct CyMediaDisGrayStretch::PrivateData {
@@ -83,6 +89,10 @@ public:
     int32_t mXLevels = 256;
     int32_t mYHint = 1000;
     bool mMonoTab = true;
+    QElapsedTimer mLastHistogramUpdate;
+    CyMedia::ImageShowInfo mLastHistogramInfo;
+    /// UI 线程（显示/选项变化）请求立即重算；工作线程读到后清掉，避免跨线程碰 QElapsedTimer。
+    std::atomic<bool> mForceHistogramUpdate{ false };
 
     // stretch
     StretchValue mStretchValue{ 0, 255, 255 };
@@ -338,26 +348,17 @@ bool CyMediaDisGrayStretch::upImageData(CyMedia::ImageShowInfo& info, uint8_t* d
     }
     d->mLastUnsupportedBit = -1;
 
-    //切换单色/彩色页签（工作线程只改镜像状态，界面通过排队信号更新）
-    const bool tMono = info.isMono(colorOpe);
-    if (tMono != d->mMonoTab) {
-        d->mMonoTab = tMono;
-        emit transImageType(tMono ? 0 : 1);
+    // 同一幅图像按固定节拍重算，避免每帧都在工作线程上做整幅直方图。
+    // 分辨率/格式/位深变化时立即重算；显示/选项变化由 showEvent/各类 on*Change 复位计时器。
+    if (d->mLastHistogramUpdate.isValid()
+        && d->mLastHistogramUpdate.elapsed() < kHistogramUpdateIntervalMs
+        && false == d->mForceHistogramUpdate.load(std::memory_order_acquire)
+        && d->mLastHistogramInfo == info) {
+        return false;
     }
-
-    d->mImageBit = info.bit;
-    //计算直方图（31 位时 1<<31 不适合用 int 表示）
-    const double maxBitValue = double(info.bitRange());
-    int stretchMax = int(maxBitValue - 1);
-    if (d->mStretchType == CyMedia::stretch_Lab) {
-        stretchMax = 100;
-    }
-
-    //更新拉伸边界范围
-    if (stretchMax != d->mSelect_max) {
-        d->mSelect_max = stretchMax;
-        emit upEditRange(true);
-    }
+    d->mLastHistogramUpdate.restart();
+    d->mLastHistogramInfo = info;
+    d->mForceHistogramUpdate.store(false, std::memory_order_release);
 
     //更新直方图（None 只是“不拉伸”，直方图仍按灰度统计）
     const CyMedia::StretchType histogramType =
@@ -398,6 +399,77 @@ bool CyMediaDisGrayStretch::upImageData(CyMedia::ImageShowInfo& info, uint8_t* d
         return false;
     }
 
+    applyHistogram(info, colorOpe);
+    return true;
+}
+
+bool CyMediaDisGrayStretch::upHistogram(const CyMedia::HistogramSnapshot& snapshot) {
+    const CyMedia::ImageShowInfo& info = snapshot.info;
+
+    //与 upImageData 相同的可见性策略：隐藏时只有单色自动拉伸仍需要更新。
+    if (false == this->isVisible()) {
+        if (false == d->mAutostretch || false == info.isMono()) {
+            return false;
+        }
+    }
+    if (info.bit < 1 || info.bit > kMaxHistogramBits) {
+        if (d->mLastUnsupportedBit != info.bit) {
+            d->mLastUnsupportedBit = info.bit;
+            CyMediaLog::instance().log_printf_Warning(
+                "[GrayStretch] unsupported bit depth %d (supported 1..%d), histogram update skipped",
+                int(info.bit), int(kMaxHistogramBits));
+        }
+        return false;
+    }
+    d->mLastUnsupportedBit = -1;
+
+    if (false == snapshot.stretchValid || snapshot.stretch.empty()) {
+        d->mHisView->setSeriesData(CyHistogramView::Ch_Gray, nullptr, 0);
+        return false;
+    }
+
+    //快照必须按面板当前选项生成，否则阈值/直方图类型会与界面不一致；等下一次分析即可。
+    if (snapshot.stretchType != d->mStretchType || snapshot.stretchRawBayer != d->mRawBayer) {
+        return false;
+    }
+
+    d->mHisData = snapshot.stretch;
+    applyHistogram(info, snapshot.colorOpe);
+    return true;
+}
+
+bool CyMediaDisGrayStretch::needsHistogram(const CyMedia::ImageShowInfo& info) const {
+    if (this->isVisible()) return true;
+    return d->mAutostretch && info.isMono();
+}
+
+bool CyMediaDisGrayStretch::rawBayerEnabled() const {
+    return d->mRawBayer;
+}
+
+void CyMediaDisGrayStretch::applyHistogram(const CyMedia::ImageShowInfo& info,
+    const CyMedia::ImageColorOpe& colorOpe) {
+    //切换单色/彩色页签（工作线程只改镜像状态，界面通过排队信号更新）
+    const bool tMono = info.isMono(colorOpe);
+    if (tMono != d->mMonoTab) {
+        d->mMonoTab = tMono;
+        emit transImageType(tMono ? 0 : 1);
+    }
+
+    d->mImageBit = info.bit;
+    //计算直方图（31 位时 1<<31 不适合用 int 表示）
+    const double maxBitValue = double(info.bitRange());
+    int stretchMax = int(maxBitValue - 1);
+    if (d->mStretchType == CyMedia::stretch_Lab) {
+        stretchMax = 100;
+    }
+
+    //更新拉伸边界范围
+    if (stretchMax != d->mSelect_max) {
+        d->mSelect_max = stretchMax;
+        emit upEditRange(true);
+    }
+
     d->mHisView->setSeriesData(CyHistogramView::Ch_Gray,
         d->mHisData.data(), int(d->mHisData.size()));
 
@@ -417,8 +489,6 @@ bool CyMediaDisGrayStretch::upImageData(CyMedia::ImageShowInfo& info, uint8_t* d
         CyMediaCalc::computeGrayStretchPara(d->mHisData, start, end);
         emit upStretchRange(start, end);
     }
-
-    return true;
 }
 
 CyMedia::StretchType CyMediaDisGrayStretch::stretchtype() {
@@ -524,6 +594,7 @@ void CyMediaDisGrayStretch::setAutoStretch(bool on) {
     d->mAutostretch = on;
     QSignalBlocker b(d->mAutoStretchBtn);
     d->mAutoStretchBtn->setChecked(on);
+    d->mForceHistogramUpdate.store(true, std::memory_order_release);
 }
 
 void CyMediaDisGrayStretch::resetStretch() {
@@ -572,6 +643,7 @@ void CyMediaDisGrayStretch::closeEvent(QCloseEvent* event) {
 }
 
 void CyMediaDisGrayStretch::showEvent(QShowEvent* event) {
+    d->mForceHistogramUpdate.store(true, std::memory_order_release);
     updateControlRowHeight();
     updateGrayBarAlignment();
     d->mHisView->setAutoY(true);
@@ -617,6 +689,7 @@ void CyMediaDisGrayStretch::onAutoStretchChange(bool enable) {
     if (d->mAutostretch == enable)
         return;
     d->mAutostretch = enable;
+    d->mForceHistogramUpdate.store(true, std::memory_order_release);
     emit needImage();
 }
 
@@ -627,6 +700,7 @@ void CyMediaDisGrayStretch::onStretchTypeChange(int idx) {
         d->mSelect_max = 100;
         onUpEditRange(true);
     }
+    d->mForceHistogramUpdate.store(true, std::memory_order_release);
     emit stretchTypeChanged();
     emit needImage();
 }
@@ -635,6 +709,7 @@ void CyMediaDisGrayStretch::onRawBayerChange(bool enable) {
     if (d->mRawBayer != enable) {
         d->mRawBayer = enable;
     }
+    d->mForceHistogramUpdate.store(true, std::memory_order_release);
     emit needImage();
 }
 

@@ -225,6 +225,7 @@ target_link_libraries(CyMediaAnnotation
 # ---------------------------------------------------------------------------
 if(CYMEDIA_BUILD_WIDGETS)
     set(CYMEDIA_WIDGETS_SOURCES
+        View/Widgets/CyMediaHistogramAnalysis.cpp
         View/Widgets/CyCellStepper.cpp
         View/Widgets/CyHistogramView.cpp
         View/Widgets/GrayMeasurement.cpp
@@ -233,6 +234,7 @@ if(CYMEDIA_BUILD_WIDGETS)
         View/Widgets/cycustomwidget.cpp
     )
     set(CYMEDIA_WIDGETS_HEADERS
+        View/Widgets/CyMediaHistogramAnalysis.h
         View/Widgets/CyCellStepper.h
         View/Widgets/CyHistogramView.h
         View/Widgets/GrayMeasurement.h
@@ -369,6 +371,7 @@ install(FILES
 )
 if(CYMEDIA_BUILD_WIDGETS)
 install(FILES
+    View/Widgets/CyMediaHistogramAnalysis.h
     View/Widgets/GrayStretch.h
     View/Widgets/GrayMeasurement.h
     View/Widgets/GrayBar.h
