@@ -2,12 +2,15 @@
 
 #include "Calculate.h"
 
+namespace CyMedia {
+namespace Widgets {
+
 namespace {
 
     /// 与两个面板现有的上限保持一致：超过后 Calculate 会分配巨量内存。
     constexpr int kMaxHistogramBits = 20;
 
-    inline void resetRgb( CyMedia::HistogramSnapshot& snapshot ) {
+    inline void resetRgb( HistogramSnapshot& snapshot ) {
         snapshot.red.clear();
         snapshot.green.clear();
         snapshot.blue.clear();
@@ -18,7 +21,7 @@ namespace {
 
 } // namespace
 
-bool CyMedia::HistogramAnalyzer::analyze(const ImageShowInfo& info, uint8_t* data,
+bool HistogramAnalyzer::analyze(const ImageShowInfo& info, uint8_t* data,
     const ImageColorOpe& colorOpe, const Request& request,
     HistogramSnapshot& out) const {
     out = HistogramSnapshot();
@@ -127,3 +130,6 @@ bool CyMedia::HistogramAnalyzer::analyze(const ImageShowInfo& info, uint8_t* dat
 
     return out.valid();
 }
+
+} // namespace Widgets
+} // namespace CyMedia

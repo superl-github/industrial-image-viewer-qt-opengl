@@ -19,6 +19,9 @@
 #include <QWidget>
 #include <cstdint>
 
+namespace CyMedia {
+namespace Widgets {
+
 class CYMEDIA_LIB CyMediaDisGrayBar : public QWidget {
     Q_OBJECT
 
@@ -69,3 +72,6 @@ private:
     int m_marginBottom = 0;
     Qt::Orientation m_orientation = Qt::Horizontal;
 };
+
+} // namespace Widgets
+} // namespace CyMedia

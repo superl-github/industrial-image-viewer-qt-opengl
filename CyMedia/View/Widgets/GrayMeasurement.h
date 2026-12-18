@@ -29,10 +29,14 @@
 #include <QWidget>
 #include <vector>
 
-class CyHistogramView;
 class QAction;
 class QCloseEvent;
 class QShowEvent;
+
+namespace CyMedia {
+namespace Widgets {
+
+class CyHistogramView;
 
 class CYMEDIA_LIB CyMediaDisGrayTest : public QWidget {
     Q_OBJECT
@@ -105,7 +109,7 @@ public:
     bool upImage(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe formatOpe);
     /// 使用共享的直方图快照刷新（工作线程调用）。仅处理“整图、无 ROI”的直方图模式；
     /// 点模式时序、线段剖面、带 ROI 统计仍走 upImage。
-    bool upHistogram(const CyMedia::HistogramSnapshot& snapshot);
+    bool upHistogram(const HistogramSnapshot& snapshot);
     /// 当前 ROI 配置是否为整图直方图模式（无 ROI、非点、非线段剖面）。
     bool isFullImageHistogramMode() const;
     bool currentTestDataIsGray();
@@ -223,3 +227,6 @@ private:
     struct PrivateData;
     PrivateData* d = nullptr;
 };
+
+} // namespace Widgets
+} // namespace CyMedia

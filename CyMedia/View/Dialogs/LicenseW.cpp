@@ -3,6 +3,7 @@
 #include "common/CyMediaLog.h"
 
 #include <QGridLayout>
+#include <QLayout>
 #include <QDesktopServices>
 #include <QFile>
 
@@ -96,6 +97,9 @@ namespace CyMedia {
         // 预留边距
         int w = qMax(640, docSz.width() + 20);
         int h = docSz.height() + 2 + ui_closeBtn->height();
+        // 宿主可能给窗口加了自绘标题栏：它通过布局上边距为标题栏留出空间，
+        // 这里把这段高度算进窗口高度，避免标题栏挤压正文。
+        if (QLayout* l = layout()) h += l->contentsMargins().top();
 
         // 限制最大高度，文本过长时出现滚动条，防止窗口超出屏幕
         const int maxH = 700;

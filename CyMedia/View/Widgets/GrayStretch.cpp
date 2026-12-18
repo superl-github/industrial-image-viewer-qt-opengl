@@ -17,6 +17,9 @@
 #include <atomic>
 #include <cmath>
 
+namespace CyMedia {
+namespace Widgets {
+
 enum grayHistogrameIndex {
     hisI_Gray = 0,
     hisI_R,
@@ -56,7 +59,7 @@ public:
     QStackedWidget* mControlTab = nullptr;
 
     QLabel* mAutoStretchLab = nullptr;
-    CyCustomWidget::CyCheckButton* mAutoStretchBtn = nullptr;
+    CustomWidget::CyCheckButton* mAutoStretchBtn = nullptr;
 
     QLabel* mRGBStretchTypeLab = nullptr;
     QComboBox* mRGBStretchTypeBox = nullptr;
@@ -403,7 +406,7 @@ bool CyMediaDisGrayStretch::upImageData(CyMedia::ImageShowInfo& info, uint8_t* d
     return true;
 }
 
-bool CyMediaDisGrayStretch::upHistogram(const CyMedia::HistogramSnapshot& snapshot) {
+    bool CyMediaDisGrayStretch::upHistogram(const HistogramSnapshot& snapshot) {
     const CyMedia::ImageShowInfo& info = snapshot.info;
 
     //与 upImageData 相同的可见性策略：隐藏时只有单色自动拉伸仍需要更新。
@@ -813,7 +816,7 @@ void CyMediaDisGrayStretch::initGUI() {
     d->mControlTab = new QStackedWidget(this);
 
     d->mAutoStretchLab = new QLabel(this);
-    d->mAutoStretchBtn = new CyCustomWidget::CyCheckButton(this);
+    d->mAutoStretchBtn = new CustomWidget::CyCheckButton(this);
     d->mAutoStretchBtn->setChecked(d->mAutostretch);
 
     d->mRGBStretchTypeLab = new QLabel(this);
@@ -915,7 +918,7 @@ void CyMediaDisGrayStretch::initGUI() {
         this, &CyMediaDisGrayStretch::onStartValueEdit);
     connect(d->mEndNumberBox, QOverload<int>::of(&QSpinBox::valueChanged),
         this, &CyMediaDisGrayStretch::onEndValueEdit);
-    connect(d->mAutoStretchBtn, &CyCustomWidget::CyCheckButton::stateChanged, this, &CyMediaDisGrayStretch::onAutoStretchChange);
+    connect(d->mAutoStretchBtn, &CustomWidget::CyCheckButton::stateChanged, this, &CyMediaDisGrayStretch::onAutoStretchChange);
     connect(d->mRGBStretchTypeBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CyMediaDisGrayStretch::onStretchTypeChange);
     connect(d->mRawBayerBox, &QCheckBox::toggled, this, &CyMediaDisGrayStretch::onRawBayerChange);
     connect(d->mResetBtn, &QPushButton::clicked, this, &CyMediaDisGrayStretch::resetStretch);
@@ -1061,3 +1064,6 @@ void CyMediaDisGrayStretch::syncAxisControls() {
         d->mAutoYBox->setChecked(d->mHisView->autoY());
     }
 }
+
+} // namespace Widgets
+} // namespace CyMedia

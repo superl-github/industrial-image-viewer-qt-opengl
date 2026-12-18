@@ -42,14 +42,17 @@
 - 大类的实现细节用 **PIMPL**：`struct PrivateData; PrivateData* d;`，头文件保持轻量、二进制兼容。
 - include 顺序：本文件头 → 项目内头 → 第三方 → 标准库，分组空行。
 - 依赖单向：下层不反向 include 上层；跨层通信靠接口 + 值类型（如只读快照），不让面板去反向查询门面。
+- 公共类型按模块放进命名空间：CyMediaWidgets 的控件统一在 `CyMedia::Widgets`，
+  自定义控件在 `CyMedia::Widgets::CustomWidget`，窗口装饰在
+  `CyMedia::Widgets::WindowChrome`；不要在全局命名空间新增公共类。
 
 ```cpp
 // 好：公共头只留需要的类型
 #include "common/Export.h"
 #include "DisplayTypes.h"
 
-class CyMediaDisGrayTest;                        // 前向声明即可
-namespace CyDisDrawItem { class ItemManager; }
+namespace CyMedia { namespace Widgets { class CyMediaDisGrayTest; } }
+namespace CyMediaAnnotation { class Manager; }
 ```
 
 ---

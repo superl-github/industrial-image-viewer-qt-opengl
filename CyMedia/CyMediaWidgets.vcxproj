@@ -155,6 +155,8 @@
     <ClCompile Include="View\Widgets\GrayMeasurement.cpp" />
     <ClCompile Include="View\Widgets\GrayBar.cpp" />
     <ClCompile Include="View\Widgets\GrayStretch.cpp" />
+    <ClCompile Include="View\Window\CyWindowChrome.cpp" />
+    <ClCompile Include="View\Window\CyToolTitleBar.cpp" />
     <QtMoc Include="View\Widgets\cycustomwidget.cpp">
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
       <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
@@ -182,7 +184,9 @@
     <QtMoc Include="View\Widgets\CyHistogramView.h" />
     <QtMoc Include="View\Widgets\cycustomwidget.h" />
     <QtMoc Include="View\Widgets\CyCellStepper.h" />
+    <QtMoc Include="View\Window\CyToolTitleBar.h" />
     <ClInclude Include="View\Widgets\CyMediaHistogramAnalysis.h" />
+    <ClInclude Include="View\Window\CyWindowChrome.h" />
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>
@@ -196,6 +200,12 @@
     <QtUic>
       <QtUicDir>$(SolutionDir)OutFile\BuildTemp\$(ProjectName)\$(Platform)\$(Configuration)\uic\</QtUicDir>
     </QtUic>
+    <ClCompile>
+      <DebugInformationFormat Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">None</DebugInformationFormat>
+    </ClCompile>
+    <ClCompile>
+      <DebugInformationFormat Condition="'$(Configuration)|$(Platform)'=='Release|x64'">None</DebugInformationFormat>
+    </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ProjectReference Include="CyMediaCalc.vcxproj">

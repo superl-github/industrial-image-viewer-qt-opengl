@@ -22,9 +22,14 @@
 #include <vector>
 
 class CyMediaDisView;
+class QThread;
+
+namespace CyMedia {
+namespace Widgets {
 class CyMediaDisGrayStretch;
 class CyMediaDisGrayTest;
-class QThread;
+} // namespace Widgets
+} // namespace CyMedia
 
 class CyTestFramePipeline : public QObject {
     Q_OBJECT
@@ -67,7 +72,8 @@ public:
     double pushFps() const;
 
     /// 面板喂帧（推送线程内调用；指针归 demo 所有）。
-    void setPanels(CyMediaDisGrayStretch* stretch, CyMediaDisGrayTest* hist);
+    void setPanels(CyMedia::Widgets::CyMediaDisGrayStretch* stretch,
+        CyMedia::Widgets::CyMediaDisGrayTest* hist);
 
 signals:
     void pushed(quint64 total);
@@ -84,8 +90,8 @@ private:
 
 private:
     CyMediaDisView* m_view = nullptr;
-    CyMediaDisGrayStretch* m_stretch = nullptr;
-    CyMediaDisGrayTest* m_hist = nullptr;
+    CyMedia::Widgets::CyMediaDisGrayStretch* m_stretch = nullptr;
+    CyMedia::Widgets::CyMediaDisGrayTest* m_hist = nullptr;
 
     QThread* m_thread = nullptr;
     QObject* m_worker = nullptr;

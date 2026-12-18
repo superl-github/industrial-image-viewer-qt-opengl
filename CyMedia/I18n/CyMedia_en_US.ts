@@ -2,7 +2,7 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_US">
 <context>
-    <name>CyCustomWidget::SaveFileDoneDialog</name>
+    <name>CyMedia::Widgets::CustomWidget::SaveFileDoneDialog</name>
     <message>
         <source>View</source>
         <translation type="unfinished"></translation>
@@ -13,7 +13,7 @@
     </message>
 </context>
 <context>
-    <name>CyHistogramView</name>
+    <name>CyMedia::Widgets::CyHistogramView</name>
     <message>
         <source>Gray</source>
         <translation type="unfinished"></translation>
@@ -127,7 +127,7 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
     </message>
 </context>
 <context>
-    <name>CyMediaDisGrayStretch</name>
+    <name>CyMedia::Widgets::CyMediaDisGrayStretch</name>
     <message>
         <source>Automatic</source>
         <translation type="unfinished"></translation>
@@ -190,7 +190,7 @@ Qt related libraries are governed by the GNU Lesser General Public License v2.1 
     </message>
 </context>
 <context>
-    <name>CyMediaDisGrayTest</name>
+    <name>CyMedia::Widgets::CyMediaDisGrayTest</name>
     <message>
         <source>Channel</source>
         <translation type="unfinished"></translation>

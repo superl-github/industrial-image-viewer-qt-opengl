@@ -10,6 +10,9 @@
 #include <QThread>
 #include <QTimer>
 
+using CyMedia::Widgets::CyMediaDisGrayStretch;
+using CyMedia::Widgets::CyMediaDisGrayTest;
+
 namespace {
     constexpr int kPollIntervalMs = 5;
     constexpr int kStreamingWindowMs = 500;

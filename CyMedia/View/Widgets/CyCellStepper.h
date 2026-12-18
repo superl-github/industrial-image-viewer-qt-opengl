@@ -27,6 +27,9 @@
 class QLabel;
 class QToolButton;
 
+namespace CyMedia {
+namespace Widgets {
+
 class CyCellStepper : public QWidget {
     Q_OBJECT
 
@@ -75,3 +78,6 @@ private:
     struct PrivateData;
     PrivateData* d = nullptr;
 };
+
+} // namespace Widgets
+} // namespace CyMedia

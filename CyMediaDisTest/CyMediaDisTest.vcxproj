@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -276,10 +276,8 @@ copy "$(ProjectDir)App_en_US.qm" "$(OutDir)"</Command>
     <QtUic Include="CyMediaDisTest.ui" />
     <QtMoc Include="CyMediaDisTest.h" />
     <ClCompile Include="CyMediaDisTest.cpp" />
-    
     <QtMoc Include="CyTestFramePipeline.h" />
     <ClCompile Include="CyTestFramePipeline.cpp" />
-    
     <ClCompile Include="CyMediaTestCommon.cpp" />
     <ClCompile Include="CyPlaySlider.cpp" />
     <ClCompile Include="main.cpp" />
@@ -352,12 +350,18 @@ copy "$(ProjectDir)App_en_US.qm" "$(OutDir)"</Command>
       <AdditionalLibraryDirectories>$(SolutionDir)CyMedia\3rdparty\ffmpeg\Lib\$(Platform)\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>avcodec.lib;avdevice.lib;avfilter.lib;avformat.lib;avutil.lib;swresample.lib;swscale.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <ClCompile>
+      <DebugInformationFormat Condition="'$(Configuration)|$(Platform)'=='Release|x64'">None</DebugInformationFormat>
+    </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Platform)'=='Win32'">
     <Link>
       <AdditionalLibraryDirectories>$(SolutionDir)CyMedia\3rdparty\ffmpeg\Lib\$(Platform)\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>avcodec-63.lib;avdevice-63.lib;avfilter-12.lib;avformat-63.lib;avutil-61.lib;swresample-7.lib;swscale-10.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <ClCompile>
+      <DebugInformationFormat Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">None</DebugInformationFormat>
+    </ClCompile>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

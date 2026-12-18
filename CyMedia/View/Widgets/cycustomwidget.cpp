@@ -17,7 +17,11 @@
 
 
 
-namespace CyCustomWidget
+namespace CyMedia
+{
+namespace Widgets
+{
+namespace CustomWidget
 {
     //-----------------------------------------------------------------------------------------------
     //----------------------CyRangeSlider
@@ -1121,6 +1125,8 @@ namespace CyCustomWidget
         ui_textLab->setText(text);
     }
 
-}
+} // namespace CustomWidget
+} // namespace Widgets
+} // namespace CyMedia
 
 #include "cycustomwidget.moc"

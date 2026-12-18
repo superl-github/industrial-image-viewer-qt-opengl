@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <QWidget>
 #include <QDialog>
@@ -6,7 +6,11 @@
 #include <QMovie>
 #include <QLabel>
 
-namespace CyCustomWidget
+namespace CyMedia
+{
+namespace Widgets
+{
+namespace CustomWidget
 {
     enum uiLanguage {
         English,
@@ -167,5 +171,6 @@ namespace CyCustomWidget
         QLabel* ui_textLab = nullptr;
         QLabel* ui_movieLab = nullptr;
     };
-}
-
+} // namespace CustomWidget
+} // namespace Widgets
+} // namespace CyMedia

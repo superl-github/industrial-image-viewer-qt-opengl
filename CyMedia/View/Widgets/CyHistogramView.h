@@ -78,6 +78,9 @@
 
 class QPainter;
 
+namespace CyMedia {
+namespace Widgets {
+
 class CYMEDIA_LIB CyHistogramView : public QWidget {
     Q_OBJECT
 
@@ -394,3 +397,6 @@ private:
     struct PrivateData;
     PrivateData* d = nullptr;
 };
+
+} // namespace Widgets
+} // namespace CyMedia

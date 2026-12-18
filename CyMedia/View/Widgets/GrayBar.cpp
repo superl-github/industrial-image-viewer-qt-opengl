@@ -8,6 +8,9 @@
 
 #include <algorithm>
 
+namespace CyMedia {
+namespace Widgets {
+
 namespace {
 
 constexpr int kColorEntries = 256;
@@ -147,3 +150,6 @@ void CyMediaDisGrayBar::paintEvent(QPaintEvent* event) {
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(bar.adjusted(0.5, 0.5, -0.5, -0.5));
 }
+
+} // namespace Widgets
+} // namespace CyMedia

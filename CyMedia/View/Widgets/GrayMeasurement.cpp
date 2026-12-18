@@ -19,10 +19,14 @@
 #include <QSignalBlocker>
 #include <QLabel>
 #include <QGridLayout>
+#include <QPalette>
 #include <QTimer>
 
 #include <atomic>
 #include <cmath>
+
+namespace CyMedia {
+namespace Widgets {
 
 namespace {
     // 1<<31 用 int 表示是未定义行为；这里统一用 double 计算位深范围。
@@ -79,6 +83,16 @@ namespace {
             : 0.0;
         return st;
     }
+
+    /// 按比例混合两种颜色（ratio=0 取 base，ratio=1 取 over）。
+    QColor blendColor(const QColor& base, const QColor& over, double ratio) {
+        const double r = qBound(0.0, ratio, 1.0);
+        return QColor(
+            int(base.red() * (1.0 - r) + over.red() * r),
+            int(base.green() * (1.0 - r) + over.green() * r),
+            int(base.blue() * (1.0 - r) + over.blue() * r),
+            base.alpha());
+    }
 }
 
 struct CyMediaDisGrayTest::PrivateData {
@@ -93,6 +107,7 @@ public:
     QCheckBox* mAutoYBox = nullptr;
 
     QWidget* nTestInfoEditWidget[4] = { nullptr };
+    QWidget* mTestInfoHeadWidget = nullptr;
     QLabel* mCahnnelLabel = nullptr;
     QCheckBox* mChannelCtlLab[4] = { nullptr };
     QLabel* mAveageLabel[5] = { nullptr };
@@ -338,7 +353,7 @@ bool CyMediaDisGrayTest::isFullImageHistogramMode() const {
     return !isLine && !isPos && !hasRoi;
 }
 
-bool CyMediaDisGrayTest::upHistogram(const CyMedia::HistogramSnapshot& snapshot) {
+bool CyMediaDisGrayTest::upHistogram(const HistogramSnapshot& snapshot) {
     if (false == this->isVisible()) return false;
 
     const CyMedia::ImageShowInfo& info = snapshot.info;
@@ -481,24 +496,6 @@ void CyMediaDisGrayTest::initGUI() {
 
     d->mIsInit = true;
 
-    const char testLabHeadStyle[] =
-        "QLabel{\n"
-        "    background-color:#AAAAAA;\n"
-        "    font-family:Microsoft YaHei UI;\n"
-        "    font-size:13px;\n"
-        "    font-weight:Bold;\n"
-        "}\n";
-    const char testLabInfoStyle[] =
-        "QLabel{\n"
-        "   background-color:#D2D2D2;\n"
-        "}\n"
-        "QCheckBox{\n"
-        "   background-color:#D2D2D2;\n"
-        "}\n"
-        "QCheckBox::indicator {\n"
-        "   qproperty-alignment:AlignHCenter AlignVCenter;\n"
-        "}\n";
-
     //histogram view
     d->mHisView = new CyHistogramView(this);
     d->mHisView->setDisplayStyle(CyHistogramView::Style_Area);
@@ -557,8 +554,8 @@ void CyMediaDisGrayTest::initGUI() {
     d->mResetBtn = new QPushButton(QIcon(":/CyMediaDis/ICONS/ResetShaft.png"), "", this);
     connect(d->mResetBtn, &QPushButton::clicked, this, &CyMediaDisGrayTest::onResetShaft);
 
-    QWidget* testInfoHeadWidget = new QWidget(this);
-    QHBoxLayout* tastInfoTitleLayout = new QHBoxLayout(testInfoHeadWidget);
+    d->mTestInfoHeadWidget = new QWidget(this);
+    QHBoxLayout* tastInfoTitleLayout = new QHBoxLayout(d->mTestInfoHeadWidget);
     tastInfoTitleLayout->addWidget(d->mCahnnelLabel);
     tastInfoTitleLayout->addWidget(d->mAveageLabel[4]);
     tastInfoTitleLayout->addWidget(d->mMaximumLabel[4]);
@@ -567,7 +564,6 @@ void CyMediaDisGrayTest::initGUI() {
     tastInfoTitleLayout->addWidget(d->mUniformityLabel[4]);
     tastInfoTitleLayout->setContentsMargins(0, 0, 0, 0);
     tastInfoTitleLayout->setSpacing(2);
-    testInfoHeadWidget->setStyleSheet(testLabHeadStyle);
 
     for (int i = hisI_Gray; i <= hisI_B; i++) {
         d->nTestInfoEditWidget[i] = new QWidget(this);
@@ -581,12 +577,11 @@ void CyMediaDisGrayTest::initGUI() {
         testInfoEditLayout->addWidget(d->mMinimumLabel[i], 0, columI++, 1, 1);
         testInfoEditLayout->addWidget(d->mStdLabel[i], 0, columI++, 1, 1);
         testInfoEditLayout->addWidget(d->mUniformityLabel[i], 0, columI++, 1, 1);
-        d->nTestInfoEditWidget[i]->setStyleSheet(testLabInfoStyle);
     }
 
     QWidget* testInfoW = new QWidget(this);
     QVBoxLayout* testInfoLyout = new QVBoxLayout(testInfoW);
-    testInfoLyout->addWidget(testInfoHeadWidget);
+    testInfoLyout->addWidget(d->mTestInfoHeadWidget);
     for (int i = hisI_Gray; i <= hisI_B; i++) {
         testInfoLyout->addWidget(d->nTestInfoEditWidget[i]);
     }
@@ -1085,9 +1080,39 @@ void CyMediaDisGrayTest::flushTrans() {
 }
 
 void CyMediaDisGrayTest::setThemeColor(QColor color) {
+    d->m_ThemeColor = color;
     d->mHisView->setThemeColor(color);
     d->mXCellStep->setThemeColor(color);
     d->mYCellStep->setThemeColor(color);
+
+    // 统计表格的表头/数据行底色由主题色与绘图底色混合得到，随亮暗主题和主题色变化。
+    const bool dark = palette().color(QPalette::Window).lightness() < 128;
+    QColor base = palette().color(QPalette::Base);
+    if (!base.isValid())
+        base = dark ? QColor(0x1c, 0x22, 0x2a) : QColor(0xff, 0xff, 0xff);
+    const QColor accent = color.isValid() ? color : QColor(0x2a, 0xa3, 0xc6);
+    const QColor headBg = blendColor(base, accent, dark ? 0.20 : 0.14);
+    const QColor rowBg = blendColor(base, accent, dark ? 0.10 : 0.06);
+
+    const QString headStyle = QStringLiteral(
+        "QLabel{"
+        "  background-color:%1;"
+        "  font-family:Microsoft YaHei UI;"
+        "  font-size:13px;"
+        "  font-weight:Bold;"
+        "}").arg(headBg.name());
+    const QString rowStyle = QStringLiteral(
+        "QLabel{ background-color:%1; }"
+        "QCheckBox{ background-color:%1; }"
+        "QCheckBox::indicator { qproperty-alignment:AlignHCenter AlignVCenter; }")
+        .arg(rowBg.name());
+
+    if (d->mTestInfoHeadWidget)
+        d->mTestInfoHeadWidget->setStyleSheet(headStyle);
+    for (int i = 0; i < 4; ++i) {
+        if (d->nTestInfoEditWidget[i])
+            d->nTestInfoEditWidget[i]->setStyleSheet(rowStyle);
+    }
 
 }
 
@@ -1471,3 +1496,6 @@ void CyMediaDisGrayTest::upMask(QSize imgSize) {
     d->mMaskRevision = roi.revision;
     d->mMaskReady = true;
 }
+
+} // namespace Widgets
+} // namespace CyMedia

@@ -19,6 +19,9 @@
 #include <memory>
 #include <vector>
 
+using CyMedia::Widgets::CyMediaDisGrayStretch;
+using CyMedia::Widgets::CyMediaDisGrayTest;
+
 namespace {
     /// “测试图像格式”菜单的可选值（MONO_OVERSIZE 是内部显示标记，不作为输入）。
     constexpr CyMedia::ePixType kTestFormatList[] = {

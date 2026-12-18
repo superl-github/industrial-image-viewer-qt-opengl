@@ -78,12 +78,12 @@ mindmap
         基类 BaseItem
         具体图形 Item_Rect / Item_Line / Item_Ellipse / Item_Point / Item_Polygon
         管理 ItemManager / DrawItemTool
-      辅助控件 Widgets
-        自绘直方图 CyHistogramView（柱形 / 折线 / 半透明轮廓）
-        灰度拉伸 CyMediaDisGrayStretch
-        灰度统计 CyMediaDisGrayTest
+      辅助控件 Widgets（CyMedia::Widgets）
+        自绘直方图 CyMedia::Widgets::CyHistogramView（柱形 / 折线 / 半透明轮廓）
+        灰度拉伸 CyMedia::Widgets::CyMediaDisGrayStretch
+        灰度统计 CyMedia::Widgets::CyMediaDisGrayTest
         录制时间 CyMediaRecTimeW
-        自定义控件 cycustomwidget
+        自定义控件 CyMedia::Widgets::CustomWidget（cycustomwidget）
       界面外壳 Ui / Dialogs
         ImageShowWindow
         RAW 参数 / License
@@ -170,11 +170,11 @@ mindmap
 - **缩略图**
   `void setThumbnailEnable(bool enable)` 控制缩略图是否启用。
 - **工具面板**
-  内置灰度拉伸控件 (`CyMediaDisGrayStretch`) 和灰度统计控件 (`CyMediaDisGrayTest`)，
+  内置灰度拉伸控件 (`CyMedia::Widgets::CyMediaDisGrayStretch`) 和灰度统计控件 (`CyMedia::Widgets::CyMediaDisGrayTest`)，
   两者**默认不创建**：首次访问 `stretchWidget()` / `grayTestWidget()` 或调用
   `setXxxVisible(true)` 时才创建；也可用 `setStretchPanel()` / `setGrayTestPanel()`
   注入调用方自建的实例（可嵌进自己的布局）。
-  两者的直方图均由自绘控件 `CyHistogramView` 渲染：支持柱形/折线/半透明轮廓三种风格，
+  两者的直方图均由自绘控件 `CyMedia::Widgets::CyHistogramView` 渲染：支持柱形/折线/半透明轮廓三种风格，
   "每格灰度级 / 每格计数"可在界面上精确设置，Y 轴可自动或手动调整，
   鼠标读数固定显示在绘图区左上角；灰度拉伸的 Bayer 图像可选择"按原始数据统计"以跳过去马赛克。
    灰度拉伸面板还支持竖向紧凑布局（`setOrientation(Qt::Vertical)`），便于嵌入图像窗口侧边：
@@ -274,7 +274,11 @@ mindmap
 
 ------
 
-### 3.5 自定义控件 (`CyCustomWidget`)
+### 3.5 自定义控件 (`CyMedia::Widgets::CustomWidget`)
+
+> CyMediaWidgets 的公共控件统一放在 `CyMedia::Widgets`；自定义控件在
+> `CyMedia::Widgets::CustomWidget`，窗口装饰在
+> `CyMedia::Widgets::WindowChrome`。
 
 提供几个辅助 UI 控件：
 

@@ -41,6 +41,8 @@
     <ClCompile Include="View\Widgets\GrayMeasurement.cpp" />
     <ClCompile Include="View\Widgets\GrayBar.cpp" />
     <ClCompile Include="View\Widgets\GrayStretch.cpp" />
+    <ClCompile Include="View\Window\CyWindowChrome.cpp" />
+    <ClCompile Include="View\Window\CyToolTitleBar.cpp" />
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="View\Widgets\CyCellStepper.h" />
@@ -50,6 +52,8 @@
     <QtMoc Include="View\Widgets\GrayMeasurement.h" />
     <QtMoc Include="View\Widgets\GrayBar.h" />
     <QtMoc Include="View\Widgets\GrayStretch.h" />
+    <QtMoc Include="View\Window\CyToolTitleBar.h" />
+    <ClInclude Include="View\Window\CyWindowChrome.h" />
     <ClInclude Include="View\Widgets\CyMediaHistogramAnalysis.h" />
   </ItemGroup>
 </Project>

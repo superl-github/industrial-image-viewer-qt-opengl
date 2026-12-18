@@ -6,6 +6,9 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+namespace CyMedia {
+namespace Widgets {
+
 namespace {
     const int kBtnW = 22;
     const int kBtnH = 18;
@@ -251,3 +254,6 @@ void CyCellStepper::changeEvent(QEvent* event) {
         }
     }
 }
+
+} // namespace Widgets
+} // namespace CyMedia

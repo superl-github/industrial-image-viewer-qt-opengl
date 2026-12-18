@@ -65,6 +65,9 @@
 #include <QPointF>
 #include <QRect>
 
+namespace CyMedia {
+namespace Widgets {
+
 class CyHistogramView;
 class CyMediaDisGrayBar;
 
@@ -103,7 +106,7 @@ public:
     bool upImageData(CyMedia::ImageShowInfo& info, uint8_t* data, CyMedia::ImageColorOpe colorOpe);
     /// 使用共享的直方图快照刷新（工作线程调用，不再接触原始像素）。
     /// 快照中 stretch 通道必须有效；自动拉伸仍基于同一份直方图计算。
-    bool upHistogram(const CyMedia::HistogramSnapshot& snapshot);
+    bool upHistogram(const HistogramSnapshot& snapshot);
     /// 当前帧是否需要直方图：面板可见，或隐藏但自动拉伸对单色图像仍生效。
     bool needsHistogram(const CyMedia::ImageShowInfo& info) const;
     /// “Bayer 原始数据”统计选项（用于向分析器构造请求）。
@@ -208,3 +211,6 @@ private:
     struct PrivateData;
     PrivateData* d = nullptr;
 };
+
+} // namespace Widgets
+} // namespace CyMedia

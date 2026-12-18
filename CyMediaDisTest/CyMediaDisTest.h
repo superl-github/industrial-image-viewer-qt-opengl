@@ -158,8 +158,8 @@ private:
     CyMediaDisView* m_view = nullptr;
     CyMediaAnnotation::Manager* m_items = nullptr;
     CyMediaAnnotation::Tool* m_tool = nullptr;
-    CyMediaDisGrayStretch* m_stretchPanel = nullptr;
-    CyMediaDisGrayTest* m_histPanel = nullptr;
+    CyMedia::Widgets::CyMediaDisGrayStretch* m_stretchPanel = nullptr;
+    CyMedia::Widgets::CyMediaDisGrayTest* m_histPanel = nullptr;
     CyTestFramePipeline* m_pipeline = nullptr;
     CyMedia::GetRawInfoDialog* m_rawHeaderW = nullptr;
     CyMedia::CyMediaImageParse* m_image_func;

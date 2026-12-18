@@ -7,6 +7,7 @@
 #include <QMetaObject>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPalette>
 #include <QPen>
 #include <QResizeEvent>
 #include <QStringList>
@@ -18,10 +19,41 @@
 #include <cmath>
 #include <cstring>
 
+namespace CyMedia {
+namespace Widgets {
+
 namespace {
     const int kResizeThreshold = 5;     ///< 选区边缘的抓取像素范围
     const int kMinCellWidth = 18;
     const int kMinCellHeight = 14;
+
+    /// 按比例混合两种颜色（ratio=0 取 base，ratio=1 取 over）。
+    QColor blendColor(const QColor& base, const QColor& over, double ratio) {
+        const double r = qBound(0.0, ratio, 1.0);
+        return QColor(
+            int(base.red() * (1.0 - r) + over.red() * r),
+            int(base.green() * (1.0 - r) + over.green() * r),
+            int(base.blue() * (1.0 - r) + over.blue() * r),
+            base.alpha());
+    }
+
+    /// 控件未显式设置主题色时回落到 CyMedia 默认主题青。
+    QColor accentOrFallback(const QColor& color) {
+        return color.isValid() ? color : QColor(0x2a, 0xa3, 0xc6);
+    }
+
+    /// 坐标轴刻度/读数文字：以主题文本色为底，按主题色着色，兼顾主题统一与可读性。
+    QColor axisTextColor(const QPalette& palette, const QColor& theme, bool dark) {
+        QColor base = palette.color(QPalette::Text);
+        if (!base.isValid()) base = dark ? QColor(0xd6, 0xdb, 0xe1) : QColor(0x3d, 0x44, 0x4d);
+        return blendColor(base, accentOrFallback(theme), 0.28);
+    }
+
+    /// 网格线：由主题色以较低比例混入绘图底色得到，亮/暗主题下深浅不同。
+    QColor gridLineColor(const QColor& plot, const QColor& theme, bool dark) {
+        QColor base = plot.isValid() ? plot : (dark ? QColor(0x1f, 0x22, 0x26) : QColor(0xff, 0xff, 0xff));
+        return blendColor(base, accentOrFallback(theme), dark ? 0.18 : 0.12);
+    }
 
     /// 暗色主题下把过暗的颜色提亮，保证读数可读。
     QColor ensureContrast(QColor c, bool dark) {
@@ -1293,8 +1325,13 @@ void CyHistogramView::paintEvent(QPaintEvent* event) {
     QPainter painter(this);
     const bool dark = isDarkTheme();
 
-    const QColor bgColor = dark ? QColor(0x26, 0x29, 0x2e) : QColor(0xfb, 0xfb, 0xfc);
-    const QColor plotColor = dark ? QColor(0x1f, 0x22, 0x26) : QColor(0xff, 0xff, 0xff);
+    // 背景、绘图区取应用调色板，边框和网格由主题色派生，切主题/换主题色时随之刷新。
+    const QColor windowColor = palette().color(QPalette::Window);
+    const QColor baseColor = palette().color(QPalette::Base);
+    const QColor bgColor = windowColor.isValid()
+        ? windowColor : (dark ? QColor(0x26, 0x29, 0x2e) : QColor(0xfb, 0xfb, 0xfc));
+    const QColor plotColor = baseColor.isValid()
+        ? baseColor : (dark ? QColor(0x1f, 0x22, 0x26) : QColor(0xff, 0xff, 0xff));
 
     painter.fillRect(rect(), bgColor);
     if (d->plot.width() < 8 || d->plot.height() < 8) {
@@ -1308,7 +1345,7 @@ void CyHistogramView::paintEvent(QPaintEvent* event) {
     drawReadout(painter);
 
     painter.setClipping(false);
-    const QColor borderColor = dark ? QColor(0x44, 0x49, 0x50) : QColor(0xd2, 0xd7, 0xde);
+    const QColor borderColor = blendColor(plotColor, accentOrFallback(d->themeColor), dark ? 0.34 : 0.28);
     painter.setRenderHint(QPainter::Antialiasing, false);
     painter.setPen(QPen(borderColor, 1));
     painter.setBrush(Qt::NoBrush);
@@ -1317,8 +1354,9 @@ void CyHistogramView::paintEvent(QPaintEvent* event) {
 
 void CyHistogramView::drawGrid(QPainter& painter) {
     const bool dark = isDarkTheme();
-    const QColor gridColor = dark ? QColor(0x33, 0x38, 0x3e) : QColor(0xeb, 0xee, 0xf2);
-    const QColor textColor = dark ? QColor(0x9a, 0xa2, 0xac) : QColor(0x5f, 0x67, 0x70);
+    const QColor plotColor = palette().color(QPalette::Base);
+    const QColor gridColor = gridLineColor(plotColor, d->themeColor, dark);
+    const QColor textColor = axisTextColor(palette(), d->themeColor, dark);
 
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, false);
@@ -1735,7 +1773,9 @@ void CyHistogramView::drawReadout(QPainter& painter) {
         return;
 
     const bool dark = isDarkTheme();
-    const QColor textColor = dark ? QColor(0xd6, 0xdb, 0xe1) : QColor(0x3d, 0x44, 0x4d);
+    const QColor plotColor = palette().color(QPalette::Base);
+    const QColor accent = accentOrFallback(d->themeColor);
+    const QColor textColor = axisTextColor(palette(), d->themeColor, dark);
 
     QStringList names;
     QStringList values;
@@ -1776,8 +1816,13 @@ void CyHistogramView::drawReadout(QPainter& painter) {
 
     QRectF box(d->plot.left() + 10, d->plot.top() + 10, boxWidth, boxHeight);
 
-    QColor boxBg = dark ? QColor(0x2a, 0x2e, 0x33, 232) : QColor(0xff, 0xff, 0xff, 232);
-    QColor boxBorder = dark ? QColor(0x45, 0x4b, 0x52) : QColor(0xdc, 0xe1, 0xe7);
+    QColor boxBg = blendColor(plotColor.isValid()
+        ? plotColor : (dark ? QColor(0x1f, 0x22, 0x26) : QColor(0xff, 0xff, 0xff)),
+        accent, dark ? 0.08 : 0.03);
+    boxBg.setAlpha(232);
+    QColor boxBorder = blendColor(plotColor.isValid()
+        ? plotColor : (dark ? QColor(0x1f, 0x22, 0x26) : QColor(0xff, 0xff, 0xff)),
+        accent, dark ? 0.36 : 0.30);
     painter.setPen(QPen(boxBorder, 1));
     painter.setBrush(boxBg);
     painter.drawRoundedRect(box, 4, 4);
@@ -1794,3 +1839,6 @@ void CyHistogramView::drawReadout(QPainter& painter) {
 
     painter.restore();
 }
+
+} // namespace Widgets
+} // namespace CyMedia

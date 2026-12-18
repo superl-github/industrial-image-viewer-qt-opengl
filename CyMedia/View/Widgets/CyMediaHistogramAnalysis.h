@@ -25,6 +25,7 @@
 #include <vector>
 
 namespace CyMedia {
+namespace Widgets {
 
     /**
      * @brief 一次分析的结果。
@@ -88,4 +89,5 @@ namespace CyMedia {
                      HistogramSnapshot& snapshot) const;
     };
 
+} // namespace Widgets
 } // namespace CyMedia

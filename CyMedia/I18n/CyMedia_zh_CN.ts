@@ -2,7 +2,7 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN">
 <context>
-    <name>CyCustomWidget::SaveFileDoneDialog</name>
+    <name>CyMedia::Widgets::CustomWidget::SaveFileDoneDialog</name>
     <message>
         <source>View</source>
         <translation>查看</translation>
@@ -13,7 +13,7 @@
     </message>
 </context>
 <context>
-    <name>CyHistogramView</name>
+    <name>CyMedia::Widgets::CyHistogramView</name>
     <message>
         <source>Gray</source>
         <translation>灰度</translation>
@@ -128,7 +128,7 @@ Qt 相关库遵循 GNU 宽通用公共许可证 2.1 版 (LGPLv2.1)。</translati
     </message>
 </context>
 <context>
-    <name>CyMediaDisGrayStretch</name>
+    <name>CyMedia::Widgets::CyMediaDisGrayStretch</name>
     <message>
         <source>Automatic</source>
         <translation>自动</translation>
@@ -191,7 +191,7 @@ Qt 相关库遵循 GNU 宽通用公共许可证 2.1 版 (LGPLv2.1)。</translati
     </message>
 </context>
 <context>
-    <name>CyMediaDisGrayTest</name>
+    <name>CyMedia::Widgets::CyMediaDisGrayTest</name>
     <message>
         <source>Channel</source>
         <translation>通道</translation>

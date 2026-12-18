@@ -232,6 +232,8 @@ if(CYMEDIA_BUILD_WIDGETS)
         View/Widgets/GrayBar.cpp
         View/Widgets/GrayStretch.cpp
         View/Widgets/cycustomwidget.cpp
+        View/Window/CyWindowChrome.cpp
+        View/Window/CyToolTitleBar.cpp
     )
     set(CYMEDIA_WIDGETS_HEADERS
         View/Widgets/CyMediaHistogramAnalysis.h
@@ -241,6 +243,8 @@ if(CYMEDIA_BUILD_WIDGETS)
         View/Widgets/GrayBar.h
         View/Widgets/GrayStretch.h
         View/Widgets/cycustomwidget.h
+        View/Window/CyWindowChrome.h
+        View/Window/CyToolTitleBar.h
     )
     add_library(CyMediaWidgets STATIC ${CYMEDIA_WIDGETS_SOURCES} ${CYMEDIA_WIDGETS_HEADERS})
     target_include_directories(CyMediaWidgets
@@ -376,6 +380,11 @@ install(FILES
     View/Widgets/GrayMeasurement.h
     View/Widgets/GrayBar.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Widgets
+    )
+install(FILES
+    View/Window/CyWindowChrome.h
+    View/Window/CyToolTitleBar.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/View/Window
     )
 endif()
 install(FILES
