@@ -418,7 +418,8 @@ namespace CyMediaAnnotation {
         QMap<QAction*, BaseItem::ContextMenuType> menuMap;
 		for (int i = 0; i < Contex_End; i++) {
             if (getContextSupport(ContextMenuType(i))) {
-				QAction* act = menu.addAction(getContextStr(ContextMenuType(i)));
+                auto str = getContextStr(ContextMenuType(i));
+				QAction* act = menu.addAction(str);
 				act->setData(i);
                 menuMap.insert(act, BaseItem::ContextMenuType(i));
             }
