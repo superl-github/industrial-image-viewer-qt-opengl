@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(CyMedia VERSION 2.0.0 LANGUAGES CXX)
+project(CyMedia VERSION 3.1.0 LANGUAGES CXX)
 
 # ---------------------------------------------------------------------------
 # Global settings

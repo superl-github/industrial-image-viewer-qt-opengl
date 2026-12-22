@@ -4,7 +4,7 @@
 > 最新装配与线程模型见 `CyMedia/View/View/README.md`，迁移记录见 `docs/3.0-view-only-migration.md`。
 > 本文以下模块表/示例仍含 2.0 描述，仅作历史参考。
 
-> 版本：`V 3.0.0`（结构变更）  
+> 版本：`V 3.1.0`
 > 平台：Windows / Qt 5.14.2 / MSVC 2022  
 > 显示模块详细设计见源码树 `CyMedia/View/View/README.md`（发布包内为 `include/View/README.md`）。
 

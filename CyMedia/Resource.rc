@@ -51,8 +51,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,0,1
- PRODUCTVERSION 1,4,0,0
+ FILEVERSION 3,1,0,0
+ PRODUCTVERSION 3,1,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -69,23 +69,23 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "CamYu"
             VALUE "FileDescription", "Multimedia Display Processing Module"
-            VALUE "FileVersion", "1.0.0.1"
+            VALUE "FileVersion", "3.1.0.0"
             VALUE "InternalName", "CyMedia.dll"
             VALUE "LegalCopyright", "Copyright (C) 2026"
             VALUE "OriginalFilename", "CyMedia.dll"
             VALUE "ProductName", "CyMedia"
-            VALUE "ProductVersion", "1.4.0.0"
+            VALUE "ProductVersion", "3.1.0.0"
         END
         BLOCK "080404b0"
         BEGIN
             VALUE "CompanyName", "港宇"
             VALUE "FileDescription", "多媒体显示处理模块"
-            VALUE "FileVersion", "1.0.0.1"
+            VALUE "FileVersion", "3.1.0.0"
             VALUE "InternalName", "CyMedia.dll"
             VALUE "LegalCopyright", "Copyright (C) 2026"
             VALUE "OriginalFilename", "CyMedia.dll"
             VALUE "ProductName", "CyMedia"
-            VALUE "ProductVersion", "1.4.0.0"
+            VALUE "ProductVersion", "3.1.0.0"
         END
     END
     BLOCK "VarFileInfo"
