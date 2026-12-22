@@ -149,12 +149,6 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <QtTranslation Include="I18n\CyMedia_en_US.ts" />
-    <QtTranslation Include="I18n\CyMedia_zh_CN.ts">
-      <QmOutputDir>$(ProjectDir)resources\translate\</QmOutputDir>
-    </QtTranslation>
-  </ItemGroup>
-  <ItemGroup>
     <ClInclude Include="common\CyMediaBaseDef.h" />
     <ClInclude Include="common\CyMediaLog.h" />
     <ClInclude Include="common\Export.h" />
@@ -210,18 +204,6 @@
     <QtUic>
       <QtUicDir>$(SolutionDir)OutFile\BuildTemp\$(ProjectName)\$(Platform)\$(Configuration)\uic\</QtUicDir>
     </QtUic>
-    <QtTranslation>
-      <NoObsolete Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</NoObsolete>
-    </QtTranslation>
-    <QtTranslation>
-      <NoObsolete Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</NoObsolete>
-    </QtTranslation>
-    <QtTranslation>
-      <NoObsolete Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</NoObsolete>
-    </QtTranslation>
-    <QtTranslation>
-      <NoObsolete Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</NoObsolete>
-    </QtTranslation>
     <ClCompile>
       <DebugInformationFormat Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">None</DebugInformationFormat>
     </ClCompile>

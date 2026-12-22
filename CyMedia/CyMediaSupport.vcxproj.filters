@@ -7,6 +7,9 @@
     <Filter Include="common">
       <UniqueIdentifier>{A5B5C5D5-1111-4222-8333-444455556666}</UniqueIdentifier>
     </Filter>
+    <Filter Include="I18n">
+      <UniqueIdentifier>{C49CCF50-7C4B-4A8C-8586-8E8AD1B95C58}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="View\common\CyMediaLog.cpp" />
@@ -39,5 +42,21 @@
     <QtRcc Include="CyMedia.qrc">
       <Filter>Resource Files</Filter>
     </QtRcc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtTranslation Include="Support\I18n\CyMedia_en_US.ts">
+      <Filter>I18n</Filter>
+    </QtTranslation>
+    <QtTranslation Include="Support\I18n\CyMedia_zh_CN.ts">
+      <Filter>I18n</Filter>
+    </QtTranslation>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Support\I18n\README.md">
+      <Filter>I18n</Filter>
+    </None>
+    <None Include="Support\I18n\update-translations.ps1">
+      <Filter>I18n</Filter>
+    </None>
   </ItemGroup>
 </Project>

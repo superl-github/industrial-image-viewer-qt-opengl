@@ -40,7 +40,8 @@ CyMedia/
 │   │   ├── Widgets/         # 灰度拉伸 / 灰度测量 / 直方图
 │   │   ├── Dialogs/         # RAW 参数 / 录像提示 / License
 │   │   └── common/          # common 的 Qt 实现（日志、翻译、资源注册）
-│   ├── resources/           # ICONS / GLSL / translate / colorMap
+│   ├── Support/I18n/        # CyMediaSupport 统一翻译：.ts / .qm / 更新脚本
+│   ├── resources/           # ICONS / GLSL / colorMap
 │   ├── 3rdparty/            # FFmpeg / stb_image
 │   ├── CyMedia.qrc
 │   ├── CyMediaCalc.vcxproj / CyMediaImage.vcxproj / CyMediaVideo.vcxproj / CyMediaSupport.vcxproj
@@ -511,12 +512,17 @@ CMake 目标（全部是 `STATIC`，`CyMediaCommon` 是 header-only `INTERFACE`�
 - `CyMediaCalc`：`Calc/*`，纯 C++，不依赖 Qt/FFmpeg；
 - `CyMediaImage`：`Image/Parse/*`（BMP/JPG/RAW），依赖 `CyMediaCalc` 与 Qt Core；
 - `CyMediaVideo`：`Video/Parse/*`，依赖 FFmpeg 与 Qt Core；
-- `CyMediaSupport`：`View/common/*` + `CyMedia.qrc`（日志 / 翻译 / Qt 资源），依赖 Qt Core；
+- `CyMediaSupport`：`View/common/*` + `CyMedia.qrc` + `Support/I18n/*`（日志 / 唯一主库翻译清单与资源 / Qt 资源），依赖 Qt Core；
 - `CyMediaAnnotation`：`View/Annotation/*`，依赖 `CyMediaSupport` 与 Qt Widgets；
 - `CyMediaWidgets`：`View/Widgets/*`，依赖 `CyMediaCalc` / `CyMediaSupport` 与 Qt Widgets；
 - `CyMediaView`：`View/Render/*` + `View/Dialogs/*` + `View/DisplayTypes.h`，依赖 `CyMediaCalc` 与 Qt/OpenGL；
 - `CyMediaAll`：把已启用模块串起来的便利 `INTERFACE` 目标（不是独立产物）；
 - `CyMediaDisTest`：Demo，显式链接全部模块。
+
+主库翻译由 `CyMediaSupport` 统一维护，源码中的所有 `tr()` 由一次全量 `lupdate` 提取到
+`CyMedia/Support/I18n`，不要按模块单独维护翻译文件。手动更新可运行
+`CyMedia/Support/I18n/update-translations.ps1`，CMake 下也可构建显式目标
+`update_translations`；Demo 自己的 `App_*.ts` 仍归 `CyMediaDisTest` 独立维护。
 
 #### 6.2.1 源码集成（推荐）
 

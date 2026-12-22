@@ -24,7 +24,7 @@
         <file>resources/ICONS/ZoomIn.png</file>
         <file>resources/ICONS/zoomRaw.png</file>
         <file>resources/ICONS/zoomRaw-hover.png</file>
-        <file>resources/translate/CyMedia_en_US.qm</file>
-        <file>resources/translate/CyMedia_zh_CN.qm</file>
+        <file alias="resources/translate/CyMedia_en_US.qm">Support/I18n/CyMedia_en_US.qm</file>
+        <file alias="resources/translate/CyMedia_zh_CN.qm">Support/I18n/CyMedia_zh_CN.qm</file>
     </qresource>
 </RCC>

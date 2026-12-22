@@ -4,9 +4,6 @@
     <Filter Include="common">
       <UniqueIdentifier>{2c0dc385-2ca4-4ae4-b5c8-bc298b707512}</UniqueIdentifier>
     </Filter>
-    <Filter Include="I18n">
-      <UniqueIdentifier>{6c81a29c-00e7-4351-acda-26a095c3ac25}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Dialogs">
       <UniqueIdentifier>{5979f972-90ea-40a9-ac64-4524bef9b115}</UniqueIdentifier>
     </Filter>
@@ -78,14 +75,6 @@
     <QtMoc Include="View\Render\CyMediaDisViewThumbnail.h">
       <Filter>Render</Filter>
     </QtMoc>
-  </ItemGroup>
-  <ItemGroup>
-    <QtTranslation Include="I18n\CyMedia_en_US.ts">
-      <Filter>I18n</Filter>
-    </QtTranslation>
-    <QtTranslation Include="I18n\CyMedia_zh_CN.ts">
-      <Filter>I18n</Filter>
-    </QtTranslation>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="View\Dialogs\ledindicator.cpp">

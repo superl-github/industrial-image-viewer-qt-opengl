@@ -2,7 +2,6 @@
 #include "CyMediaDisView.h"
 #include "Calculate.h"
 #include "common/CyMediaLog.h"
-#include "common/CyMediaI18n.h"
 #include "common/ResourceInit.h"
 #include "CyDMediaDisScen.h"
 #include "CyMediaDisImagePresenter.h"
@@ -202,9 +201,8 @@ CyMediaDisView::CyMediaDisView(QWidget* parent /*= nullptr*/)
     CyMediaLog::instance().log_printf_Debug(
         "[View] created (parent=%p)", parent);
 
-    // 静态链接时 GLSL/图标/翻译由 qrc 提供，必须在第一次 initgl 之前注册。
+    // 静态链接时 GLSL/图标/翻译由 Support 的 qrc 提供，必须在第一次 initgl 之前注册。
     CyMedia::ensureResources();
-    CyMediaI18n::instance()->setTranslatorPath(":/resources/translate/");
 
     //setAttribute(Qt::WA_TranslucentBackground);
     setFrameShape(QFrame::NoFrame);

@@ -12,7 +12,7 @@
 | `CyMediaView` | `CyMediaDisView`、内置场景、OpenGL 渲染、缩略图、图像适配、对话框 | Common、Calc、Support、Qt Core/Gui/Widgets/OpenGL |
 | `CyMediaAnnotation` | `Annotation`（`Type` / `pathToSpans`）、`BaseItem`、图元、`Factory`、`Manager`、`Tool` | Common、Support、Qt Widgets |
 | `CyMediaWidgets` | `CyMediaDisGrayStretch`、`CyMediaDisGrayTest`、直方图/步进器等内部控件 | Common、Calc、Support、Qt Widgets |
-| `CyMediaSupport` | `CyMediaLog`、`CyMediaI18n`、`ResourceInit`、`CyMedia.qrc` | Common、Qt Core |
+| `CyMediaSupport` | `CyMediaLog`、`CyMediaI18n`、`ResourceInit`、`CyMedia.qrc`、`Support/I18n`（主库统一翻译） | Common、Qt Core |
 
 三个组件都只通过 `View/DisplayTypes.h` 共享值类型（`ItemType`、`AnnotationId`、`StretchRange`、`CyMediaRoiSnapshot`），彼此不互相 link。
 

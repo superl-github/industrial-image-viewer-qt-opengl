@@ -272,6 +272,7 @@ void CyMediaDisTest::initGUI() {
 
     // 标注：应用层自己把 ItemManager / DrawItemTool 接到 View 的内置场景上。
     m_items = new CyMediaAnnotation::Manager(m_view->scene(), this);
+    m_items->setNewItemLineWidth(3);
     m_tool = new CyMediaAnnotation::Tool(m_items, m_view, this);
 
     // 两个面板由应用创建、应用布局；库不再按需创建。

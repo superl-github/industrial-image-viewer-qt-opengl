@@ -155,6 +155,25 @@
     <QtRcc Include="CyMedia.qrc" />
   </ItemGroup>
   <ItemGroup>
+    <QtTranslation Include="Support\I18n\CyMedia_en_US.ts">
+      <QmOutputDir>$(ProjectDir)Support\I18n\</QmOutputDir>
+      <NoObsolete>true</NoObsolete>
+      <Locations>none</Locations>
+    </QtTranslation>
+    <QtTranslation Include="Support\I18n\CyMedia_zh_CN.ts">
+      <QmOutputDir>$(ProjectDir)Support\I18n\</QmOutputDir>
+      <NoObsolete>true</NoObsolete>
+      <Locations>none</Locations>
+    </QtTranslation>
+  </ItemGroup>
+  <ItemGroup>
+    <CyMediaTranslationSource Include="$(MSBuildProjectDirectory)\Calc\**\*.cpp;$(MSBuildProjectDirectory)\Calc\**\*.h;$(MSBuildProjectDirectory)\Calc\**\*.hpp;$(MSBuildProjectDirectory)\Calc\**\*.ui" />
+    <CyMediaTranslationSource Include="$(MSBuildProjectDirectory)\Image\**\*.cpp;$(MSBuildProjectDirectory)\Image\**\*.h;$(MSBuildProjectDirectory)\Image\**\*.hpp;$(MSBuildProjectDirectory)\Image\**\*.ui" />
+    <CyMediaTranslationSource Include="$(MSBuildProjectDirectory)\Video\**\*.cpp;$(MSBuildProjectDirectory)\Video\**\*.h;$(MSBuildProjectDirectory)\Video\**\*.hpp;$(MSBuildProjectDirectory)\Video\**\*.ui" />
+    <CyMediaTranslationSource Include="$(MSBuildProjectDirectory)\View\**\*.cpp;$(MSBuildProjectDirectory)\View\**\*.h;$(MSBuildProjectDirectory)\View\**\*.hpp;$(MSBuildProjectDirectory)\View\**\*.ui" />
+    <CyMediaTranslationSource Include="$(MSBuildProjectDirectory)\common\**\*.cpp;$(MSBuildProjectDirectory)\common\**\*.h;$(MSBuildProjectDirectory)\common\**\*.hpp;$(MSBuildProjectDirectory)\common\**\*.ui" />
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="View\common\CyMediaLog.cpp" />
     <ClCompile Include="View\common\CyMediaI18n.cpp" />
     <ClCompile Include="View\common\ResourceInit.cpp" />
@@ -188,6 +207,16 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
     </ClCompile>
   </ItemDefinitionGroup>
+  <!--
+    CyMedia_*.ts 归 Support 所有，但 Qt VS Tools 默认只把当前工程的源文件交给
+    lupdate。这里在所有模块的完整源码列表上覆盖 QtTranslationInput，避免单独构建
+    Support 时把 Annotation / Widgets / View 的翻译条目当成 obsolete 删除。
+  -->
+  <Target Name="CyMediaPrepareTranslationInput" BeforeTargets="QtTranslationPrepare">
+    <PropertyGroup>
+      <QtTranslationInput>@(CyMediaTranslationSource->'%(FullPath)')</QtTranslationInput>
+    </PropertyGroup>
+  </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
     <Import Project="$(QtMsBuild)\qt.targets" />

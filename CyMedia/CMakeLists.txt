@@ -179,6 +179,21 @@ add_library(CyMediaSupport STATIC ${CYMEDIA_SUPPORT_SOURCES})
 target_link_libraries(CyMediaSupport PUBLIC CyMediaCommon Qt5::Core)
 target_compile_definitions(CyMediaSupport PRIVATE QT_NO_PRINTER)
 
+# 翻译资源归 Support 所有。lupdate 必须一次扫描全部主库模块，不能按目标单独执行。
+find_program(CYMEDIA_POWERSHELL_EXECUTABLE NAMES pwsh powershell)
+if(NOT CYMEDIA_POWERSHELL_EXECUTABLE)
+    message(FATAL_ERROR "CyMedia translation update requires PowerShell")
+endif()
+add_custom_target(update_translations
+    COMMAND "${CYMEDIA_POWERSHELL_EXECUTABLE}"
+        -NoProfile -ExecutionPolicy Bypass
+        -File "${CMAKE_CURRENT_SOURCE_DIR}/Support/I18n/update-translations.ps1"
+        -QtBinDir "$<TARGET_FILE_DIR:Qt5::Core>"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    COMMENT "Updating CyMediaSupport translation catalogs"
+    VERBATIM
+)
+
 # ---------------------------------------------------------------------------
 # 标注
 # ---------------------------------------------------------------------------

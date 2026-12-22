@@ -20,7 +20,7 @@
 | `CyMediaCalc` | `Calc/Calculate/` | 直方图、拉伸参数、Bayer/YUV 转换、颜色空间转换 | Common |
 | `CyMediaImage` | `Image/Parse/` | 图像 Raw/BMP/JPG 读写 | Common + Calc + Qt Core |
 | `CyMediaVideo` | `Video/Parse/` | 视频 Raw/AVI/MP4（FFmpeg） | Common + FFmpeg + Qt Core |
-| `CyMediaSupport` | `View/common/` | 日志、翻译、qrc 资源 | Common + Qt Core |
+| `CyMediaSupport` | `View/common/`、`Support/I18n/` | 日志、统一主库翻译、qrc 资源 | Common + Qt Core |
 | `CyMediaView` | `View/View/Render` + `Dialogs` | 显示、缩略图、图像适配、对话框 | Common + Calc + Support + Qt/OpenGL |
 | `CyMediaAnnotation` | `View/View/Annotation` | 图元、ItemManager、DrawItemTool | Common + Support + Qt Widgets |
 | `CyMediaWidgets` | `View/View/Widgets` | 灰度拉伸/测量面板 | Common + Calc + Support + Qt Widgets |
@@ -66,7 +66,8 @@ CyMedia/                       # 仓库根
 │   ├── View/                  # 渲染窗口
 │   │   ├── View/              # 显示模块
 │   │   └── common/            # 日志/翻译/资源注册实现
-│   ├── resources/             # 图标、GLSL、翻译、ColorMap
+│   ├── Support/I18n/           # 主库统一翻译：.ts / .qm / update-translations.ps1
+│   ├── resources/             # 图标、GLSL、ColorMap
 │   ├── 3rdparty/              # FFmpeg / stb_image
 │   ├── CyMediaCalc.vcxproj / CyMediaImage.vcxproj / CyMediaVideo.vcxproj / CyMediaView.vcxproj
 │   └── CMakeLists.txt
@@ -201,6 +202,7 @@ CMake 处理：
 
 - `.qrc`、`.ui` 与 `Q_OBJECT` / `.moc`；
 - Demo 的 `App_*.qm` 翻译文件；
+- 主库翻译归 `CyMediaSupport`：`Support/I18n/*.ts` 全量提取，生成的 `.qm` 由 `CyMedia.qrc` 嵌入；CMake 提供显式目标 `update_translations`；
 - x64 / Win32 的 FFmpeg include/lib（仅 `CyMediaVideo`）；
 - FFmpeg DLL、Demo 翻译文件到输出目录（不再拷贝 `CyMedia.dll`）。
 
@@ -242,7 +244,7 @@ avcodec-*.dll / avformat-*.dll / avutil-*.dll / swscale-*.dll ...   # 仅用到�
 colorMap/
 ```
 
-图标、GLSL、翻译通过 `.qrc` 编译进 `CyMediaView.lib`；ColorMap 从运行目录 `colorMap/` 读取。静态链接下资源由 `CyMedia::ensureResources()` 注册。
+图标、GLSL、翻译通过 `.qrc` 编译进 `CyMediaSupport.lib`；ColorMap 从运行目录 `colorMap/` 读取。静态链接下资源由 `CyMedia::ensureResources()` 注册。主库翻译维护方式见 `Support/I18n/README.md`。
 
 ---
 
