@@ -298,7 +298,7 @@ private:
     void initVertex(QOpenGLExtraFunctions* f, const CyMedia::ImageShowInfo& info);
     void upVertex(QOpenGLExtraFunctions* f, int width, int height, int packedW, int packedH);
     void initTexture(QOpenGLExtraFunctions* f);
-    void initTextureOne(QOpenGLExtraFunctions* f, oneTexturePara* pTex, bool allocaMem = false);
+    void initTextureOne(QOpenGLExtraFunctions* f, oneTexturePara* pTex);
     bool upTexture(QOpenGLExtraFunctions* f, int backIdx, CyMedia::ImageShowInfo info, uint8_t* data);
     void clearGL();
 

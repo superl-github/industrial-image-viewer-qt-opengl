@@ -17,6 +17,43 @@
 #  define CYMEDIA_GL_GET_ERROR(f) (GL_NO_ERROR)
 #endif
 
+namespace {
+
+// 创建并配置一个 QOpenGLTexture 包装对象。
+// 必须在渲染主上下文（m_ctx_main）为 current 时调用：QOpenGLTexture 内部缓存了创建时的
+// QOpenGLContext*，销毁时会通过它做 areSharing() 校验。如果包装对象是在上传线程的共享
+// 上下文里创建的，上传上下文被 releaseUploadContext() 释放后该指针悬空，之后
+// destroy()/delete 会在 Qt 内部访问已释放的上下文而崩溃。
+bool createGLTextureObject(QOpenGLTexture*& tex, QOpenGLExtraFunctions* f,
+    int unit, const char* label, int width, int height) {
+    if (tex) return true;
+    if (!f) return false;
+    tex = new QOpenGLTexture(QOpenGLTexture::Target2D);
+    if (!tex->create() || tex->textureId() == 0) {
+        CyMediaLog::instance().log_printf_Error(
+            "[Render] %s texture creation failed (w=%d h=%d)", label, width, height);
+        delete tex;
+        tex = nullptr;
+        return false;
+    }
+    f->glActiveTexture(static_cast<GLenum>(GL_TEXTURE0 + unit));
+    f->glBindTexture(GL_TEXTURE_2D, tex->textureId());
+    tex->setMagnificationFilter(QOpenGLTexture::Nearest);
+    tex->setMinificationFilter(QOpenGLTexture::Linear);
+    tex->setWrapMode(QOpenGLTexture::ClampToEdge);
+    return true;
+}
+
+// 销毁并删除一个 QOpenGLTexture 包装对象。其创建上下文（主上下文）此时必须仍存活。
+void destroyGLTextureObject(QOpenGLTexture*& tex) {
+    if (!tex) return;
+    tex->destroy();
+    delete tex;
+    tex = nullptr;
+}
+
+} // namespace
+
 CyMediaDisViewBckDraw::CyMediaDisViewBckDraw(QGraphicsView* view)
     : QObject(nullptr)
     , m_glslPathPrefixStr(":/resources/glslSource/") {
@@ -95,8 +132,8 @@ void CyMediaDisViewBckDraw::renderTexture(QOpenGLExtraFunctions* f, QOpenGLVerte
     // 获取当前前台纹理索引
     int idx = m_texture_front_Index.load();
     oneTexturePara* pTex = &m_textureInfo[idx];
-    
-    if (!m_shader_program) {
+
+    if (!m_shader_program || !pTex->glTexture) {
         return;
     }
 
@@ -112,12 +149,12 @@ void CyMediaDisViewBckDraw::renderTexture(QOpenGLExtraFunctions* f, QOpenGLVerte
             "[Render] bind main texture failed, glErr=0x%04X", unsigned(err));
     }
     //U 纹理
-    if (pTex->useUTex) {
+    if (pTex->useUTex && pTex->glTextureU) {
         f->glActiveTexture(GL_TEXTURE1);
         f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureU->textureId());
     }
     //V纹理
-    if (pTex->useVTex) {
+    if (pTex->useVTex && pTex->glTextureV) {
         f->glActiveTexture(GL_TEXTURE2);
         f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureV->textureId());
     }
@@ -269,6 +306,9 @@ void CyMediaDisViewBckDraw::drawBackground(QPainter* painter, const QRectF& rect
     }
     const int idx = m_texture_front_Index.load();
     oneTexturePara* pTex = &m_textureInfo[idx];
+    if (!pTex->glTexture) {
+        return;
+    }
 
     //开始渲染
     painter->beginNativePainting();
@@ -301,12 +341,12 @@ void CyMediaDisViewBckDraw::drawBackground(QPainter* painter, const QRectF& rect
     f->glActiveTexture(GL_TEXTURE0);
     f->glBindTexture(GL_TEXTURE_2D, pTex->glTexture->textureId());
     //U 纹理
-    if (pTex->useUTex) {
+    if (pTex->useUTex && pTex->glTextureU) {
         f->glActiveTexture(GL_TEXTURE1);
         f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureU->textureId());
     }
     //V 纹理
-    if (pTex->useVTex) {
+    if (pTex->useVTex && pTex->glTextureV) {
         f->glActiveTexture(GL_TEXTURE2);
         f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureV->textureId());
     }
@@ -788,7 +828,13 @@ void CyMediaDisViewBckDraw::initTexture(QOpenGLExtraFunctions* f) {
     //image
     for (int i = 0; i < 2; i++) {
         oneTexturePara* pTex = &m_textureInfo[i];
-        initTextureOne(f, pTex);
+        // 所有 QOpenGLTexture 包装对象统一在渲染主上下文创建（此处由 initgl 保证 current）。
+        // 上传线程只通过 textureId() 在共享上下文里绑定/上传数据、用裸 GL 调用分配存储，
+        // 不再创建或销毁包装对象，避免上传上下文释放后留下悬空的创建上下文指针。
+        createGLTextureObject(pTex->glTexture, f, 0, "main",
+            pTex->showInfo.width, pTex->showInfo.height);
+        createGLTextureObject(pTex->glTextureU, f, 1, "U", 0, 0);
+        createGLTextureObject(pTex->glTextureV, f, 2, "V", 0, 0);
     }
     //ColorMap
     pTexture_ColorMap = new QOpenGLTexture(QOpenGLTexture::Target2D);
@@ -820,130 +866,56 @@ void CyMediaDisViewBckDraw::initTexture(QOpenGLExtraFunctions* f) {
     }
 }
 
-void CyMediaDisViewBckDraw::initTextureOne(QOpenGLExtraFunctions* f, oneTexturePara* pTex, bool allocaMem /*= false*/) {
+void CyMediaDisViewBckDraw::initTextureOne(QOpenGLExtraFunctions* f, oneTexturePara* pTex) {
+    if (!f || !pTex) return;
+    // 包装对象由 initTexture 在渲染主上下文统一创建。本函数可能运行在上传线程的共享上下文里，
+    // 只负责绑定纹理并按需（重新）分配存储，不创建/销毁 QOpenGLTexture 对象。
     //主纹理
-    if (!pTex->glTexture) {
-        pTex->glTexture = new QOpenGLTexture(QOpenGLTexture::Target2D);
-        if (!pTex->glTexture->create()) {
-            CyMediaLog::instance().log_printf_Error(
-                "[Render] main texture creation failed (w=%d h=%d)",
-                pTex->showInfo.width, pTex->showInfo.height);
-        }
-        f->glActiveTexture(GL_TEXTURE0);
+    if (pTex->glTexture) {
         f->glBindTexture(GL_TEXTURE_2D, pTex->glTexture->textureId());
-        // 设置过滤/包裹
-        pTex->glTexture->setMagnificationFilter(QOpenGLTexture::Nearest); // GL_NEAREST：临近插值，容易看出像素点
-        pTex->glTexture->setMinificationFilter(QOpenGLTexture::Linear);  // GL_LINEAR：线性插值，平滑模糊
-        // 设置环绕模式
-        pTex->glTexture->setWrapMode(QOpenGLTexture::ClampToEdge);
-    }
-    // 分配内存
-    if (allocaMem) {
-        f->glBindTexture(GL_TEXTURE_2D, pTex->glTexture->textureId());
-
-        int allocW, allocH;
-        if (pTex->showInfo.format == CyMedia::MONO_OVERSIZE
-            && pTex->packTexWidth > 0 && pTex->packTexHeight > 0) {
-            allocW = pTex->packTexWidth;
-            allocH = pTex->packTexHeight;
-        }
-        else {
-            allocW = pTex->packTexWidth;
-            allocH = pTex->packTexHeight;
-        }
-
         f->glTexImage2D(GL_TEXTURE_2D, 0, pTex->textureInternalFormat,
-            allocW, allocH, 0,
+            pTex->packTexWidth, pTex->packTexHeight, 0,
             pTex->textureFormat, pTex->textureType, nullptr);
-
         GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
         if (glerr != GL_NO_ERROR) {
             CyMediaLog::instance().log_printf_Error(
                 "[Render] allocate main texture failed: glErr=0x%04X, %dx%d",
-                unsigned(glerr), allocW, allocH);
+                unsigned(glerr), pTex->packTexWidth, pTex->packTexHeight);
         }
     }
-    //U 纹理
-    if (pTex->useUTex) {
-        if (!pTex->glTextureU) {
-            pTex->glTextureU = new QOpenGLTexture(QOpenGLTexture::Target2D);
-            if (!pTex->glTextureU->create()) {
-                CyMediaLog::instance().log_printf_Error(
-                    "[Render] U texture creation failed (w=%d h=%d)",
-                    pTex->uTex_width, pTex->uTex_height);
-            }
-            f->glActiveTexture(GL_TEXTURE1);
-            f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureU->textureId());
-            // 设置过滤/包裹
-            pTex->glTextureU->setMagnificationFilter(QOpenGLTexture::Nearest);
-            pTex->glTextureU->setMinificationFilter(QOpenGLTexture::Linear);
-            // 设置环绕模式
-            pTex->glTextureU->setWrapMode(QOpenGLTexture::ClampToEdge);
-        }
-        // 分配内存
-        if (allocaMem) {
-            f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureU->textureId());
-            f->glTexImage2D(GL_TEXTURE_2D, 0, pTex->uvInternalFormat,
-                pTex->uTex_width, pTex->uTex_height, 0, pTex->uvFormat, pTex->uvType, nullptr);
-            GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
-            if (glerr != GL_NO_ERROR) {
-                CyMediaLog::instance().log_printf_Error(
-                    "[Render] allocate U texture failed: glErr=0x%04X, %dx%d",
-                    unsigned(glerr), pTex->uTex_width, pTex->uTex_height);
-            }
+    //U 纹理（U/UV 平面）
+    if (pTex->useUTex && pTex->glTextureU) {
+        f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureU->textureId());
+        f->glTexImage2D(GL_TEXTURE_2D, 0, pTex->uvInternalFormat,
+            pTex->uTex_width, pTex->uTex_height, 0, pTex->uvFormat, pTex->uvType, nullptr);
+        GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
+        if (glerr != GL_NO_ERROR) {
+            CyMediaLog::instance().log_printf_Error(
+                "[Render] allocate U texture failed: glErr=0x%04X, %dx%d",
+                unsigned(glerr), pTex->uTex_width, pTex->uTex_height);
         }
     }
-    //不使用则删除？
-    else {
-        if (pTex->glTextureU) {
-            pTex->glTextureU->destroy();
-            delete pTex->glTextureU;
-            pTex->glTextureU = nullptr;
-        }
-    }
-
     //V 纹理
-    if (pTex->useVTex) {
-        if (!pTex->glTextureV) {
-            pTex->glTextureV = new QOpenGLTexture(QOpenGLTexture::Target2D);
-            if (!pTex->glTextureV->create()) {
-                CyMediaLog::instance().log_printf_Error(
-                    "[Render] V texture creation failed (w=%d h=%d)",
-                    pTex->vTex_width, pTex->vTex_height);
-            }
-            f->glActiveTexture(GL_TEXTURE2);
-            f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureV->textureId());
-            // 设置过滤/包裹
-            pTex->glTextureV->setMagnificationFilter(QOpenGLTexture::Nearest);
-            pTex->glTextureV->setMinificationFilter(QOpenGLTexture::Linear);
-            // 设置环绕模式
-            pTex->glTextureV->setWrapMode(QOpenGLTexture::ClampToEdge);
-        }
-        // 分配内存
-        if (allocaMem) {
-            f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureV->textureId());
-            f->glTexImage2D(GL_TEXTURE_2D, 0, pTex->uvInternalFormat,
-                pTex->vTex_width, pTex->vTex_height, 0, pTex->uvFormat, pTex->uvType, nullptr);
-            GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
-            if (glerr != GL_NO_ERROR) {
-                CyMediaLog::instance().log_printf_Error(
-                    "[Render] allocate V texture failed: glErr=0x%04X, %dx%d",
-                    unsigned(glerr), pTex->vTex_width, pTex->vTex_height);
-            }
-        }
-    }
-    //不使用则删除？
-    else {
-        if (pTex->glTextureV) {
-            pTex->glTextureV->destroy();
-            delete pTex->glTextureV;
-            pTex->glTextureV = nullptr;
+    if (pTex->useVTex && pTex->glTextureV) {
+        f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureV->textureId());
+        f->glTexImage2D(GL_TEXTURE_2D, 0, pTex->uvInternalFormat,
+            pTex->vTex_width, pTex->vTex_height, 0, pTex->uvFormat, pTex->uvType, nullptr);
+        GLenum glerr = CYMEDIA_GL_GET_ERROR(f);
+        if (glerr != GL_NO_ERROR) {
+            CyMediaLog::instance().log_printf_Error(
+                "[Render] allocate V texture failed: glErr=0x%04X, %dx%d",
+                unsigned(glerr), pTex->vTex_width, pTex->vTex_height);
         }
     }
 }
 
 bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyMedia::ImageShowInfo info, uint8_t* data) {
     oneTexturePara* pTex = &m_textureInfo[backIdx];
+    if (!pTex->glTexture) {
+        CyMediaLog::instance().log_printf_Error(
+            "[Render] upTexture skipped: texture object is not initialized");
+        return false;
+    }
     GLenum glerr = GL_NO_ERROR;
     int newWidth = info.width;
     int newHeight = info.height;
@@ -1004,7 +976,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
         }
 
         //重新初始化纹理
-        initTextureOne(f, pTex, true);
+        initTextureOne(f, pTex);
         CyMediaLog::instance().log_printf_Debug(
             "[Render] texture reallocated: %dx%d bit=%d format=%d",
             newWidth, newHeight, int(pTex->showInfo.bit), int(pTex->showInfo.format));
@@ -1086,7 +1058,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
         }
     }
     //U 纹理 (U/UV)
-    if (pTex->useUTex) {
+    if (pTex->useUTex && pTex->glTextureU) {
         f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureU->textureId());
         f->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
             pTex->uTex_width,
@@ -1101,7 +1073,7 @@ bool CyMediaDisViewBckDraw::upTexture(QOpenGLExtraFunctions* f, int backIdx, CyM
         }
     }
     //V 纹理
-    if (pTex->useVTex) {
+    if (pTex->useVTex && pTex->glTextureV) {
         f->glBindTexture(GL_TEXTURE_2D, pTex->glTextureV->textureId());
         f->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
             pTex->vTex_width,
@@ -1126,29 +1098,31 @@ void CyMediaDisViewBckDraw::clearGL() {
                 "[Render] clearGL skipped: main context is already null");
             return;
         }
-        m_ctx_main->makeCurrent(m_offscreenSurface);
+        // 主上下文此时应仍存活：所有纹理包装对象都是在它上面创建的，QOpenGLTexture 内部
+        // 用创建时的 QOpenGLContext* 做 areSharing() 校验。若 makeCurrent 失败，
+        // destroy() 会由 Qt 跳过 GL 调用，GL 对象随主上下文销毁一并释放，不会悬空访问。
+        const bool current = m_ctx_main->makeCurrent(m_offscreenSurface);
+        if (!current) {
+            CyMediaLog::instance().log_printf_Warning(
+                "[Render] clearGL: makeCurrent failed, GL objects will be released with the context");
+        }
         QOpenGLExtraFunctions* f = m_ctx_main->extraFunctions(); f->initializeOpenGLFunctions();
         delete m_shader_program; m_shader_program = nullptr;
         delete pVAO; pVAO = nullptr;
         delete pVBO; pVBO = nullptr;
         delete pEBO; pEBO = nullptr;
         for (int i = 0; i < 2; i++) {
-            if (m_textureInfo[i].glTexture) { delete m_textureInfo[i].glTexture; m_textureInfo[i].glTexture = nullptr; }
+            // 主纹理、U/V 平面纹理全部在主上下文创建，这里在当前主上下文下统一释放；
+            // 不能留给 ~QOpenGLTexture 隐式处理（删除会在无当前上下文时静默泄漏 GL 对象）。
+            destroyGLTextureObject(m_textureInfo[i].glTexture);
             // U/V 平面纹理（YUV 平面/半平面格式）此前没有释放：每次清理视图都泄漏两张纹理。
-            // 当前上下文在上面已经 makeCurrent，可以安全 destroy。
-            if (m_textureInfo[i].glTextureU) {
-                m_textureInfo[i].glTextureU->destroy();
-                delete m_textureInfo[i].glTextureU;
-                m_textureInfo[i].glTextureU = nullptr;
-            }
-            if (m_textureInfo[i].glTextureV) {
-                m_textureInfo[i].glTextureV->destroy();
-                delete m_textureInfo[i].glTextureV;
-                m_textureInfo[i].glTextureV = nullptr;
-            }
+            destroyGLTextureObject(m_textureInfo[i].glTextureU);
+            destroyGLTextureObject(m_textureInfo[i].glTextureV);
         }
-        delete pTexture_ColorMap; pTexture_ColorMap = nullptr;
-        m_ctx_main->doneCurrent();
+        destroyGLTextureObject(pTexture_ColorMap);
+        if (current) {
+            m_ctx_main->doneCurrent();
+        }
 
         delete m_offscreenSurface;m_offscreenSurface = nullptr;
         m_ctx_main = nullptr;
