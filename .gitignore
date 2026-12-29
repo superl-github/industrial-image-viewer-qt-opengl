@@ -452,3 +452,6 @@ CMakeUserPresets.json
 /CyMedia.rar
 /_build
 /prompt
+
+# CodeGraph 索引（本地工具缓存，不入库）
+.codegraph/

@@ -51,12 +51,4 @@
       <Filter>I18n</Filter>
     </QtTranslation>
   </ItemGroup>
-  <ItemGroup>
-    <None Include="Support\I18n\README.md">
-      <Filter>I18n</Filter>
-    </None>
-    <None Include="Support\I18n\update-translations.ps1">
-      <Filter>I18n</Filter>
-    </None>
-  </ItemGroup>
 </Project>
