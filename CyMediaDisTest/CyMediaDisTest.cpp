@@ -266,6 +266,8 @@ void CyMediaDisTest::initGUI() {
     m_view->setSceneAcceptDrop(acceptDrops());
     m_view->setYUVMethod(CyMedia::YUVTRANS_Y);
     m_view->setThumbnailEnable(true);
+    m_view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_view->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     CyMediaLog::instance().setLogCallback(&CyMediaDisTest::cyMediaLogCallBack, this);
     CyMediaLog::instance().setLevel(CyMedia::LogLevel::DEBUG);

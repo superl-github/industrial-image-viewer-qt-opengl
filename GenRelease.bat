@@ -63,10 +63,8 @@ call :MakeDir "%incDir%\Parse"
 call :MakeDir "%incDir%\Calculate"
 call :MakeDir "%incDir%\common"
 
-call :MakeDir "%binDir%\x64\Debug"
-call :MakeDir "%binDir%\x64\Release"
-call :MakeDir "%binDir%\Win32\Debug"
-call :MakeDir "%binDir%\Win32\Release"
+call :MakeDir "%binDir%\x64"
+call :MakeDir "%binDir%\Win32"
 call :MakeDir "%binDir%\colorMap"
 
 call :MakeDir "%libDir%\x64\Debug"
@@ -136,12 +134,10 @@ call :CopyArch "Win32" "Release"
 :: Bin: FFmpeg runtime DLLs + colorMap (no CyMedia DLL since 3.0)
 :: ----------------------------------------------------------------------------
 if exist "%srcRoot%\3rdparty\ffmpeg\Bin\x64" (
-    xcopy /y /d /i /e "%srcRoot%\3rdparty\ffmpeg\Bin\x64\*" "%binDir%\x64\Debug\" >nul
-    xcopy /y /d /i /e "%srcRoot%\3rdparty\ffmpeg\Bin\x64\*" "%binDir%\x64\Release\" >nul
+    xcopy /y /d /i /e "%srcRoot%\3rdparty\ffmpeg\Bin\x64\*" "%binDir%\x64\" >nul
 )
 if exist "%srcRoot%\3rdparty\ffmpeg\Bin\Win32" (
-    xcopy /y /d /i /e "%srcRoot%\3rdparty\ffmpeg\Bin\Win32\*" "%binDir%\Win32\Debug\" >nul
-    xcopy /y /d /i /e "%srcRoot%\3rdparty\ffmpeg\Bin\Win32\*" "%binDir%\Win32\Release\" >nul
+    xcopy /y /d /i /e "%srcRoot%\3rdparty\ffmpeg\Bin\Win32\*" "%binDir%\Win32\" >nul
 )
 if exist "%srcRoot%\resources\colorMap_ALL" (
     echo [INFO] Copying ColorMap...
