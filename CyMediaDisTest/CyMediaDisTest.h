@@ -1,25 +1,28 @@
 #pragma once
 
-#include "ui_CyMediaDisTest.h"
 #include "CyMediaTestCommon.h"
 #include "common/Language.h"
 #include "common/Log.h"
-#include "View/DisplayTypes.h"
-#include "View/Render/CyMediaDisView.h"
-#include "View/Annotation/AnnotationManager.h"
-#include "View/Annotation/AnnotationTool.h"
-#include "View/Widgets/GrayStretch.h"
-#include "View/Widgets/GrayMeasurement.h"
+#include "DisplayTypes.h"
+#include "Render/CyMediaDisView.h"
+#include "Annotation/AnnotationManager.h"
+#include "Annotation/AnnotationTool.h"
+#include "Widgets/GrayStretch.h"
+#include "Widgets/GrayMeasurement.h"
 #include "CyTestFramePipeline.h"
-#include "View/Dialogs/RawInfoDialog.h"
-#include "View/Dialogs/LicenseW.h"
+#include "Dialogs/RawInfoDialog.h"
+#include "Dialogs/LicenseW.h"
 #include "Parse/ImageParse.h"
 #include "Parse/VideoParse.h"
 #include "Parse/FileFunc.h"
+#include "Window/CyWindowChrome.h"
 #include "cyplayslider.h"
 #include "CyPixelFormat.h"
 
-#include <QtWidgets/QMainWindow>
+#include <QApplication>
+#include <QWidget>
+#include <QStatusBar>
+#include <QMenuBar>
 #include <QThread>
 #include <QElapsedTimer>
 #include <QLabel>
@@ -36,7 +39,7 @@
 #include <atomic>
 #include <vector>
 
-class CyMediaDisTest : public QMainWindow {
+class CyMediaDisTest : public QWidget {
     Q_OBJECT
 
 public:
@@ -154,7 +157,6 @@ private:
     CyMedia::eLanguage m_language = CyMedia::ENGLISH;
     QTranslator* m_trans = nullptr;
     QAction* m_OldLangugeAct = nullptr;
-    Ui::CyMediaDisTestClass ui;
     CyMediaDisView* m_view = nullptr;
     CyMediaAnnotation::Manager* m_items = nullptr;
     CyMediaAnnotation::Tool* m_tool = nullptr;
@@ -165,6 +167,7 @@ private:
     CyMedia::CyMediaImageParse* m_image_func;
 
     //status
+    QStatusBar* ui_statusBar = nullptr;
     QLabel* ui_ImageSizeLabel = nullptr;
     QLabel* ui_ImageSize_NameLabel = nullptr;
     QLabel* ui_PosColorLabel = nullptr;

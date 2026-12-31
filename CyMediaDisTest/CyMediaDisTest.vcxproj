@@ -273,7 +273,6 @@ copy "$(ProjectDir)App_en_US.qm" "$(OutDir)"</Command>
   </ItemDefinitionGroup>
   <ItemGroup>
     <QtRcc Include="CyMediaDisTest.qrc" />
-    <QtUic Include="CyMediaDisTest.ui" />
     <QtMoc Include="CyMediaDisTest.h" />
     <ClCompile Include="CyMediaDisTest.cpp" />
     <QtMoc Include="CyTestFramePipeline.h" />

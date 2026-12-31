@@ -151,11 +151,9 @@ namespace {
 }
 
 CyMediaDisTest::CyMediaDisTest(QWidget* parent)
-    : QMainWindow(parent) {
-    ui.setupUi(this);
-    this->setWindowIcon(QIcon(":/CyMediaDisTest/CyMedia.png"));
+    : QWidget(parent) {
+    setWindowIcon(QIcon(":/CyMediaDisTest/CyMedia.png"));
     setAcceptDrops(true);
-    resize(1000, 800);
 
     m_Setting = new QSettings(QString("CyMediaDisTest.ini"), QSettings::IniFormat, this);
     initGUI();
@@ -173,6 +171,7 @@ CyMediaDisTest::CyMediaDisTest(QWidget* parent)
     case CyMedia::ENGLISH:EnglishAct->setChecked(true); upAct = EnglishAct; break;
     }
     on_act_language(upAct);
+    resize(1000, 800);
 }
 
 CyMediaDisTest::~CyMediaDisTest() {
@@ -370,7 +369,7 @@ void CyMediaDisTest::initGUI() {
     t_replay_W_Layout->addWidget(ui_PlaySlider);
     m_replay_w->setVisible(false);
 
-    QGridLayout* mainLyout = new QGridLayout(ui.centralWidget);
+    QGridLayout* mainLyout = new QGridLayout(this);
     mainLyout->setContentsMargins(0, 0, 0, 0);
     mainLyout->setSpacing(0);
     mainLyout->setColumnStretch(0, 1);
@@ -391,6 +390,7 @@ void CyMediaDisTest::initGUI() {
 }
 
 void CyMediaDisTest::initStatus() {
+    ui_statusBar = new QStatusBar(this);
     ui_ImageSizeLabel = new QLabel(this);
     ui_ImageSize_NameLabel = new QLabel(this);
     ui_PosColorLabel = new QLabel(this);
@@ -400,14 +400,14 @@ void CyMediaDisTest::initStatus() {
     ui_DisFpsLabel = new QLabel(this);
     ui_DisFps_NameLabel = new QLabel(this);
 
-    ui.statusBar->addPermanentWidget(ui_ImageSize_NameLabel);
-    ui.statusBar->addPermanentWidget(ui_ImageSizeLabel);
-    ui.statusBar->addPermanentWidget(ui_PosColor_NameLabel);
-    ui.statusBar->addPermanentWidget(ui_PosColorLabel);
-    ui.statusBar->addPermanentWidget(ui_CapFps_NameLabel);
-    ui.statusBar->addPermanentWidget(ui_CapFpsLabel);
-    ui.statusBar->addPermanentWidget(ui_DisFps_NameLabel);
-    ui.statusBar->addPermanentWidget(ui_DisFpsLabel);
+    ui_statusBar->addPermanentWidget(ui_ImageSize_NameLabel);
+    ui_statusBar->addPermanentWidget(ui_ImageSizeLabel);
+    ui_statusBar->addPermanentWidget(ui_PosColor_NameLabel);
+    ui_statusBar->addPermanentWidget(ui_PosColorLabel);
+    ui_statusBar->addPermanentWidget(ui_CapFps_NameLabel);
+    ui_statusBar->addPermanentWidget(ui_CapFpsLabel);
+    ui_statusBar->addPermanentWidget(ui_DisFps_NameLabel);
+    ui_statusBar->addPermanentWidget(ui_DisFpsLabel);
 
     m_statusTimer = new QTimer(this);
     connect(m_statusTimer, &QTimer::timeout, this, &CyMediaDisTest::on_status_timerout);
@@ -427,7 +427,7 @@ void CyMediaDisTest::initMenu() {
     m_test_bit = effectiveTestBit(m_test_format, m_test_bit);
 
     //判断 if (QMenu) 只是为了分块方便查看代码
-    ui_menu_bar = this->menuBar();
+    ui_menu_bar = new QMenuBar(this);
     QAction* t_act = nullptr;
     //file
     ui_menu_file = new QMenu(this);

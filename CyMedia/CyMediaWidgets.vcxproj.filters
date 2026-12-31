@@ -4,6 +4,9 @@
     <Filter Include="common">
       <UniqueIdentifier>{A7777777-2222-4333-8444-555566667777}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Window">
+      <UniqueIdentifier>{a5179e8e-56bc-46cc-8a89-220c6151a743}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="common\Export.h">
@@ -33,6 +36,9 @@
     <ClInclude Include="common\CyMediaBaseDef.h">
       <Filter>common</Filter>
     </ClInclude>
+    <ClInclude Include="View\Window\CyWindowChrome.h">
+      <Filter>Window</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="View\Widgets\CyMediaHistogramAnalysis.cpp" />
@@ -41,8 +47,12 @@
     <ClCompile Include="View\Widgets\GrayMeasurement.cpp" />
     <ClCompile Include="View\Widgets\GrayBar.cpp" />
     <ClCompile Include="View\Widgets\GrayStretch.cpp" />
-    <ClCompile Include="View\Window\CyWindowChrome.cpp" />
-    <ClCompile Include="View\Window\CyToolTitleBar.cpp" />
+    <ClCompile Include="View\Window\CyToolTitleBar.cpp">
+      <Filter>Window</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Window\CyWindowChrome.cpp">
+      <Filter>Window</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="View\Widgets\CyCellStepper.h" />
@@ -52,8 +62,9 @@
     <QtMoc Include="View\Widgets\GrayMeasurement.h" />
     <QtMoc Include="View\Widgets\GrayBar.h" />
     <QtMoc Include="View\Widgets\GrayStretch.h" />
-    <QtMoc Include="View\Window\CyToolTitleBar.h" />
-    <ClInclude Include="View\Window\CyWindowChrome.h" />
     <ClInclude Include="View\Widgets\CyMediaHistogramAnalysis.h" />
+    <QtMoc Include="View\Window\CyToolTitleBar.h">
+      <Filter>Window</Filter>
+    </QtMoc>
   </ItemGroup>
 </Project>
